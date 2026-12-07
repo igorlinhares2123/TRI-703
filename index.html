@@ -166,6 +166,241 @@
     .pill-warn { background: rgba(217, 119, 6, 0.12); color: var(--bike); border-color: rgba(217, 119, 6, 0.3); }
     .pill-bad  { background: rgba(220, 38, 38, 0.12); color: var(--alert); border-color: rgba(220, 38, 38, 0.3); }
 
+
+
+    /* ==================== V11: RESTORTRAIN-INSPIRED WORKOUT SCORE, IMPREVISTOS & LIFE EVENTS ==================== */
+    .imprevisto-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .life-event-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: rgba(124, 58, 237, 0.12);
+      color: var(--strength);
+      border: 1px solid rgba(124, 58, 237, 0.3);
+    }
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    /* ==================== V10: BRIEFING, AUDITORIA, MODO FOCO & PDF ==================== */
+    .briefing-card {
+      background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-subtle) 100%);
+      border: 1px solid var(--border-strong);
+      border-left: 5px solid var(--accent-bg);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .briefing-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 780px) {
+      .briefing-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .briefing-box {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* Audit visual states for workouts */
+    .audit-ok {
+      border-color: rgba(5, 150, 105, 0.45) !important;
+      background: linear-gradient(90deg, rgba(5, 150, 105, 0.05) 0%, var(--bg-card) 35%) !important;
+    }
+    .audit-warn {
+      border-color: rgba(217, 119, 6, 0.55) !important;
+      background: linear-gradient(90deg, rgba(217, 119, 6, 0.09) 0%, var(--bg-card) 45%) !important;
+    }
+    .audit-bad {
+      border-color: rgba(220, 38, 38, 0.55) !important;
+      background: linear-gradient(90deg, rgba(220, 38, 38, 0.09) 0%, var(--bg-card) 45%) !important;
+    }
+    .audit-action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-strong);
+    }
+    .reason-chip {
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 10px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      transition: all 0.12s;
+    }
+    .reason-chip:hover { border-color: var(--text-primary); color: var(--text-primary); }
+    .reason-chip.active { background: var(--accent-bg); color: var(--accent-text); border-color: var(--accent-bg); }
+
+    /* Express Check-in Card */
+    .express-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(2, 132, 199, 0.45);
+      border-left: 5px solid var(--swim);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Mode toggle pill */
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .mode-switch button {
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .mode-switch button.active {
+      background: var(--accent-bg);
+      color: var(--accent-text);
+    }
+
+    body.focus-mode .telemetry-only {
+      display: none !important;
+    }
+
+    /* Preview box inside Gemini import modal */
+    .preview-diff-box {
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(5, 150, 105, 0.08);
+      border: 1px solid rgba(5, 150, 105, 0.35);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Printable Weekly PDF Sheet (hidden on screen, sole element on print) */
+    #weekly-pdf-sheet {
+      display: none;
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      html, body {
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+        font-size: 11px !important;
+      }
+      .app-shell, .modal-backdrop, .toast-wrap {
+        display: none !important;
+      }
+      #weekly-pdf-sheet {
+        display: block !important;
+        width: 100%;
+        color: #0F172A;
+      }
+      .pdf-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 2px solid #0F172A;
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+      }
+      .pdf-title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+      .pdf-sub { font-size: 10px; color: #475569; }
+      .pdf-summary-strip {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .pdf-stat {
+        border: 1px solid #CBD5E1;
+        border-radius: 6px;
+        padding: 6px 8px;
+        background: #F8FAFC;
+      }
+      .pdf-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 14px;
+      }
+      .pdf-table th {
+        background: #0F172A !important;
+        color: #FFFFFF !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        padding: 6px 8px;
+        font-size: 9px;
+        text-align: left;
+        text-transform: uppercase;
+      }
+      .pdf-table td {
+        border: 1px solid #CBD5E1;
+        padding: 7px 8px;
+        vertical-align: top;
+        white-space: normal !important;
+        font-size: 10px;
+      }
+      .pdf-check {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border: 1.5px solid #0F172A;
+        border-radius: 2px;
+        margin-right: 4px;
+        vertical-align: middle;
+      }
+      .pdf-zones-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .pdf-zone-box {
+        border: 1px solid #CBD5E1;
+        border-radius: 5px;
+        padding: 5px 6px;
+        font-size: 9px;
+        background: #F8FAFC;
+      }
+    }
+
     /* ==================== LAYOUT SHELL ==================== */
     .app-shell { display: flex; min-height: 100vh; width: 100%; }
 
@@ -510,6 +745,7 @@
 </head>
 <body>
   <div class="toast-wrap" id="toast-wrap"></div>
+  <div id="weekly-pdf-sheet"></div>
   <input type="file" id="global-gemini-file-input" accept=".json,application/json" class="hidden" onchange="handleGeminiPlanImportFile(event)" />
 
   <div class="app-shell">
@@ -611,13 +847,17 @@
                 <h1 class="page-title">Painel de Telemetria</h1>
               </div>
               <div class="flex-wrap">
-                <button class="btn btn-outline" onclick="openGlossaryList()">
-                  <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                  <span>Glossário</span>
+                <div class="mode-switch" title="Alternar entre visão limpa do dia a dia e telemetria completa">
+                  <button type="button" id="btn-mode-focus" onclick="setViewMode(true)">Modo Foco</button>
+                  <button type="button" id="btn-mode-tel" class="active" onclick="setViewMode(false)">Telemetria</button>
+                </div>
+                <button class="btn btn-outline" onclick="openWeeklyPdfModal()">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  <span>PDF da Semana</span>
                 </button>
-                <button class="btn btn-primary" onclick="copyCycleSummary()">
-                  <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                  <span>Copiar Resumo do Ciclo</span>
+                <button class="btn btn-outline" onclick="openWeeklyReportModal()">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                  <span>Fechar Semana</span>
                 </button>
                 <div class="card" style="padding:6px 12px; display:flex; align-items:center; gap:8px;">
                   <span style="font-size:10px; color:var(--text-muted); text-transform:uppercase;">Ciclo 02/01</span>
@@ -626,30 +866,45 @@
               </div>
             </div>
 
+            <!-- 1. Briefing do Dia (Leitura de 10 segundos) -->
+            <div id="daily-briefing-box"></div>
+
+            <!-- 2. Check-in Pós-Treino Express (2 toques para treinos vindos do Intervals) -->
+            <div id="express-checkin-box"></div>
+
+            <!-- 3. Auditoria de Pendências & Desvios (Atrasados ou Fora do Alvo) -->
+            <div id="audit-alerts-box"></div>
+
+            <!-- 4. Detetive de Padrões (Alertas Anti-Lesão) -->
+            <div id="pattern-detective-box"></div>
+
             <!-- Central Rápida: Copiar Tudo p/ Gemini & Anexar Atualização -->
             <div class="quick-hub-bar">
               <div class="quick-hub-info">
                 <div style="font-size:13px; font-weight:700; color:var(--text-primary);">Fluxo Rápido com o Gemini (Treinador)</div>
-                <div style="font-size:11px; color:var(--text-secondary);">1. Copie todos os seus dados de saúde, cargas e treinos · 2. Cole na conversa · 3. Anexe ou cole o plano atualizado de volta aqui.</div>
+                <div style="font-size:11px; color:var(--text-secondary);">1. Copie todos os seus dados · 2. Cole na conversa · 3. Clique em Colar/Anexar Atualização para revisar e aplicar em 2 toques.</div>
               </div>
               <div class="quick-hub-actions">
                 <button class="btn btn-accent-blue" onclick="copyAllForGemini()">
                   <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                   <span>Copiar Tudo para o Gemini</span>
                 </button>
-                <button class="btn btn-accent-green" onclick="openGeminiImportModal()">
+                <button class="btn btn-accent-green" onclick="quickPasteGeminiUpdate()">
                   <svg class="ico" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                  <span>Anexar Atualização do Gemini</span>
+                  <span>Colar / Anexar Plano Gemini</span>
                 </button>
-                <button class="btn btn-outline" onclick="syncAllWithFirebase()">
+                <button class="btn btn-outline" onclick="runAutoSync(true)">
                   <svg class="ico" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-                  <span>Sincronizar Nuvem</span>
+                  <span>Sincronizar Tudo</span>
                 </button>
               </div>
             </div>
 
             <!-- Adaptive Plan Banner -->
             <div id="adaptive-banner"></div>
+
+            <!-- Termômetro "Pronto para o 70.3?" -->
+            <div class="card stack" style="gap:10px;" id="thermometer-703-box"></div>
 
             <!-- Hero Bento Row: Readiness + Next Workout -->
             <div class="grid-2">
@@ -707,7 +962,7 @@
             </div>
 
             <!-- Editable Zones -->
-            <div class="card stack" style="gap:12px;">
+            <div class="card stack telemetry-only" style="gap:12px;">
               <div class="flex-between" style="flex-wrap:wrap;">
                 <div>
                   <div class="card-title">Zonas de Treino (FC Máx &amp; FTP)</div>
@@ -968,9 +1223,14 @@
                 <h1 class="page-title">Calendário &amp; Execução</h1>
               </div>
               <div class="flex-wrap">
-                <button class="btn btn-accent-green" onclick="openGeminiImportModal()">
+                <button class="btn btn-outline" onclick="openWeeklyPdfModal(state.calWeek)">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  <span>Baixar PDF da Semana</span>
+                </button>
+                <button class="btn btn-outline" onclick="openWeeklyReportModal(state.calWeek)">Fechar Semana</button>
+                <button class="btn btn-accent-green" onclick="quickPasteGeminiUpdate()">
                   <svg class="ico" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                  <span>Anexar Plano Gemini</span>
+                  <span>Atualizar via Gemini</span>
                 </button>
                 <div style="display:inline-flex; align-items:center; gap:4px;"><button class="btn btn-outline" onclick="openNewWorkoutModal('brick')">+ Novo Brick</button><button type="button" class="info-btn" onclick="openGlossaryTerm('brick')">?</button></div>
                 <button class="btn btn-primary" onclick="openNewWorkoutModal('run')">+ Novo Treino</button>
@@ -1048,6 +1308,7 @@
                 <div class="flex-wrap">
                   <select class="select" style="width:auto;" id="hist-status-filter" onchange="renderHistoryTable()">
                     <option value="done">Concluídos / Parciais</option>
+                    <option value="issues">Apenas Desvios / Atrasados</option>
                     <option value="all">Todos (Concluídos + Planejados)</option>
                   </select>
                   <select class="select" style="width:auto;" id="hist-filter" onchange="renderHistoryTable()">
@@ -1069,7 +1330,7 @@
                     <tr>
                       <th>Data</th>
                       <th>Modalidade</th>
-                      <th>Sessão &amp; Status</th>
+                      <th>Sessão &amp; Auditoria</th>
                       <th class="text-right">Distância</th>
                       <th class="text-right">Duração</th>
                       <th class="text-right">Ritmo / Vel.</th>
@@ -1275,8 +1536,21 @@
                   <button class="btn btn-primary btn-sm" onclick="saveConnections()">Salvar Credenciais</button>
                   <button class="btn btn-outline btn-sm" onclick="testGeminiConnection()">Testar API Gemini</button>
                   <button class="btn btn-outline btn-sm" onclick="syncIntervalsIcu()">Sincronizar Intervals.icu (42d)</button>
+                  <button class="btn btn-accent-blue btn-sm" onclick="pushPlannedToIntervalsIcu()">Enviar Semana p/ Intervals.icu</button>
                 </div>
               </div>
+            </div>
+
+            <!-- Memória Fixa do Atleta (Injetada no Pacote para o Gemini) -->
+            <div class="card stack" style="gap:10px;">
+              <div class="flex-between">
+                <div>
+                  <div class="card-title">Memória Fixa do Atleta &amp; Restrições (Estilo RestOrTrain)</div>
+                  <div class="card-sub">Regras permanentes enviadas junto com o botão "Copiar Tudo para o Gemini"</div>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="saveAthleteProfileNotes()">Salvar Regras</button>
+              </div>
+              <textarea class="textarea" id="cfg-athlete-notes" rows="2" placeholder="Ex: Prefiro treino de limiar contínuo; proteger tendão patelar; cadência alvo >85 rpm bike e >=170 spm corrida..."></textarea>
             </div>
 
             <!-- Treinador IA Integrado -->
@@ -1338,13 +1612,13 @@
     </nav>
   </div>
 
-  <!-- ==================== MODAL ANEXAR ATUALIZAÇÃO DO GEMINI ==================== -->
+  <!-- ==================== MODAL ANEXAR ATUALIZAÇÃO DO GEMINI (COM PRÉVIA) ==================== -->
   <div class="modal-backdrop" id="gemini-import-modal" onclick="if(event.target===this) closeGeminiImportModal()">
     <div class="modal-card">
       <div class="modal-head">
         <div>
-          <strong style="font-size:14px;">Anexar Atualização do Planejamento (Gemini)</strong>
-          <div style="font-size:11px; color:var(--text-muted);">Envie o arquivo .json gerado pelo Gemini ou cole o bloco JSON abaixo</div>
+          <strong style="font-size:14px;">Receber Atualização do Gemini (2 Toques)</strong>
+          <div style="font-size:11px; color:var(--text-muted);">Cole o bloco JSON da conversa ou anexe um arquivo .json para ver a prévia antes de salvar</div>
         </div>
         <button class="btn btn-outline btn-sm" onclick="closeGeminiImportModal()">Fechar</button>
       </div>
@@ -1352,29 +1626,98 @@
         <div class="zepp-box">
           <div class="flex-between" style="flex-wrap:wrap; gap:8px;">
             <div>
-              <div style="font-size:12px; font-weight:600; color:var(--text-primary);">Opção 1: Anexar arquivo .JSON baixado do Gemini</div>
-              <div style="font-size:11px; color:var(--text-muted);">Atualiza treinos, semanas, metas, prontidão ou equipamento automaticamente e salva no Firebase.</div>
+              <div style="font-size:12px; font-weight:600; color:var(--text-primary);">Entrada Rápida</div>
+              <div style="font-size:11px; color:var(--text-muted);">Cole direto da área de transferência ou escolha um arquivo .json.</div>
             </div>
-            <button type="button" class="btn btn-accent-green btn-sm" onclick="document.getElementById('global-gemini-file-input').click()">
-              <svg class="ico" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-              <span>Escolher Arquivo .JSON</span>
-            </button>
+            <div class="flex-wrap">
+              <button type="button" class="btn btn-accent-blue btn-sm" onclick="pasteFromClipboardIntoGeminiModal()">Colar da Área de Transferência</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('global-gemini-file-input').click()">Escolher .JSON</button>
+            </div>
           </div>
         </div>
 
         <div>
-          <label class="label">Opção 2: Ou cole aqui o código JSON enviado pelo Gemini na conversa</label>
-          <textarea class="textarea mono" id="gemini-paste-area" rows="8" placeholder='Cole aqui o bloco { "workouts": [...] } ou o JSON completo gerado pelo Gemini...'></textarea>
+          <label class="label">Bloco JSON enviado pelo Gemini</label>
+          <textarea class="textarea mono" id="gemini-paste-area" rows="6" oninput="previewGeminiJson()" placeholder='Cole aqui o bloco { "workouts": [...] } gerado pelo Gemini...'></textarea>
         </div>
 
+        <div id="gemini-preview-box" class="hidden"></div>
+
         <div style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-secondary);">
-          <input type="checkbox" id="gemini-replace-mode" style="accent-color:var(--text-primary); width:14px; height:14px;" />
-          <label for="gemini-replace-mode" style="cursor:pointer;">Substituir toda a agenda atual pelos treinos deste arquivo (desmarcado = mesclar e atualizar por ID/data)</label>
+          <input type="checkbox" id="gemini-replace-mode" onchange="previewGeminiJson()" style="accent-color:var(--text-primary); width:14px; height:14px;" />
+          <label for="gemini-replace-mode" style="cursor:pointer;">Substituir toda a agenda atual (desmarcado = mesclar e atualizar apenas os treinos enviados)</label>
         </div>
 
         <div class="flex-between" style="padding-top:8px; border-top:1px solid var(--border);">
           <button type="button" class="btn btn-outline btn-sm" onclick="closeGeminiImportModal()">Cancelar</button>
-          <button type="button" class="btn btn-primary" onclick="applyPastedGeminiJson()">Aplicar Atualização no Programa</button>
+          <button type="button" class="btn btn-accent-green" onclick="applyPastedGeminiJson()">Confirmar e Salvar na Nuvem</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL GERADOR DE PDF DA SEMANA ==================== -->
+  <div class="modal-backdrop" id="weekly-pdf-modal" onclick="if(event.target===this) closeWeeklyPdfModal()">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:14px;">Gerador de PDF — Planilha da Semana</strong>
+          <div style="font-size:11px; color:var(--text-muted);">Gera folha A4 limpa para salvar em PDF no celular ou PC</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="closeWeeklyPdfModal()">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="label">Escolha qual semana exportar</label>
+          <select class="select" id="pdf-week-select" onchange="updateWeeklyPdfPreviewInfo()">
+            <option value="1">Semana 1 (07/12 a 13/12)</option>
+            <option value="2">Semana 2 (14/12 a 20/12)</option>
+            <option value="3">Semana 3 (21/12 a 27/12)</option>
+            <option value="4">Semana 4 (28/12 a 02/01)</option>
+            <option value="all">Ciclo Completo (Todas as 4 Semanas)</option>
+          </select>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-secondary); cursor:pointer;">
+          <input type="checkbox" id="pdf-inc-zones" checked style="accent-color:var(--text-primary);" />
+          <span>Incluir tabela de Zonas de FC e Potência (FTP) no rodapé</span>
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-secondary); cursor:pointer;">
+          <input type="checkbox" id="pdf-inc-done" checked style="accent-color:var(--text-primary);" />
+          <span>Incluir status de execução e desvios (se já realizados)</span>
+        </label>
+        <div class="banner banner-blue" id="pdf-preview-info">Pronto para gerar o PDF da semana selecionada.</div>
+        <div class="flex-between" style="padding-top:6px; border-top:1px solid var(--border);">
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeWeeklyPdfModal()">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="generateWeeklyPDF()">Gerar / Salvar PDF (A4)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL BOLETIM DE FECHAMENTO SEMANAL ==================== -->
+  <div class="modal-backdrop" id="weekly-report-modal" onclick="if(event.target===this) closeWeeklyReportModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:14px;">Boletim de Fechamento Semanal</strong>
+          <div style="font-size:11px; color:var(--text-muted);">Resumo consolidado de execução, desvios e prontidão para recalibrar a próxima semana</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="closeWeeklyReportModal()">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div class="flex-between">
+          <label class="label" style="margin:0;">Semana avaliada:</label>
+          <select class="select" style="width:auto;" id="rep-week-select" onchange="renderWeeklyReportContent()">
+            <option value="1">Semana 1 (07/12)</option>
+            <option value="2">Semana 2 (14/12)</option>
+            <option value="3">Semana 3 (21/12)</option>
+            <option value="4">Semana 4 (28/12)</option>
+          </select>
+        </div>
+        <div id="weekly-report-body" class="stack" style="gap:12px;"></div>
+        <div class="flex-between" style="padding-top:8px; border-top:1px solid var(--border);">
+          <button type="button" class="btn btn-outline btn-sm" onclick="openWeeklyPdfModal(document.getElementById('rep-week-select').value)">Baixar PDF desta Semana</button>
+          <button type="button" class="btn btn-accent-blue" onclick="copyWeeklyReportForGemini()">Copiar Boletim da Semana p/ Gemini</button>
         </div>
       </div>
     </div>
@@ -1453,6 +1796,24 @@
             </select>
           </div>
           <div><label class="label">Tempo Real (min)</label><input class="input mono" type="number" id="wf-amin" /></div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+          <div><label class="label">Meta Pace Alvo (ex: 04:30)</label><input class="input mono" type="text" id="wf-target-pace" placeholder="04:30 ou 05:10" /></div>
+          <div><label class="label">Teto FC Alvo (bpm)</label><input class="input mono" type="number" id="wf-target-hr" placeholder="Ex: 135 (Z2)" /></div>
+          <div><label class="label">Motivo de Desvio / Evento de Vida</label>
+            <select class="select" id="wf-dev-reason">
+              <option value="">Nenhum / Padrão</option>
+              <option value="Fadiga / Sono">Fadiga / Sono</option>
+              <option value="Calor">Calor</option>
+              <option value="Joelho">Joelho</option>
+              <option value="Falta de Base">Falta de Base</option>
+              <option value="Sem Tempo">Sem Tempo</option>
+              <option value="Viagem">Evento: Viagem</option>
+              <option value="Doente / Resfriado">Evento: Doente / Resfriado</option>
+              <option value="Dia Sem Treino">Evento: Dia Sem Treino</option>
+            </select>
+          </div>
         </div>
 
         <div class="zone-box stack" style="gap:8px;">
@@ -1734,11 +2095,11 @@
     const DEFAULT_WORKOUTS = [
       { id: 's1-1', week: 1, date: '2026-12-07', sport: 'swim', title: 'Natação // Cotovelo Alto & Dorsal', desc: '900m: 200m solto + 8x50m educativo cotovelo alto + 6x50m foco dorsal.', planMin: 40, estTss: 32, zone: 'Técnica Z1-Z2', status: 'planned', blocks: makeBlocks(20, 65, 15, '200m Z1', '8x50m Educ + 6x50m', '100m Solto'), comments: [] },
       { id: 's1-2', week: 1, date: '2026-12-07', sport: 'strength', title: 'Força em Casa // Tendão & Escápula', desc: 'Wall sit 4x40s + Agachamento excêntrico 3x10 + Ponte glúteo 3x12 + Y-T-W 3x10.', planMin: 25, estTss: 22, zone: 'Isometria', status: 'planned', blocks: makeBlocks(15, 75, 10, 'Mobilidade', 'Wall Sit + Excêntrico', 'Soltura'), comments: [] },
-      { id: 's1-3', week: 1, date: '2026-12-08', sport: 'bike', title: 'Bike MTB // Giro Leve Z2', desc: '55 min em Z2. Subidas com marchas leves e cadência > 85 rpm.', planMin: 55, estTss: 44, zone: 'Z2 (115-134 bpm)', status: 'planned', blocks: makeBlocks(15, 70, 15, '10m Z1', '35m Z2 Cadência Alta', '10m Z1'), comments: [] },
-      { id: 's1-4', week: 1, date: '2026-12-09', sport: 'run', title: 'Corrida // Limiar Contínuo', desc: '7.5 km: 10 min leve + 20 min contínuos (4:25-4:35/km) + 5 min solto.', planMin: 35, estTss: 52, zone: 'Z3-Z4', status: 'planned', blocks: makeBlocks(25, 60, 15, '10m Z1-Z2', '20m Limiar', '5m Solto'), comments: [] },
+      { id: 's1-3', week: 1, date: '2026-12-08', sport: 'bike', title: 'Bike MTB // Giro Leve Z2', desc: '55 min em Z2. Subidas com marchas leves e cadência > 85 rpm.', planMin: 55, estTss: 44, zone: 'Z2 (115-134 bpm)', targetMaxHr: 135, status: 'planned', blocks: makeBlocks(15, 70, 15, '10m Z1', '35m Z2 Cadência Alta', '10m Z1'), comments: [] },
+      { id: 's1-4', week: 1, date: '2026-12-09', sport: 'run', title: 'Corrida // Limiar Contínuo', desc: '7.5 km: 10 min leve + 20 min contínuos (4:25-4:35/km) + 5 min solto.', planMin: 35, estTss: 52, zone: 'Z3-Z4', targetPace: '04:30', status: 'planned', blocks: makeBlocks(25, 60, 15, '10m Z1-Z2', '20m Limiar', '5m Solto'), comments: [] },
       { id: 's1-5', week: 1, date: '2026-12-10', sport: 'swim', title: 'Natação // Blocos 50m/100m', desc: '1000m: 200m aquec + 4x50m perna + 6x100m confortável (pausa 25s).', planMin: 40, estTss: 35, zone: 'Técnica Z2', status: 'planned', blocks: makeBlocks(20, 65, 15, '200m Z1', '6x100m Técnico', '100m Solto'), comments: [] },
       { id: 's1-6', week: 1, date: '2026-12-11', sport: 'bike', title: 'Bike MTB // Base Aeróbica', desc: '50 min Z2 contínuo mantendo FC controlada.', planMin: 50, estTss: 40, zone: 'Z2', status: 'planned', blocks: makeBlocks(15, 70, 15, '8m Z1', '34m Z2', '8m Z1'), comments: [] },
-      { id: 's1-7', week: 1, date: '2026-12-12', sport: 'run', title: 'Corrida // Base Z2 (72h pós-limiar)', desc: '40 min estritamente leve. Caminhe em subidas se FC disparar.', planMin: 40, estTss: 36, zone: 'Z2', status: 'planned', blocks: makeBlocks(15, 75, 10, '6m Z1', '30m Z2 Estrito', '4m Z1'), comments: [] },
+      { id: 's1-7', week: 1, date: '2026-12-12', sport: 'run', title: 'Corrida // Base Z2 (72h pós-limiar)', desc: '40 min estritamente leve. Caminhe em subidas se FC disparar.', planMin: 40, estTss: 36, zone: 'Z2', targetMaxHr: 135, status: 'planned', blocks: makeBlocks(15, 75, 10, '6m Z1', '30m Z2 Estrito', '4m Z1'), comments: [] },
       { id: 's1-8', week: 1, date: '2026-12-13', sport: 'brick', title: 'Brick // MTB Z2 + Transição T2 + Trote', desc: '60 min MTB Z2 + T2 rápida + 15 min trote leve de adaptação.', planMin: 75, estTss: 65, zone: 'Z2 + T2', status: 'planned', blocks: makeBlocks(15, 65, 20, '10m Bike Z1', '50m Bike Z2 + T2', '15m Run Z2'), comments: [] },
 
       { id: 's2-1', week: 2, date: '2026-12-14', sport: 'swim', title: 'Natação // Educativos + 50/100m', desc: '1100m: Educativos cotovelo alto + blocos 50m/100m.', planMin: 45, estTss: 38, zone: 'Z2', status: 'planned', blocks: makeBlocks(20, 65, 15, '200m Z1', '700m 50/100m', '200m Z1'), comments: [] },
@@ -1820,7 +2181,7 @@
         bike: { p5: 245, p20: 210, p60: 185 },
         run: { r1k: 215, r5k: 251, r10k: 295 }
       },
-      config: { hrMax: 192, ftp: 200, firebaseUrl: '', intervalsAthleteId: '', intervalsApiKey: '', geminiKey: '', geminiModel: 'gemini-3.8-flash', dark: false },
+      config: { hrMax: 192, ftp: 200, firebaseUrl: '', intervalsAthleteId: '', intervalsApiKey: '', geminiKey: '', geminiModel: 'gemini-3.8-flash', dark: false, focusMode: false, athleteNotes: 'Prefiro limiar contínuo; proteger tendão patelar; cadência alvo >85 rpm na bike e >=170 spm na corrida.' },
       chat: [{ role: 'model', text: 'Telemetria 70.3 pronta. Clique em qualquer botão "?" para entender as siglas ou importe seu print do Zepp na aba Prontidão.' }],
       calWeek: 1
     };
@@ -2237,6 +2598,754 @@
       return '<span class="badge">Pendente</span>';
     }
 
+
+    /* ==================== V10: MOTOR DE AUDITORIA & INTELIGÊNCIA ==================== */
+    function setViewMode(isFocus) {
+      state.config.focusMode = !!isFocus;
+      document.body.classList.toggle('focus-mode', !!isFocus);
+      const bf = document.getElementById('btn-mode-focus');
+      const bt = document.getElementById('btn-mode-tel');
+      if (bf) bf.classList.toggle('active', !!isFocus);
+      if (bt) bt.classList.toggle('active', !isFocus);
+      saveState();
+    }
+
+    function inferWorkoutTargets(w) {
+      let targetPaceSec = w.targetPace ? parseMMSS(w.targetPace, null) : null;
+      let targetMaxHr = w.targetMaxHr ? Number(w.targetMaxHr) : null;
+      const zTxt = String(w.zone || '') + ' ' + String(w.title || '') + ' ' + String(w.desc || '');
+      if (!targetMaxHr && /Z2/i.test(zTxt) && !/Z3|Z4|Limiar|Teste/i.test(zTxt)) {
+        targetMaxHr = Math.round((Number(state.config.hrMax) || 192) * 0.71);
+      }
+      return { targetPaceSec, targetMaxHr };
+    }
+
+    function auditWorkout(w) {
+      const today = localISO();
+      const dateStr = (w.date || '').split('T')[0];
+      const issues = [];
+
+      if (w.status === 'skipped') {
+        return { level: 'bad', code: 'skipped', label: 'Não Cumprido (Pulado)', score: 0, issues: ['Sessão marcada como pulada'], cardCls: 'audit-bad', badgeCls: 'badge-red' };
+      }
+
+      if (w.status === 'planned') {
+        if (dateStr && dateStr < today) {
+          return { level: 'bad', code: 'overdue', label: 'Atrasado', score: 0, issues: [`Previsto para ${fmtDate(dateStr)}`], cardCls: 'audit-bad', badgeCls: 'badge-red' };
+        }
+        return { level: 'neutral', code: 'planned', label: 'Pendente', score: null, issues: [], cardCls: '', badgeCls: '' };
+      }
+
+      // Completed or Partial -> check volume, pace target, HR ceiling
+      const plan = Number(w.planMin) || 0;
+      const real = Number(w.actualMin) || 0;
+      if (plan > 0 && real > 0) {
+        const ratio = real / plan;
+        if (ratio < 0.80) {
+          issues.push(`Tempo incompleto (${Math.round(ratio * 100)}% do planejado: ${real}/${plan}m)`);
+        }
+      } else if (w.status === 'partial') {
+        issues.push('Sessão registrada como parcial');
+      }
+
+      const { targetPaceSec, targetMaxHr } = inferWorkoutTargets(w);
+      if (w.sport === 'run' && targetPaceSec && w.distKm > 0 && real > 0) {
+        const actualPaceSec = (real * 60) / w.distKm;
+        const diff = Math.round(actualPaceSec - targetPaceSec);
+        if (diff > 10) {
+          issues.push(`Ritmo abaixo do alvo (+${diff}s/km: ${fmtPace(actualPaceSec)} vs ${fmtPace(targetPaceSec)})`);
+        }
+      }
+
+      if (targetMaxHr && w.hrAvg && w.hrAvg > targetMaxHr + 5) {
+        const diffHr = Math.round(w.hrAvg - targetMaxHr);
+        issues.push(`FC acima da Z2 (+${diffHr} bpm: ${w.hrAvg} vs teto ${targetMaxHr})`);
+      }
+
+      if (w.pain != null && w.pain >= 4) {
+        issues.push(`Alerta joelho (${w.pain}/10)`);
+      }
+
+      if (issues.length > 0 || w.status === 'partial') {
+        const baseObj = {
+          level: 'warn',
+          code: 'deviation',
+          label: issues.length ? 'Fora do Alvo' : 'Parcial',
+          score: 75,
+          issues,
+          cardCls: 'audit-warn',
+          badgeCls: 'badge-amber'
+        };
+        baseObj.score = getExecutionScore(w, baseObj);
+        return baseObj;
+      }
+
+      return { level: 'ok', code: 'ontarget', label: 'Cumprido no Alvo', score: 100, issues: [], cardCls: 'audit-ok', badgeCls: 'badge-green' };
+    }
+
+    function getExecutionScore(w, a) {
+      if (!a) a = auditWorkout(w);
+      if (a.code === 'planned') return null;
+      if (a.code === 'overdue' || a.code === 'skipped') return 0;
+      let sc = 100;
+      const plan = Number(w.planMin) || 0;
+      const real = Number(w.actualMin) || plan;
+      if (plan > 0 && real > 0) {
+        const ratio = real / plan;
+        if (ratio < 0.8) sc -= Math.min(35, Math.round((0.8 - ratio) * 100));
+      }
+      const { targetPaceSec, targetMaxHr } = inferWorkoutTargets(w);
+      if (w.sport === 'run' && targetPaceSec && w.distKm > 0 && real > 0) {
+        const diff = Math.round(((real * 60) / w.distKm) - targetPaceSec);
+        if (diff > 10) sc -= Math.min(30, Math.round((diff - 10) * 0.8));
+      }
+      if (targetMaxHr && w.hrAvg && w.hrAvg > targetMaxHr + 5) {
+        sc -= Math.min(25, Math.round((w.hrAvg - (targetMaxHr + 5)) * 1.2));
+      }
+      if (w.pain != null && w.pain >= 4) sc -= 15;
+      return Math.max(15, Math.min(100, sc));
+    }
+
+    function applyImprevisto(kind) {
+      const today = localISO();
+      const todayList = state.workouts.filter(w => (w.date || '').split('T')[0] === today && w.status === 'planned');
+      const target = todayList[0] || state.workouts.find(w => w.status === 'planned' && w.date >= today);
+      if (!target) { toast('Nenhum treino pendente para ajustar.', 'err'); return; }
+
+      if (kind === 'bad_sleep') {
+        target.planMin = Math.max(25, Math.round((target.planMin || 45) * 0.75));
+        target.targetMaxHr = 132;
+        target.deviationReason = 'Fadiga / Sono';
+        target.desc = `[Imprevisto: Dormi mal] Reduzido para ${target.planMin}m em Z1-Z2 leve (teto 132 bpm). ` + (target.desc || '');
+        toast('Ajustado por noite mal dormida: -25% de volume e Z1-Z2 leve.', 'ok');
+      } else if (kind === 'short_time') {
+        target.planMin = 30;
+        target.deviationReason = 'Sem Tempo';
+        target.desc = `[Imprevisto: Só 30 min disponíveis] Versão compacta de 30 min mantendo o foco principal. ` + (target.desc || '');
+        toast('Treino compactado para 30 minutos!', 'ok');
+      } else if (kind === 'sick') {
+        target.status = 'skipped';
+        target.deviationReason = 'Doente / Resfriado';
+        target.desc = `[Sinal de gripe/doença] Sessão pausada para recuperação imunológica. ` + (target.desc || '');
+        toast('Treino pausado por sinal de doença — priorize recuperação!', 'ok');
+      }
+      saveState(); renderAll();
+    }
+
+    function saveAthleteProfileNotes() {
+      state.config.athleteNotes = (document.getElementById('cfg-athlete-notes')?.value || '').trim();
+      saveState();
+      toast('Regras fixas do atleta salvas!', 'ok');
+    }
+
+    async function pushPlannedToIntervalsIcu() {
+      const athleteId = (document.getElementById('cfg-icu-id')?.value || state.config.intervalsAthleteId || '').trim();
+      const apiKey = (document.getElementById('cfg-icu-key')?.value || state.config.intervalsApiKey || '').trim();
+      if (!athleteId || !apiKey) {
+        toast('Informe Athlete ID e API Key do Intervals.icu na aba Conexões.', 'err');
+        switchTab('connections');
+        return;
+      }
+      const wk = parseInt(document.getElementById('dash-week-select')?.value || String(state.calWeek || 1), 10);
+      const list = state.workouts.filter(w => w.week === wk && w.status === 'planned');
+      if (!list.length) { toast('Nenhum treino pendente nesta semana para enviar.', 'err'); return; }
+
+      const headers = { 'Authorization': 'Basic ' + btoa('API_KEY:' + apiKey), 'Content-Type': 'application/json' };
+      const apiBase = `https://intervals.icu/api/v1/athlete/${encodeURIComponent(athleteId)}/events`;
+      const catMap = { swim: 'Swim', bike: 'Ride', run: 'Run', brick: 'Workout', strength: 'Workout' };
+
+      let sent = 0, failed = 0;
+      toast(`Enviando ${list.length} treinos planejados da Semana ${wk} para o Intervals.icu...`);
+      for (const w of list) {
+        const payload = {
+          category: 'WORKOUT',
+          type: catMap[w.sport] || 'Workout',
+          start_date_local: `${w.date}T07:00:00`,
+          name: w.title,
+          description: `${w.desc || ''} | Zona: ${w.zone || 'Z2'}`.trim(),
+          moving_time: (Number(w.planMin) || 45) * 60
+        };
+        try {
+          const res = await fetch(apiBase, { method: 'POST', headers, body: JSON.stringify(payload) });
+          if (res.ok) sent++; else failed++;
+        } catch { failed++; }
+      }
+      if (sent > 0) toast(`${sent} treino(s) enviado(s) ao Intervals.icu!${failed ? ' (' + failed + ' falharam)' : ''}`, 'ok');
+      else toast('Não foi possível enviar ao Intervals.icu (verifique chave/rede).', 'err');
+    }
+
+    function moveWorkoutToToday(id, ev) {
+      if (ev) ev.stopPropagation();
+      const w = state.workouts.find(x => x.id === id);
+      if (!w) return;
+      w.date = localISO();
+      w.week = getWeekFromDate(w.date);
+      saveState(); renderAll();
+      toast(`"${w.title}" remarcado para hoje!`, 'ok');
+    }
+
+    function reallocateWorkoutFreeDay(id, ev) {
+      if (ev) ev.stopPropagation();
+      const w = state.workouts.find(x => x.id === id);
+      if (!w) return;
+      const base = new Date();
+      for (let i = 1; i <= 7; i++) {
+        const cand = localISO(new Date(base.getTime() + i * 86400000));
+        const sameDay = state.workouts.filter(x => x.date === cand && x.status === 'planned');
+        if (sameDay.length === 0) {
+          w.date = cand;
+          w.week = getWeekFromDate(cand);
+          saveState(); renderAll();
+          toast(`Realocado para o próximo dia livre (${fmtDate(cand)})`, 'ok');
+          return;
+        }
+      }
+      const tomorrow = localISO(new Date(base.getTime() + 86400000));
+      w.date = tomorrow;
+      w.week = getWeekFromDate(tomorrow);
+      saveState(); renderAll();
+      toast(`Realocado para amanhã (${fmtDate(tomorrow)})`, 'ok');
+    }
+
+    function markWorkoutSkipped(id, ev) {
+      if (ev) ev.stopPropagation();
+      const w = state.workouts.find(x => x.id === id);
+      if (!w) return;
+      w.status = 'skipped';
+      saveState(); renderAll();
+      toast('Treino marcado como não cumprido (pulado).');
+    }
+
+    function setWorkoutDeviationReason(id, reason, ev) {
+      if (ev) ev.stopPropagation();
+      const w = state.workouts.find(x => x.id === id);
+      if (!w) return;
+      w.deviationReason = w.deviationReason === reason ? '' : reason;
+      saveState(); renderAll();
+      toast(w.deviationReason ? `Motivo salvo: ${reason}` : 'Motivo removido', 'ok');
+    }
+
+    function applyCorrectiveForWorkout(id, ev) {
+      if (ev) ev.stopPropagation();
+      const w = state.workouts.find(x => x.id === id);
+      const next = state.workouts.find(x => x.status === 'planned' && x.date >= localISO());
+      if (!next) { toast('Nenhum treino futuro pendente para ajustar.', 'err'); return; }
+      const reason = w?.deviationReason || '';
+      if (reason === 'Joelho') {
+        if (next.sport === 'run' || next.sport === 'brick') {
+          next.sport = 'bike';
+          next.title = 'Bike Z2 Corretiva (Proteção Joelho)';
+          next.desc = 'Substituição corretiva após desconforto patelar no treino anterior. Giro leve Z2, cadência > 85 rpm.';
+          next.targetMaxHr = 135;
+        }
+      } else if (reason === 'Fadiga / Sono' || reason === 'Calor') {
+        next.planMin = Math.max(25, Math.round((next.planMin || 45) * 0.85));
+        next.desc = `[Ajuste -15% pós ${reason}] ` + (next.desc || '');
+      } else {
+        next.desc = `[Foco controle de ritmo/Z2 pós desvio em ${fmtDate(w?.date)}] ` + (next.desc || '');
+      }
+      saveState(); renderAll();
+      toast(`Próximo treino (${fmtDate(next.date)}) ajustado com base no desvio!`, 'ok');
+    }
+
+    function sendDeviationsToGemini() {
+      const issuesList = state.workouts.map(w => ({ w, a: auditWorkout(w) })).filter(x => x.a.level === 'bad' || x.a.level === 'warn');
+      if (!issuesList.length) { copyAllForGemini(); return; }
+      const lines = [
+        `# AUDITORIA DE DESVIOS & PENDÊNCIAS // IRONMAN 70.3`,
+        `Data: ${new Date().toLocaleDateString('pt-BR')}`,
+        `## Sessões Fora do Alvo / Atrasadas (${issuesList.length})`,
+        ...issuesList.map(({ w, a }) => `- [${w.date}] (ID:${w.id}) ${SPORT_META[w.sport]?.label}: ${w.title} -> ${a.label} | ${a.issues.join('; ')}${w.deviationReason ? ' | Motivo: ' + w.deviationReason : ''}`),
+        ``,
+        `INSTRUÇÃO PARA O GEMINI: Com base nesses treinos que não cumpri ou saíram fora do alvo, recalibre os próximos dias da minha planilha e me devolva o JSON atualizado para aplicar no botão "Colar / Anexar Plano Gemini".`
+      ];
+      copyTextFallback(lines.join('\n'));
+      toast('Relatório de desvios copiado! Cole na conversa com o Gemini.', 'ok');
+    }
+
+    /* ==================== BRIEFING DO DIA, EXPRESS CHECK-IN, DETETIVE & TERMÔMETRO ==================== */
+    function renderDailyBriefing(latestRd, ev) {
+      const box = document.getElementById('daily-briefing-box');
+      if (!box) return;
+      const today = localISO();
+      const todayWorkouts = state.workouts.filter(w => (w.date || '').split('T')[0] === today && w.status === 'planned');
+      const nextPlanned = todayWorkouts[0] || state.workouts.find(w => w.status === 'planned' && w.date >= today);
+
+      const statusTxt = ev ? `${ev.status} (${ev.total}/100)` : 'Sem check-in hoje';
+      const statusSub = latestRd && ev
+        ? `VFC ${latestRd.hrv}ms (${ev.hrvPct >= 0 ? '+' : ''}${ev.hrvPct}%) · FCR ${latestRd.rhr}bpm (${ev.rhrDelta >= 0 ? '+' : ''}${ev.rhrDelta}) · Joelho ${latestRd.knee}/10`
+        : 'Sincronize o Firebase ou preencha a aba Prontidão.';
+
+      const missionTxt = todayWorkouts.length
+        ? todayWorkouts.map(w => `${SPORT_META[w.sport]?.label}: ${w.planMin}m`).join(' + ')
+        : (nextPlanned ? `Próximo (${fmtDate(nextPlanned.date)}): ${nextPlanned.title}` : 'Dia livre / Descanso');
+      const missionSub = todayWorkouts.length
+        ? todayWorkouts.map(w => w.title).join(' · ')
+        : (nextPlanned ? `${nextPlanned.planMin} min · ${nextPlanned.zone || 'Z2'}` : 'Aproveite para recuperar sono e mobilidade.');
+
+      let ruleTxt = 'Mantenha cadência alta (>170 spm na corrida, >85 rpm na bike).';
+      if (latestRd && latestRd.knee >= 4) ruleTxt = 'PROTEGER JOELHO: zero impacto hoje; troque corrida por bike leve ou natação.';
+      else if (ev && ev.total < 60) ruleTxt = 'FREIO DE MÃO: prontidão baixa — corte intensidade e fique 100% em Z1–Z2.';
+      else if (todayWorkouts.some(w => /Z2/i.test(w.zone || '') && !/Z3|Z4/i.test(w.zone || ''))) ruleTxt = 'TRAVA Z2: não passe de 135 bpm; caminhe nas subidas se o batimento subir.';
+      else if (todayWorkouts.some(w => /Limiar/i.test(w.title || ''))) ruleTxt = 'LIMIAR CONTÍNUO: só force se FCR estiver controlada; mantenha ritmo constante.';
+
+      box.innerHTML = `
+        <div class="briefing-card">
+          <div class="flex-between" style="flex-wrap:wrap;">
+            <div>
+              <span class="kicker mono">Briefing do Dia // ${fmtDate(today)}</span>
+              <div style="font-size:15px; font-weight:700; margin-top:2px;">Comando Rápido (10 segundos)</div>
+            </div>
+            <div class="flex-wrap">
+              ${ev ? `<span class="badge ${ev.badgeCls}">${ev.status} · ${ev.total}/100</span>` : ''}
+              ${todayWorkouts[0] ? `<button class="btn btn-primary btn-sm" onclick="openWorkoutModal('${todayWorkouts[0].id}')">Abrir Treino de Hoje</button>` : ''}
+            </div>
+          </div>
+          <div class="briefing-grid">
+            <div class="briefing-box">
+              <span class="kicker mono">1. Como estou hoje</span>
+              <strong style="font-size:13px;">${esc(statusTxt)}</strong>
+              <span style="font-size:11px; color:var(--text-secondary);">${esc(statusSub)}</span>
+            </div>
+            <div class="briefing-box">
+              <span class="kicker mono">2. Missão de hoje</span>
+              <strong style="font-size:13px;">${esc(missionTxt)}</strong>
+              <span style="font-size:11px; color:var(--text-secondary);">${esc(missionSub)}</span>
+            </div>
+            <div class="briefing-box">
+              <span class="kicker mono">3. Regra de ouro</span>
+              <strong style="font-size:12px; color:var(--text-primary);">${esc(ruleTxt)}</strong>
+            </div>
+          </div>
+          <div class="imprevisto-bar">
+            <span style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Imprevisto hoje:</span>
+            <button type="button" class="reason-chip" onclick="applyImprevisto('bad_sleep')">Dormi mal (-25% Z1-Z2)</button>
+            <button type="button" class="reason-chip" onclick="applyImprevisto('short_time')">Só tenho 30 min</button>
+            <button type="button" class="reason-chip" onclick="applyImprevisto('sick')">Sinal de gripe (Pausar)</button>
+          </div>
+        </div>`;
+    }
+
+    function renderExpressCheckin() {
+      const box = document.getElementById('express-checkin-box');
+      if (!box) return;
+      const cutoff = localISO(new Date(Date.now() - 3 * 86400000));
+      const pendingExpress = state.workouts
+        .filter(w => w.status === 'completed' && (w.date || '') >= cutoff && (w.pain == null || w.rpe == null) && !w.expressDismissed)
+        .sort((a,b) => b.date.localeCompare(a.date))[0];
+
+      if (!pendingExpress) { box.innerHTML = ''; return; }
+      const m = SPORT_META[pendingExpress.sport] || SPORT_META.run;
+      box.innerHTML = `
+        <div class="express-card">
+          <div class="flex-between" style="flex-wrap:wrap;">
+            <div>
+              <span class="badge badge-blue">Check-in Pós-Treino Express (2 toques)</span>
+              <div style="font-size:13px; font-weight:700; margin-top:4px;">${esc(pendingExpress.title)} <span class="mono" style="color:var(--text-muted); font-weight:500;">(${fmtDate(pendingExpress.date)} · ${pendingExpress.distKm ? pendingExpress.distKm + ' km · ' : ''}${pendingExpress.actualMin || pendingExpress.planMin} min)</span></div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="dismissExpressCheckin('${pendingExpress.id}')">Depois</button>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div>
+              <label class="label">Como ficou o Joelho / Tendão Patelar? (0 = Zero dor · 10 = Forte)</label>
+              <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                ${[0,1,2,3,4,5,6,7,8].map(v => `<button type="button" class="reason-chip mono ${pendingExpress.pain === v ? 'active' : ''}" onclick="setExpressVal('${pendingExpress.id}','pain',${v})">${v}</button>`).join('')}
+              </div>
+            </div>
+            <div>
+              <label class="label">Esforço Percebido — PSE (1 = Muito leve · 10 = Máximo)</label>
+              <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                ${[2,3,4,5,6,7,8,9,10].map(v => `<button type="button" class="reason-chip mono ${pendingExpress.rpe === v ? 'active' : ''}" onclick="setExpressVal('${pendingExpress.id}','rpe',${v})">${v}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function setExpressVal(id, field, val) {
+      const w = state.workouts.find(x => x.id === id);
+      if (!w) return;
+      w[field] = val;
+      autoLogGearForWorkout(w);
+      saveState();
+      const base = cleanUrl(state.config.firebaseUrl);
+      if (base) {
+        fetch(`${base}/treinos/${encodeURIComponent(w.id)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(w) }).catch(() => {});
+      }
+      renderAll();
+      if (w.pain != null && w.rpe != null) toast('Check-in express salvo e equipamento atualizado!', 'ok');
+    }
+
+    function dismissExpressCheckin(id) {
+      const w = state.workouts.find(x => x.id === id);
+      if (w) { w.expressDismissed = true; saveState(); renderExpressCheckin(); }
+    }
+
+    function autoLogGearForWorkout(w) {
+      if (!w || !w.distKm || w.gearLoggedKm > 0) return;
+      let targetGear = null;
+      if (w.sport === 'run') targetGear = state.gear.find(g => /tênis|tenis/i.test(g.name));
+      else if (w.sport === 'bike') targetGear = state.gear.find(g => /corrente|bike|mtb/i.test(g.name));
+      if (targetGear) {
+        w.gearId = targetGear.id;
+        w.gearLoggedKm = Number(w.distKm);
+        targetGear.km = Number((targetGear.km + w.gearLoggedKm).toFixed(1));
+      }
+    }
+
+    function renderAuditAlertsBox() {
+      const box = document.getElementById('audit-alerts-box');
+      if (!box) return;
+      const audited = state.workouts.map(w => ({ w, a: auditWorkout(w) }));
+      const overdue = audited.filter(x => x.a.code === 'overdue');
+      const recentCutoff = localISO(new Date(Date.now() - 10 * 86400000));
+      const deviations = audited.filter(x => x.a.code === 'deviation' && (x.w.date || '') >= recentCutoff);
+
+      if (!overdue.length && !deviations.length) { box.innerHTML = ''; return; }
+
+      box.innerHTML = `
+        <div class="card stack" style="gap:10px; border-color:${overdue.length ? 'rgba(220,38,38,0.45)' : 'rgba(217,119,6,0.45)'};">
+          <div class="flex-between" style="flex-wrap:wrap;">
+            <div>
+              <div class="card-title">Auditoria de Execução (${overdue.length} atrasado${overdue.length===1?'':'s'} · ${deviations.length} fora do alvo)</div>
+              <div class="card-sub">Resolva pendências ou diagnostique desvios para ajustar sua rota</div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="sendDeviationsToGemini()">Enviar Desvios p/ Gemini</button>
+          </div>
+          ${overdue.slice(0, 3).map(({ w, a }) => `
+            <div class="banner banner-red">
+              <div><strong>ATRASADO (${fmtDate(w.date)}):</strong> ${esc(w.title)} (${w.planMin}m)</div>
+              <div class="flex-wrap">
+                <button class="btn btn-primary btn-sm" onclick="moveWorkoutToToday('${w.id}', event)">Mover p/ Hoje</button>
+                <button class="btn btn-outline btn-sm" onclick="reallocateWorkoutFreeDay('${w.id}', event)">Dia Livre</button>
+                <button class="btn btn-danger btn-sm" onclick="markWorkoutSkipped('${w.id}', event)">Pular</button>
+              </div>
+            </div>`).join('')}
+          ${deviations.slice(0, 3).map(({ w, a }) => `
+            <div class="banner banner-amber" style="flex-direction:column; align-items:stretch;">
+              <div class="flex-between" style="flex-wrap:wrap;">
+                <div><strong>FORA DO ALVO (${fmtDate(w.date)}):</strong> ${esc(w.title)} — ${esc(a.issues.join(' · '))}</div>
+                <button class="btn btn-outline btn-sm" onclick="applyCorrectiveForWorkout('${w.id}', event)">Ajustar Próximo Treino</button>
+              </div>
+              <div class="flex-wrap" style="margin-top:4px;">
+                <span style="font-size:10px; font-weight:700; text-transform:uppercase;">Motivo:</span>
+                ${['Fadiga / Sono','Calor','Joelho','Falta de Base','Sem Tempo'].map(r => `<button type="button" class="reason-chip ${w.deviationReason === r ? 'active' : ''}" onclick="setWorkoutDeviationReason('${w.id}','${r}',event)">${r}</button>`).join('')}
+              </div>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    function renderPatternDetective() {
+      const box = document.getElementById('pattern-detective-box');
+      if (!box) return;
+      const alerts = [];
+      const recentRuns = state.workouts
+        .filter(w => w.sport === 'run' && (w.status === 'completed' || w.status === 'partial') && (w.actualMin || 0) >= 15)
+        .sort((a,b) => b.date.localeCompare(a.date)).slice(0, 4);
+
+      const hotRuns = recentRuns.filter(w => w.hrAvg && w.hrAvg >= 155);
+      if (hotRuns.length >= 2) {
+        alerts.push({ cls: 'banner-amber', title: 'Zona Cinzenta na Corrida', text: `${hotRuns.length} das últimas ${recentRuns.length} corridas tiveram FC média >= 155 bpm. Segure o ritmo nos dias de Z2 (<135 bpm) para construir base sem cansar.` });
+      }
+      const cadRuns = recentRuns.filter(w => w.runCad && w.runCad > 100);
+      if (cadRuns.length >= 2) {
+        const avgCad = Math.round(cadRuns.reduce((a, w) => a + w.runCad, 0) / cadRuns.length);
+        if (avgCad < 168) {
+          alerts.push({ cls: 'banner-amber', title: 'Cadência Baixa (Risco Patelar)', text: `Média recente de ${avgCad} spm (ideal >= 170 spm). Passadas mais curtas e rápidas reduzem o impacto no joelho.` });
+        }
+      }
+      const last3Rd = [...state.readiness].filter(r => !r.isDemo).sort((a,b) => b.date.localeCompare(a.date)).slice(0, 3);
+      if (last3Rd.length >= 3) {
+        const avgSleep = last3Rd.reduce((a, r) => a + (Number(r.sleepHrs) || 0), 0) / last3Rd.length;
+        if (avgSleep < 6.2) {
+          alerts.push({ cls: 'banner-red', title: 'Déficit de Sono Acumulado', text: `Média de apenas ${avgSleep.toFixed(1)}h nos últimos 3 dias. Evite treinos de limiar até normalizar o sono.` });
+        }
+      }
+
+      if (!alerts.length) { box.innerHTML = ''; return; }
+      box.innerHTML = `<div class="stack" style="gap:8px;">` + alerts.map(a =>
+        `<div class="banner ${a.cls}"><span><strong>Detetive de Padrões // ${a.title}:</strong> ${esc(a.text)}</span></div>`
+      ).join('') + `</div>`;
+    }
+
+    function renderThermometer703() {
+      const box = document.getElementById('thermometer-703-box');
+      if (!box) return;
+      const done = state.workouts.filter(w => w.status === 'completed' || w.status === 'partial');
+      const maxSwim = Math.max(0, ...done.filter(w => w.sport === 'swim').map(w => Number(w.distKm) || 0));
+      const maxBike = Math.max(0, ...done.filter(w => w.sport === 'bike' || w.sport === 'brick').map(w => Number(w.distKm || w.brickBkm) || 0));
+      const maxRun  = Math.max(0, ...done.filter(w => w.sport === 'run').map(w => Number(w.distKm) || 0));
+
+      const wk = parseInt(document.getElementById('dash-week-select')?.value || '1', 10);
+      const wkList = state.workouts.filter(w => w.week === wk);
+      const onTarget = wkList.filter(w => auditWorkout(w).code === 'ontarget').length;
+      const wkPct = wkList.length ? Math.round((onTarget / wkList.length) * 100) : 0;
+
+      const bars = [
+        { lbl: 'Natação (Maior sessão vs 1.9 km)', val: `${(maxSwim*1000).toFixed(0)} m`, max: '1.900 m', pct: Math.min(100, Math.round((maxSwim / 1.9) * 100)), col: 'var(--swim)' },
+        { lbl: 'Ciclismo (Maior pedal vs 90 km)', val: `${maxBike.toFixed(1)} km`, max: '90 km', pct: Math.min(100, Math.round((maxBike / 90) * 100)), col: 'var(--bike)' },
+        { lbl: 'Corrida (Maior corrida vs 21.1 km)', val: `${maxRun.toFixed(1)} km`, max: '21.1 km', pct: Math.min(100, Math.round((maxRun / 21.1) * 100)), col: 'var(--run)' },
+        { lbl: `Consistência Semana ${wk} (No Alvo)`, val: `${onTarget}/${wkList.length} treinos`, max: '100%', pct: wkPct, col: 'var(--strength)' }
+      ];
+
+      box.innerHTML = `
+        <div class="flex-between">
+          <div>
+            <div class="card-title">Termômetro "Pronto para o 70.3?"</div>
+            <div class="card-sub">Sua maior distância real em cada modalidade comparada à prova Ironman 70.3</div>
+          </div>
+          <span class="badge mono">1.9k · 90k · 21.1k</span>
+        </div>
+        <div class="grid-2" style="gap:12px;">
+          ${bars.map(b => `
+            <div class="prog-row">
+              <div class="prog-head">
+                <span style="font-size:11px; font-weight:600;">${b.lbl}</span>
+                <span class="mono" style="font-size:11px;"><strong>${b.val}</strong> / ${b.max} (${b.pct}%)</span>
+              </div>
+              <div class="prog-track"><div class="prog-fill" style="width:${b.pct}%; background:${b.col};"></div></div>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    /* ==================== GERADOR DE PDF FACILITADO DA SEMANA ==================== */
+    function openWeeklyPdfModal(wk = null) {
+      const sel = document.getElementById('pdf-week-select');
+      if (wk && sel) sel.value = String(wk);
+      updateWeeklyPdfPreviewInfo();
+      document.getElementById('weekly-pdf-modal').classList.add('open');
+    }
+
+    function closeWeeklyPdfModal() {
+      document.getElementById('weekly-pdf-modal').classList.remove('open');
+    }
+
+    function updateWeeklyPdfPreviewInfo() {
+      const val = document.getElementById('pdf-week-select').value;
+      const list = val === 'all'
+        ? state.workouts
+        : state.workouts.filter(w => String(w.week) === String(val));
+      const totalMin = list.reduce((a, w) => a + (Number(w.planMin) || 0), 0);
+      const info = document.getElementById('pdf-preview-info');
+      info.textContent = `${list.length} treinos selecionados · Volume total planejado: ${Math.floor(totalMin/60)}h ${String(totalMin%60).padStart(2,'0')}m. Ao clicar em Gerar, escolha "Salvar como PDF".`;
+    }
+
+    function generateWeeklyPDF() {
+      const val = document.getElementById('pdf-week-select').value;
+      const incZones = document.getElementById('pdf-inc-zones').checked;
+      const incDone = document.getElementById('pdf-inc-done').checked;
+      const list = (val === 'all' ? [...state.workouts] : state.workouts.filter(w => String(w.week) === String(val)))
+        .sort((a,b) => (a.date || '').localeCompare(b.date || ''));
+
+      const totalMin = list.reduce((a, w) => a + (Number(w.planMin) || 0), 0);
+      const totalTss = list.reduce((a, w) => a + (Number(w.estTss) || calcWorkoutMetrics(w).tss), 0);
+      const hr = Number(state.config.hrMax) || 192;
+      const ftp = Number(state.config.ftp) || 200;
+      const titleLbl = val === 'all' ? 'CICLO COMPLETO (SEMANAS 1 A 4)' : `SEMANA ${val}`;
+
+      const rowsHtml = list.map(w => {
+        const m = SPORT_META[w.sport] || SPORT_META.run;
+        const a = auditWorkout(w);
+        const targets = [
+          w.zone ? `Zona: ${w.zone}` : null,
+          w.targetPace ? `Alvo: ${w.targetPace}/km` : null,
+          w.targetMaxHr ? `Teto FC: ${w.targetMaxHr} bpm` : null
+        ].filter(Boolean).join(' · ');
+        const statusCol = incDone
+          ? `${a.label}${a.issues.length ? '<br><span style="color:#B45309; font-size:9px;">' + esc(a.issues.join('; ')) + '</span>' : ''}`
+          : '<span class="pdf-check"></span> Concluído';
+        return `<tr>
+          <td style="font-family:monospace; font-weight:700;">${fmtDate(w.date)}<br><span style="font-weight:400; color:#64748B; font-size:9px;">Sem ${w.week || 1}</span></td>
+          <td style="font-weight:700; color:${m.color};">${m.label}</td>
+          <td><strong>${esc(w.title)}</strong><br><span style="color:#334155;">${esc(w.desc || '')}</span>${targets ? '<br><span style="color:#0F172A; font-weight:600; font-size:9px;">' + esc(targets) + '</span>' : ''}</td>
+          <td style="font-family:monospace; text-align:right; font-weight:700;">${w.planMin || '--'} min<br><span style="font-weight:400; color:#64748B; font-size:9px;">TSS ~${w.estTss || calcWorkoutMetrics(w).tss}</span></td>
+          <td>${statusCol}</td>
+        </tr>`;
+      }).join('');
+
+      const zonesHtml = incZones ? `
+        <div style="margin-top:10px; border-top:1px solid #CBD5E1; padding-top:8px;">
+          <div style="font-size:10px; font-weight:700; text-transform:uppercase; margin-bottom:4px;">Referência Rápida de Zonas (FC Máx: ${hr} bpm · FTP: ${ftp} W)</div>
+          <div class="pdf-zones-grid">
+            <div class="pdf-zone-box"><strong>Z1 Recup.</strong><br>${Math.round(hr*0.50)}-${Math.round(hr*0.60)} bpm<br>0-${Math.round(ftp*0.55)} W</div>
+            <div class="pdf-zone-box"><strong>Z2 Base</strong><br>${Math.round(hr*0.60)}-${Math.round(hr*0.70)} bpm<br>${Math.round(ftp*0.56)}-${Math.round(ftp*0.75)} W</div>
+            <div class="pdf-zone-box"><strong>Z3 Tempo</strong><br>${Math.round(hr*0.70)}-${Math.round(hr*0.80)} bpm<br>${Math.round(ftp*0.76)}-${Math.round(ftp*0.90)} W</div>
+            <div class="pdf-zone-box"><strong>Z4 Limiar</strong><br>${Math.round(hr*0.80)}-${Math.round(hr*0.90)} bpm<br>${Math.round(ftp*0.91)}-${Math.round(ftp*1.05)} W</div>
+            <div class="pdf-zone-box"><strong>Z5 VO2</strong><br>${Math.round(hr*0.90)}-${hr} bpm<br>${Math.round(ftp*1.06)}-${Math.round(ftp*1.20)} W</div>
+          </div>
+        </div>` : '';
+
+      document.getElementById('weekly-pdf-sheet').innerHTML = `
+        <div class="pdf-header">
+          <div>
+            <div class="pdf-title">TRI 70.3 // PLANILHA DE TREINOS — ${titleLbl}</div>
+            <div class="pdf-sub">Alvo: Ironman 70.3 Rio · Gerado em ${new Date().toLocaleDateString('pt-BR')}</div>
+          </div>
+          <div style="text-align:right; font-family:monospace; font-size:10px;">
+            <strong>FC Máx: ${hr} bpm · FTP: ${ftp} W</strong>
+          </div>
+        </div>
+        <div class="pdf-summary-strip">
+          <div class="pdf-stat"><div style="font-size:9px;color:#64748B;">SESSÕES</div><strong style="font-size:13px;">${list.length} treinos</strong></div>
+          <div class="pdf-stat"><div style="font-size:9px;color:#64748B;">VOLUME PLANEJADO</div><strong style="font-size:13px;">${Math.floor(totalMin/60)}h ${String(totalMin%60).padStart(2,'0')}m</strong></div>
+          <div class="pdf-stat"><div style="font-size:9px;color:#64748B;">TSS ESTIMADO</div><strong style="font-size:13px;">${totalTss} pts</strong></div>
+          <div class="pdf-stat"><div style="font-size:9px;color:#64748B;">REGRA DE OURO</div><strong style="font-size:11px;">Z2 &le; 135 bpm · Cad &gt; 85/170</strong></div>
+        </div>
+        <table class="pdf-table">
+          <thead>
+            <tr>
+              <th style="width:11%;">Data</th>
+              <th style="width:12%;">Modalidade</th>
+              <th style="width:49%;">Sessão, Prescrição &amp; Alvos</th>
+              <th style="width:12%; text-align:right;">Duração</th>
+              <th style="width:16%;">Execução</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml || '<tr><td colspan="5">Nenhum treino nesta semana.</td></tr>'}</tbody>
+        </table>
+        ${zonesHtml}`;
+
+      closeWeeklyPdfModal();
+      setTimeout(() => { window.print(); }, 180);
+    }
+
+    /* ==================== BOLETIM DE FECHAMENTO SEMANAL ==================== */
+    function openWeeklyReportModal(wk = null) {
+      const sel = document.getElementById('rep-week-select');
+      if (wk && sel) sel.value = String(wk);
+      renderWeeklyReportContent();
+      document.getElementById('weekly-report-modal').classList.add('open');
+    }
+
+    function closeWeeklyReportModal() {
+      document.getElementById('weekly-report-modal').classList.remove('open');
+    }
+
+    function renderWeeklyReportContent() {
+      const wk = parseInt(document.getElementById('rep-week-select').value, 10) || 1;
+      const list = state.workouts.filter(w => w.week === wk).sort((a,b) => a.date.localeCompare(b.date));
+      const audited = list.map(w => ({ w, a: auditWorkout(w) }));
+      const okCnt = audited.filter(x => x.a.code === 'ontarget').length;
+      const devCnt = audited.filter(x => x.a.code === 'deviation').length;
+      const badCnt = audited.filter(x => x.a.level === 'bad').length;
+      const planMin = list.reduce((a, w) => a + (Number(w.planMin) || 0), 0);
+      const realMin = list.filter(w => w.status === 'completed' || w.status === 'partial').reduce((a, w) => a + (Number(w.actualMin) || Number(w.planMin) || 0), 0);
+
+      const recentRd = [...state.readiness].filter(r => !r.isDemo).slice(-7);
+      const avgSleep = recentRd.length ? (recentRd.reduce((a, r) => a + (Number(r.sleepHrs) || 0), 0) / recentRd.length).toFixed(1) : '--';
+      const avgHrv = recentRd.length ? Math.round(recentRd.reduce((a, r) => a + (Number(r.hrv) || 0), 0) / recentRd.length) : '--';
+      const maxKnee = recentRd.length ? Math.max(...recentRd.map(r => Number(r.knee) || 0)) : 0;
+
+      document.getElementById('weekly-report-body').innerHTML = `
+        <div class="grid-4" style="gap:8px;">
+          <div class="micro-pill"><span class="kicker mono">No Alvo</span><strong class="mono" style="color:var(--run); font-size:16px;">${okCnt}</strong></div>
+          <div class="micro-pill"><span class="kicker mono">Com Desvio</span><strong class="mono" style="color:var(--bike); font-size:16px;">${devCnt}</strong></div>
+          <div class="micro-pill"><span class="kicker mono">Atras./Pulados</span><strong class="mono" style="color:var(--alert); font-size:16px;">${badCnt}</strong></div>
+          <div class="micro-pill"><span class="kicker mono">Volume Real</span><strong class="mono" style="font-size:14px;">${realMin}/${planMin}m</strong></div>
+        </div>
+        <div class="banner">
+          <span><strong>Saúde (7d):</strong> Sono médio <strong>${avgSleep}h</strong> · VFC média <strong>${avgHrv} ms</strong> · Pico Joelho <strong>${maxKnee}/10</strong></span>
+        </div>
+        <div class="stack" style="gap:6px; max-height:220px; overflow-y:auto;">
+          ${audited.map(({ w, a }) => `
+            <div class="zone-box flex-between" style="padding:8px 10px;">
+              <div>
+                <div class="mono" style="font-size:11px;"><strong>${fmtDate(w.date)}</strong> · ${SPORT_META[w.sport]?.label} · ${esc(w.title)}</div>
+                ${a.issues.length ? `<div style="font-size:10px; color:var(--bike); margin-top:2px;">${esc(a.issues.join(' · '))}${w.deviationReason ? ' [' + esc(w.deviationReason) + ']' : ''}</div>` : ''}
+              </div>
+              <span class="badge ${a.badgeCls}">${a.label}</span>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    function copyWeeklyReportForGemini() {
+      const wk = parseInt(document.getElementById('rep-week-select').value, 10) || 1;
+      const list = state.workouts.filter(w => w.week === wk).sort((a,b) => a.date.localeCompare(b.date));
+      const lines = [
+        `# BOLETIM DE FECHAMENTO — SEMANA ${wk} // IRONMAN 70.3`,
+        `Gerado em: ${new Date().toLocaleDateString('pt-BR')}`,
+        ...list.map(w => {
+          const a = auditWorkout(w);
+          return `- [${w.date}] (ID:${w.id}) ${SPORT_META[w.sport]?.label}: ${w.title} | Status: ${a.label} | Tempo: ${w.actualMin || 0}/${w.planMin}m | FCméd: ${w.hrAvg || '--'}${a.issues.length ? ' | Desvios: ' + a.issues.join('; ') : ''}${w.deviationReason ? ' | Motivo: ' + w.deviationReason : ''}`;
+        }),
+        ``,
+        `INSTRUÇÃO PARA O GEMINI: Com base no fechamento da Semana ${wk}, avalie o que cumpri e o que falhou, e me devolva o JSON atualizado da Semana ${Math.min(4, wk + 1)} para eu aplicar no botão "Colar / Anexar Plano Gemini".`
+      ];
+      copyTextFallback(lines.join('\n'));
+      toast(`Boletim da Semana ${wk} copiado para o Gemini!`, 'ok');
+    }
+
+    /* ==================== GEMINI 2 TOQUES (COLAR + PRÉVIA) ==================== */
+    async function quickPasteGeminiUpdate() {
+      openGeminiImportModal();
+      await pasteFromClipboardIntoGeminiModal(true);
+    }
+
+    async function pasteFromClipboardIntoGeminiModal(silent = false) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const txt = await navigator.clipboard.readText();
+          if (txt && (txt.includes('{') || txt.includes('['))) {
+            document.getElementById('gemini-paste-area').value = txt;
+            previewGeminiJson();
+            if (!silent) toast('JSON colado da área de transferência!', 'ok');
+            return;
+          }
+        }
+        if (!silent) toast('Cole manualmente no campo abaixo (Ctrl+V ou tocar e colar).');
+      } catch {
+        if (!silent) toast('Cole manualmente no campo abaixo (permissão do navegador).');
+      }
+    }
+
+    function previewGeminiJson() {
+      const box = document.getElementById('gemini-preview-box');
+      const raw = (document.getElementById('gemini-paste-area')?.value || '').trim();
+      if (!raw) { box.classList.add('hidden'); return; }
+      try {
+        const cleaned = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+        const parsed = JSON.parse(cleaned);
+        const replaceMode = document.getElementById('gemini-replace-mode')?.checked || false;
+        const incomingW = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.workouts) ? parsed.workouts : []);
+        const incomingR = !Array.isArray(parsed) && Array.isArray(parsed.readiness) ? parsed.readiness : [];
+        let updated = 0, added = 0;
+        incomingW.forEach(w => {
+          if (!w || !w.title) return;
+          if (!replaceMode && w.id && state.workouts.some(x => x.id === w.id)) updated++; else added++;
+        });
+        box.className = 'preview-diff-box';
+        box.innerHTML = `
+          <strong>Prévia da Atualização (pronta para confirmar):</strong>
+          <div class="mono" style="font-size:11px;">
+            ${replaceMode ? `Substituir agenda por ${incomingW.length} treinos` : `${updated} treino(s) alterado(s) · ${added} treino(s) novo(s)`}
+            ${incomingR.length ? ` · ${incomingR.length} registro(s) de saúde` : ''}
+          </div>
+          <div style="font-size:11px; color:var(--text-secondary);">
+            ${incomingW.slice(0, 4).map(w => `• [${fmtDate(w.date)}] ${esc(w.title)} (${w.planMin || '--'}m)`).join('<br>')}
+            ${incomingW.length > 4 ? `<br>... e mais ${incomingW.length - 4} treino(s).` : ''}
+          </div>`;
+        box.classList.remove('hidden');
+      } catch {
+        box.className = 'banner banner-amber';
+        box.textContent = 'Aguardando um bloco JSON válido ({ "workouts": [...] })...';
+        box.classList.remove('hidden');
+      }
+    }
+
+    /* ==================== AUTO-SYNC AO ABRIR ==================== */
+    async function runAutoSync(manual = false) {
+      const hasFb = !!cleanUrl(state.config.firebaseUrl);
+      const hasIcu = !!(state.config.intervalsAthleteId && state.config.intervalsApiKey);
+      if (!hasFb && !hasIcu) {
+        if (manual) toast('Configure Firebase ou Intervals.icu na aba Conexões.', 'err');
+        return;
+      }
+      if (manual) toast('Sincronizando nuvem e relógio...');
+      if (hasFb) await syncAllWithFirebase(true);
+      if (hasIcu) await syncIntervalsIcu(true);
+      if (manual) toast('Sincronização completa concluída!', 'ok');
+    }
+
     /* ==================== TAB 1: PAINEL & ADAPTIVE BANNER ==================== */
     function applyAdaptiveAdjustment() {
       const next = state.workouts.find(w => w.status === 'planned');
@@ -2270,6 +3379,12 @@
       const sortedRd = [...state.readiness].sort((a,b) => b.date.localeCompare(a.date));
       const latestRd = sortedRd[0];
       const ev = latestRd ? evaluateReadiness(latestRd) : null;
+
+      renderDailyBriefing(latestRd, ev);
+      renderExpressCheckin();
+      renderAuditAlertsBox();
+      renderPatternDetective();
+      renderThermometer703();
 
       const adBox = document.getElementById('adaptive-banner');
       if (latestRd && ev) {
@@ -2731,20 +3846,44 @@
 
       box.innerHTML = list.map(w => {
         const m = SPORT_META[w.sport] || SPORT_META.run;
+        const a = auditWorkout(w);
         const plan = Number(w.planMin) || 0;
         const real = Number(w.actualMin) || 0;
         const pct = plan > 0 ? Math.min(130, Math.round((real / plan) * 100)) : 0;
         const tssReal = w.tss || calcWorkoutMetrics(w).tss;
+        const targetInfo = [w.targetPace ? `Alvo ${w.targetPace}/km` : null, w.targetMaxHr ? `Teto ${w.targetMaxHr} bpm` : null].filter(Boolean).join(' · ');
+
+        let actionBar = '';
+        if (a.code === 'overdue') {
+          actionBar = `<div class="audit-action-bar">
+            <span style="font-size:11px; font-weight:700; color:var(--alert);">Treino atrasado:</span>
+            <button class="btn btn-primary btn-sm" onclick="moveWorkoutToToday('${w.id}', event)">Mover p/ Hoje</button>
+            <button class="btn btn-outline btn-sm" onclick="reallocateWorkoutFreeDay('${w.id}', event)">Próximo Dia Livre</button>
+            <button class="btn btn-danger btn-sm" onclick="markWorkoutSkipped('${w.id}', event)">Marcar Pulado</button>
+          </div>`;
+        } else if (a.code === 'deviation') {
+          actionBar = `<div class="audit-action-bar">
+            <span style="font-size:11px; font-weight:700; color:var(--bike);">Desvio: ${esc(a.issues.join(' · '))}</span>
+            <div class="flex-wrap" style="width:100%; margin-top:4px;">
+              ${['Fadiga / Sono','Calor','Joelho','Falta de Base','Sem Tempo'].map(r => `<button type="button" class="reason-chip ${w.deviationReason === r ? 'active' : ''}" onclick="setWorkoutDeviationReason('${w.id}','${r}',event)">${r}</button>`).join('')}
+              <button class="btn btn-outline btn-sm" onclick="applyCorrectiveForWorkout('${w.id}', event)">Ajustar Próximo</button>
+            </div>
+          </div>`;
+        }
+
         return `
-          <div class="workout-item" onclick="openWorkoutModal('${w.id}')" style="cursor:pointer;">
+          <div class="workout-item ${a.cardCls}" onclick="openWorkoutModal('${w.id}')" style="cursor:pointer;">
             <div style="display:flex; justify-content:space-between; gap:12px;">
               <div style="display:flex; gap:11px; flex:1; min-width:0;">
-                <div class="workout-stripe" style="background:${m.color};"></div>
+                <div class="workout-stripe" style="background:${a.level === 'bad' ? 'var(--alert)' : a.level === 'warn' ? 'var(--bike)' : m.color};"></div>
                 <div style="display:flex; flex-direction:column; gap:4px; min-width:0;">
                   <div class="flex-wrap">
                     <span class="mono" style="font-size:12px; font-weight:600;">${fmtDate(w.date)}</span>
                     <span style="font-size:11px; font-weight:600; color:${m.color};">${m.label}</span>
-                    ${getComplianceBadge(w)}
+                    <span class="badge ${a.badgeCls}">${a.label}</span>
+                    ${a.score != null && a.code !== 'planned' ? `<span class="score-pill ${a.score >= 85 ? 'pill-good' : a.score >= 60 ? 'pill-warn' : 'pill-bad'}">Nota ${a.score}/100</span>` : ''}
+                    ${targetInfo ? `<span class="badge mono">${esc(targetInfo)}</span>` : ''}
+                    ${w.deviationReason ? `<span class="badge badge-amber">${esc(w.deviationReason)}</span>` : ''}
                     ${w.comments?.length ? `<span class="badge">${w.comments.length} coment.</span>` : ''}
                   </div>
                   <div style="font-size:13px; font-weight:600;">${esc(w.title)}</div>
@@ -2764,9 +3903,10 @@
                   <span>Plan: ${plan}m · Real: ${real || '--'}m</span>
                   <span>TSS: ${tssReal}</span>
                 </div>
-                <div class="prog-track"><div class="prog-fill" style="width:${Math.min(100, pct)}%; background:${m.color};"></div></div>
+                <div class="prog-track"><div class="prog-fill" style="width:${Math.min(100, pct)}%; background:${a.level === 'warn' ? 'var(--bike)' : a.level === 'bad' ? 'var(--alert)' : m.color};"></div></div>
               </div>
             </div>
+            ${actionBar}
           </div>`;
       }).join('');
     }
@@ -2821,6 +3961,9 @@
       document.getElementById('wf-plan').value = w.planMin || '';
       document.getElementById('wf-status').value = w.status || 'planned';
       document.getElementById('wf-amin').value = w.actualMin || '';
+      document.getElementById('wf-target-pace').value = w.targetPace || '';
+      document.getElementById('wf-target-hr').value = w.targetMaxHr || '';
+      document.getElementById('wf-dev-reason').value = w.deviationReason || '';
       document.getElementById('wf-distkm').value = w.distKm || '';
       document.getElementById('wf-hravg').value = w.hrAvg || '';
       document.getElementById('wf-hrmax').value = w.hrMax || '';
@@ -2875,7 +4018,7 @@
       document.getElementById('wf-desc').value = '';
       document.getElementById('wf-plan').value = defaultSport === 'brick' ? 75 : 45;
       document.getElementById('wf-status').value = 'completed';
-      ['wf-amin','wf-distkm','wf-hravg','wf-hrmax','wf-cal','wf-rpe','wf-pain','wf-decouple','wf-z1','wf-z2','wf-z3','wf-z4','wf-z5','wf-sw-pace','wf-sw-spm','wf-sw-swolf','wf-bk-watts','wf-bk-np','wf-bk-cad','wf-bk-lr','wf-bk-elev','wf-bk-temp','wf-rn-ngp','wf-rn-cad','wf-rn-stride','wf-rn-gct','wf-rn-vo','wf-rn-pwr','wf-br-t1','wf-br-t2','wf-br-bkm','wf-br-rkm'].forEach(i => document.getElementById(i).value = '');
+      ['wf-amin','wf-target-pace','wf-target-hr','wf-dev-reason','wf-distkm','wf-hravg','wf-hrmax','wf-cal','wf-rpe','wf-pain','wf-decouple','wf-z1','wf-z2','wf-z3','wf-z4','wf-z5','wf-sw-pace','wf-sw-spm','wf-sw-swolf','wf-bk-watts','wf-bk-np','wf-bk-cad','wf-bk-lr','wf-bk-elev','wf-bk-temp','wf-rn-ngp','wf-rn-cad','wf-rn-stride','wf-rn-gct','wf-rn-vo','wf-rn-pwr','wf-br-t1','wf-br-t2','wf-br-bkm','wf-br-rkm'].forEach(i => document.getElementById(i).value = '');
       modalCommentsTemp = [];
       renderModalComments();
       populateGearSelect('');
@@ -2934,6 +4077,9 @@
         planMin: parseInt(document.getElementById('wf-plan').value, 10) || 0,
         status,
         actualMin: parseInt(document.getElementById('wf-amin').value, 10) || null,
+        targetPace: document.getElementById('wf-target-pace').value.trim() || null,
+        targetMaxHr: parseInt(document.getElementById('wf-target-hr').value, 10) || null,
+        deviationReason: document.getElementById('wf-dev-reason').value || '', 
         distKm,
         hrAvg: parseInt(document.getElementById('wf-hravg').value, 10) || null,
         hrMax: parseInt(document.getElementById('wf-hrmax').value, 10) || null,
@@ -3115,7 +4261,10 @@
       const stFilter = document.getElementById('hist-status-filter')?.value || 'done';
       let rows = state.workouts.filter(w => {
         const matchSport = f === 'all' || w.sport === f;
-        const matchStatus = stFilter === 'all' ? true : (w.status === 'completed' || w.status === 'partial');
+        const aud = auditWorkout(w);
+        const matchStatus = stFilter === 'all' ? true
+          : stFilter === 'issues' ? (aud.level === 'bad' || aud.level === 'warn')
+          : (w.status === 'completed' || w.status === 'partial');
         return matchSport && matchStatus;
       }).sort((a,b) => b.date.localeCompare(a.date));
 
@@ -3186,12 +4335,19 @@
         }
         if (!keyTel.length) keyTel.push(w.zone || 'Clique p/ preencher');
 
+        const aud = auditWorkout(w);
+        const audSub = aud.issues.length ? aud.issues[0] : (w.deviationReason ? `Motivo: ${w.deviationReason}` : '');
         return `<tr onclick="openWorkoutModal('${w.id}')" style="cursor:pointer;">
           <td class="mono"><strong>${fmtDate(w.date)}</strong><span class="sub-cell">Sem ${w.week || 1}</span></td>
           <td><span style="font-weight:700; color:${m.color};">${m.label}</span></td>
-          <td style="max-width:230px; overflow:hidden; text-overflow:ellipsis;">
+          <td style="max-width:260px; overflow:hidden; text-overflow:ellipsis;">
             <div style="font-weight:600;">${esc(w.title)}</div>
-            <div style="margin-top:2px;">${getComplianceBadge(w)}</div>
+            <div style="margin-top:2px; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+              <span class="badge ${aud.badgeCls}">${aud.label}</span>
+              ${aud.score != null && aud.code !== 'planned' ? `<span class="score-pill ${aud.score >= 85 ? 'pill-good' : aud.score >= 60 ? 'pill-warn' : 'pill-bad'}">${aud.score}/100</span>` : ''}
+              ${w.deviationReason ? `<span class="badge badge-amber">${esc(w.deviationReason)}</span>` : ''}
+            </div>
+            ${audSub ? `<span class="sub-cell" style="color:${aud.level==='bad'?'var(--alert)':'var(--bike)'};">${esc(audSub)}</span>` : ''}
           </td>
           <td class="mono text-right"><strong>${dist > 0 ? dist.toFixed(2) + ' km' : '--'}</strong></td>
           <td class="mono text-right"><strong>${mins} min</strong><span class="sub-cell">Plan: ${w.planMin || mins}m</span></td>
@@ -3316,6 +4472,8 @@
       document.getElementById('cfg-icu-id').value = state.config.intervalsAthleteId || '';
       document.getElementById('cfg-icu-key').value = state.config.intervalsApiKey || '';
       document.getElementById('cfg-gem-key').value = state.config.geminiKey || '';
+      const notesEl = document.getElementById('cfg-athlete-notes');
+      if (notesEl) notesEl.value = state.config.athleteNotes || '';
       const gm = state.config.geminiModel || 'gemini-3.8-flash';
       const gmEl = document.getElementById('cfg-gem-model');
       if (gmEl) gmEl.value = gm;
@@ -3346,12 +4504,11 @@
       return 'strength';
     }
 
-    async function syncIntervalsIcu() {
+    async function syncIntervalsIcu(silent = false) {
       const athleteId = (document.getElementById('cfg-icu-id')?.value || state.config.intervalsAthleteId || '').trim();
       const apiKey = (document.getElementById('cfg-icu-key')?.value || state.config.intervalsApiKey || '').trim();
       if (!athleteId || !apiKey) {
-        toast('Informe Athlete ID e API Key do Intervals.icu na aba Conexões.', 'err');
-        switchTab('connections');
+        if (!silent) { toast('Informe Athlete ID e API Key do Intervals.icu na aba Conexões.', 'err'); switchTab('connections'); }
         return;
       }
       state.config.intervalsAthleteId = athleteId;
@@ -3366,7 +4523,7 @@
       const fbBase = cleanUrl(state.config.firebaseUrl);
 
       try {
-        toast('Sincronizando com Intervals.icu...');
+        if (!silent) toast('Sincronizando com Intervals.icu...');
         const [actRes, wellRes] = await Promise.all([
           fetch(`${apiBase}/activities?oldest=${oldest}&newest=${newest}`, { headers }),
           fetch(`${apiBase}/wellness?oldest=${oldest}&newest=${newest}`, { headers })
@@ -3375,16 +4532,35 @@
         if (!actRes.ok) throw new Error('Falha ao buscar atividades no Intervals.icu (verifique ID/API Key).');
 
         const activities = await actRes.json();
-        let actCount = 0;
+        let actCount = 0, matchedCount = 0, skippedNoise = 0;
 
         if (Array.isArray(activities)) {
           for (const a of activities) {
             if (!a || !a.id) continue;
+            const rawSec = Number(a.moving_time || a.elapsed_time || 0);
+            // Filtro anti-ruído: ignora gravações acidentais com menos de 5 minutos (300s)
+            if (rawSec < 300) { skippedNoise++; continue; }
+
             const sport = mapIntervalsSport(a.type);
             const isoDate = (a.start_date_local || a.start_date || localISO()).split('T')[0];
-            const mins = Math.max(1, Math.round((a.moving_time || a.elapsed_time || 0) / 60));
+            const mins = Math.max(1, Math.round(rawSec / 60));
             const distKm = a.distance ? Number((a.distance / 1000).toFixed(2)) : null;
-            const existingIdx = state.workouts.findIndex(w => String(w.intervalsId) === String(a.id));
+
+            // 1. Já existe vinculado por intervalsId?
+            let existingIdx = state.workouts.findIndex(w => String(w.intervalsId) === String(a.id));
+            // 2. Casamento automático com treino PLANEJADO da mesma modalidade na data (ou +-1 dia)
+            if (existingIdx < 0) {
+              existingIdx = state.workouts.findIndex(w => w.status === 'planned' && w.sport === sport && (w.date || '').split('T')[0] === isoDate);
+              if (existingIdx < 0) {
+                const targetT = new Date(isoDate + 'T12:00:00').getTime();
+                existingIdx = state.workouts.findIndex(w => {
+                  if (w.status !== 'planned' || w.sport !== sport || !w.date) return false;
+                  const diffD = Math.abs(new Date(w.date.split('T')[0] + 'T12:00:00').getTime() - targetT) / 86400000;
+                  return diffD <= 1;
+                });
+              }
+              if (existingIdx >= 0) matchedCount++;
+            }
             const old = existingIdx >= 0 ? state.workouts[existingIdx] : null;
 
             const nw = {
@@ -3394,7 +4570,7 @@
               week: getWeekFromDate(isoDate),
               date: isoDate,
               sport,
-              title: a.name || `Intervals // ${SPORT_META[sport]?.label || 'Treino'}`,
+              title: (old && !String(old.id || '').startsWith('icu-')) ? old.title : (a.name || `Intervals // ${SPORT_META[sport]?.label || 'Treino'}`),
               desc: old?.desc || `Intervals.icu Sync (${a.type || sport}). Elevação: ${Math.round(a.total_elevation_gain || 0)} m.`,
               planMin: old?.planMin || mins,
               actualMin: mins,
@@ -3431,6 +4607,7 @@
               if (distKm >= 5 && spk < state.peaks.run.r5k) state.peaks.run.r5k = spk;
             }
 
+            autoLogGearForWorkout(nw);
             if (existingIdx >= 0) state.workouts[existingIdx] = nw; else state.workouts.push(nw);
             actCount++;
 
@@ -3488,15 +4665,15 @@
 
         state.readiness.sort((a,b) => a.date.localeCompare(b.date));
         saveState(); renderAll();
-        toast(`Intervals.icu sincronizado! (${actCount} treinos, ${wellCount} dias de saúde)`, 'ok');
+        if (!silent) toast(`Intervals.icu sincronizado! (${actCount} treinos · ${matchedCount} casados com a agenda · ${skippedNoise} curtos ignorados)`, 'ok');
       } catch (err) {
-        toast(err.message || 'Erro ao conectar no Intervals.icu.', 'err');
+        if (!silent) toast(err.message || 'Erro ao conectar no Intervals.icu.', 'err');
       }
     }
 
-    async function syncAllWithFirebase() {
+    async function syncAllWithFirebase(silent = false) {
       const base = cleanUrl(document.getElementById('cfg-fb-url').value || state.config.firebaseUrl);
-      if (!base) { toast('Informe a URL do Firebase Spark primeiro.', 'err'); switchTab('connections'); return; }
+      if (!base) { if (!silent) { toast('Informe a URL do Firebase Spark primeiro.', 'err'); switchTab('connections'); } return; }
       state.config.firebaseUrl = base;
       saveState(); updateConnectionsUI();
 
@@ -3529,8 +4706,8 @@
         }
 
         saveState(); renderAll();
-        toast(`Firebase sincronizado! (${trCount} treinos, ${rdCount} prontidões)`, 'ok');
-      } catch { toast('Erro ao conectar no Firebase. Verifique URL e regras.', 'err'); }
+        if (!silent) toast(`Firebase sincronizado! (${trCount} treinos, ${rdCount} prontidões)`, 'ok');
+      } catch { if (!silent) toast('Erro ao conectar no Firebase. Verifique URL e regras.', 'err'); }
     }
 
     function copyAllForGemini() {
@@ -3545,6 +4722,7 @@
         `# PACOTE COMPLETO TELEMETRIA // IRONMAN 70.3`,
         `Gerado em: ${new Date().toLocaleString('pt-BR')}`,
         `Zonas Configuradas: FC Máx = ${state.config.hrMax} bpm | FTP = ${state.config.ftp} W`,
+        state.config.athleteNotes ? `Regras Fixas do Atleta: ${state.config.athleteNotes}` : '', 
         ``,
         `## 1. PRONTIDÃO & SAÚDE (Últimos 7 registros)`,
         ...(sortedRd.slice(0, 7).map(r => {
@@ -3912,7 +5090,10 @@ PRÓXIMOS TREINOS: ${next.map(w => `[${w.date}] ${w.sport} ${w.title} (${w.planM
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
       document.getElementById('theme-text').textContent = state.config.dark ? 'Modo Claro' : 'Modo Escuro';
+      setViewMode(!!state.config.focusMode);
       renderAll();
+      // Auto-sync silencioso ao abrir o app (Firebase + Intervals.icu)
+      setTimeout(() => { runAutoSync(false); }, 600);
     });
   </script>
 </body>
