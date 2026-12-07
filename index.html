@@ -1266,8 +1266,8 @@
                     <label class="label">Modelo Gemini</label>
                     <select class="select mono" id="cfg-gem-model">
                       <option value="gemini-3.8-flash">gemini-3.8-flash (Padrão)</option>
+                      <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Rápido)</option>
                       <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-                      <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
                     </select>
                   </div>
                 </div>
@@ -3796,7 +3796,7 @@
 
     async function callGeminiWithFallback(key, contents, sysText = null, generationConfig = null) {
       const preferred = (document.getElementById('cfg-gem-model')?.value || state.config.geminiModel || 'gemini-3.8-flash').trim();
-      const candidates = Array.from(new Set([preferred, 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']));
+      const candidates = Array.from(new Set([preferred, 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash']));
       let lastError = 'Falha desconhecida na requisição.';
 
       for (const model of candidates) {
