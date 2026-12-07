@@ -3828,8 +3828,8 @@
         const apiMsg = data?.error?.message || res.statusText || 'Erro HTTP';
         lastError = `[HTTP ${res.status} - ${model}] ${apiMsg}`;
 
-        // Só tenta o próximo modelo se o erro for modelo não encontrado/indisponível/cota do modelo específico (404 ou 429)
-        if (res.status !== 404 && res.status !== 429) {
+        // Tenta o próximo modelo também em sobrecarga temporária do servidor (503) ou indisponibilidade/cota (404, 429)
+        if (res.status !== 404 && res.status !== 429 && res.status !== 503) {
           throw new Error(lastError);
         }
       }
