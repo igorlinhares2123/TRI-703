@@ -3589,8 +3589,7 @@
         ``,
         `---`,
         `INSTRUÇÃO PARA O GEMINI: Analise minha prontidão, carga (CTL/ATL/TSB) e joelho. Se precisar ajustar ou criar novos treinos na minha planilha, me devolva um bloco JSON compatível com o botão "Anexar Atualização do Gemini" (contendo "workouts": [...] e, se necessário, "readiness", "peaks" ou "config").`
-      ].filter(line => line !== '').join('
-');
+      ].filter(line => line !== '').join('\n');
 
       copyTextFallback(md);
       toast('Pacote completo copiado! Agora é só colar na conversa com o Gemini.', 'ok');
