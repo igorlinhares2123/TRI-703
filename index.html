@@ -96,6 +96,76 @@
       border-color: var(--accent-bg);
     }
 
+    /* ==================== QUICK SYNC & GEMINI BAR ==================== */
+    .quick-hub-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+    .quick-hub-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .quick-hub-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-accent-green {
+      background: var(--run);
+      color: #FFFFFF;
+      border: 1px solid var(--run);
+    }
+    .btn-accent-blue {
+      background: var(--swim);
+      color: #FFFFFF;
+      border: 1px solid var(--swim);
+    }
+
+    /* Table polish for beginners */
+    .table-guide {
+      padding: 10px 16px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sub-cell {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-top: 1px;
+    }
+    .pill-metric {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .pill-good { background: rgba(5, 150, 105, 0.12); color: var(--run); border-color: rgba(5, 150, 105, 0.3); }
+    .pill-warn { background: rgba(217, 119, 6, 0.12); color: var(--bike); border-color: rgba(217, 119, 6, 0.3); }
+    .pill-bad  { background: rgba(220, 38, 38, 0.12); color: var(--alert); border-color: rgba(220, 38, 38, 0.3); }
+
     /* ==================== LAYOUT SHELL ==================== */
     .app-shell { display: flex; min-height: 100vh; width: 100%; }
 
@@ -440,6 +510,7 @@
 </head>
 <body>
   <div class="toast-wrap" id="toast-wrap"></div>
+  <input type="file" id="global-gemini-file-input" accept=".json,application/json" class="hidden" onchange="handleGeminiPlanImportFile(event)" />
 
   <div class="app-shell">
     <!-- ==================== SIDEBAR DESKTOP ==================== -->
@@ -490,6 +561,14 @@
       <div class="sidebar-footer">
         <div class="meta-row"><span>FC Máx / FTP</span><strong class="mono" id="sb-zones">192 bpm / 200 W</strong></div>
         <div class="meta-row"><span>Alvo 70.3</span><strong>Rio de Janeiro</strong></div>
+        <button class="btn btn-accent-blue btn-sm" style="width:100%; justify-content:space-between;" onclick="copyAllForGemini()">
+          <span>Copiar Tudo p/ Gemini</span>
+          <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+        <button class="btn btn-accent-green btn-sm" style="width:100%; justify-content:space-between;" onclick="openGeminiImportModal()">
+          <span>Anexar Plano Gemini</span>
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+        </button>
         <button class="btn btn-outline btn-sm" style="width:100%; justify-content:space-between;" onclick="openGlossaryList()">
           <span>Glossário de Siglas</span>
           <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -511,8 +590,9 @@
           <span class="brand-title">TRI 70.3</span>
         </div>
         <div class="mobile-header-actions">
+          <button class="btn btn-accent-blue btn-sm" onclick="copyAllForGemini()" title="Copiar tudo para o Gemini">Copiar IA</button>
+          <button class="btn btn-accent-green btn-sm" onclick="openGeminiImportModal()" title="Anexar atualização do Gemini">Anexar</button>
           <button class="btn btn-outline btn-sm" onclick="openGlossaryList()" title="Glossário">?</button>
-          <button class="btn btn-primary btn-sm" onclick="copyCycleSummary()">Resumo</button>
           <span class="status-dot" id="mob-sync-dot"></span>
           <button class="btn btn-outline btn-sm" onclick="toggleTheme()" aria-label="Alternar tema">
             <svg class="ico" style="width:13px;height:13px;" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -543,6 +623,28 @@
                   <span style="font-size:10px; color:var(--text-muted); text-transform:uppercase;">Ciclo 02/01</span>
                   <strong class="mono" style="font-size:12px;" id="countdown-el">-- d</strong>
                 </div>
+              </div>
+            </div>
+
+            <!-- Central Rápida: Copiar Tudo p/ Gemini & Anexar Atualização -->
+            <div class="quick-hub-bar">
+              <div class="quick-hub-info">
+                <div style="font-size:13px; font-weight:700; color:var(--text-primary);">Fluxo Rápido com o Gemini (Treinador)</div>
+                <div style="font-size:11px; color:var(--text-secondary);">1. Copie todos os seus dados de saúde, cargas e treinos · 2. Cole na conversa · 3. Anexe ou cole o plano atualizado de volta aqui.</div>
+              </div>
+              <div class="quick-hub-actions">
+                <button class="btn btn-accent-blue" onclick="copyAllForGemini()">
+                  <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span>Copiar Tudo para o Gemini</span>
+                </button>
+                <button class="btn btn-accent-green" onclick="openGeminiImportModal()">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                  <span>Anexar Atualização do Gemini</span>
+                </button>
+                <button class="btn btn-outline" onclick="syncAllWithFirebase()">
+                  <svg class="ico" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                  <span>Sincronizar Nuvem</span>
+                </button>
               </div>
             </div>
 
@@ -824,23 +926,31 @@
 
             <div class="card card-flush">
               <div style="padding:14px 16px; border-bottom:1px solid var(--border);" class="flex-between">
-                <div><div class="card-title">Histórico Diário de Prontidão</div></div>
+                <div>
+                  <div class="card-title">Histórico Diário de Prontidão &amp; Recuperação</div>
+                  <div class="card-sub">Leitura guiada com faixas de referência para facilitar a análise do seu corpo</div>
+                </div>
+                <span class="badge mono" id="rd-table-count">0 dias</span>
+              </div>
+              <div class="table-guide">
+                <span><strong>Guia rápido:</strong> Score <span style="color:var(--run); font-weight:700;">&ge;75 Verde</span> (treinar normal) · <span style="color:var(--bike); font-weight:700;">50-74 Amarelo</span> (moderar) · <span style="color:var(--alert); font-weight:700;">&lt;50 Vermelho</span> (recuperar)</span>
+                <span class="mono">Alvos: Sono 7.5h+ · Prof+REM &ge;35% · Resp 12-16 rpm · Joelho &le;2/10</span>
               </div>
               <div class="table-wrap">
                 <table>
                   <thead>
                     <tr>
                       <th>Data</th>
-                      <th class="text-right">Score</th>
-                      <th class="text-right">VFC</th>
-                      <th class="text-right">FCR</th>
+                      <th class="text-right">Prontidão (0-100)</th>
+                      <th class="text-right">VFC (ms)</th>
+                      <th class="text-right">FCR (bpm)</th>
                       <th class="text-right">BioCharge</th>
-                      <th class="text-right">Sono</th>
-                      <th class="text-right">Prof / REM</th>
-                      <th class="text-right">Resp.</th>
+                      <th class="text-right">Sono Total</th>
+                      <th class="text-right">Profundo / REM</th>
+                      <th class="text-right">Respiração</th>
                       <th class="text-right">Passos</th>
                       <th class="text-right">Joelho</th>
-                      <th>Origem</th>
+                      <th>Fonte</th>
                       <th class="text-right">Ações</th>
                     </tr>
                   </thead>
@@ -858,6 +968,10 @@
                 <h1 class="page-title">Calendário &amp; Execução</h1>
               </div>
               <div class="flex-wrap">
+                <button class="btn btn-accent-green" onclick="openGeminiImportModal()">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                  <span>Anexar Plano Gemini</span>
+                </button>
                 <div style="display:inline-flex; align-items:center; gap:4px;"><button class="btn btn-outline" onclick="openNewWorkoutModal('brick')">+ Novo Brick</button><button type="button" class="info-btn" onclick="openGlossaryTerm('brick')">?</button></div>
                 <button class="btn btn-primary" onclick="openNewWorkoutModal('run')">+ Novo Treino</button>
               </div>
@@ -928,17 +1042,26 @@
             <div class="card card-flush">
               <div style="padding:14px 16px; border-bottom:1px solid var(--border);" class="flex-between">
                 <div>
-                  <div class="card-title">Histórico Consolidado de Telemetria</div>
-                  <div class="card-sub">Clique em qualquer sessão para abrir telemetria bruta e comentários</div>
+                  <div class="card-title">Tabela Consolidada de Treinos &amp; Métricas</div>
+                  <div class="card-sub">Mostra números calculados e referências práticas — clique na linha para editar ou registrar</div>
                 </div>
-                <select class="select" style="width:auto;" id="hist-filter" onchange="renderHistoryTable()">
-                  <option value="all">Todas</option>
-                  <option value="swim">Natação</option>
-                  <option value="bike">Ciclismo</option>
-                  <option value="run">Corrida</option>
-                  <option value="brick">Brick</option>
-                  <option value="strength">Força</option>
-                </select>
+                <div class="flex-wrap">
+                  <select class="select" style="width:auto;" id="hist-status-filter" onchange="renderHistoryTable()">
+                    <option value="done">Concluídos / Parciais</option>
+                    <option value="all">Todos (Concluídos + Planejados)</option>
+                  </select>
+                  <select class="select" style="width:auto;" id="hist-filter" onchange="renderHistoryTable()">
+                    <option value="all">Todas Modalidades</option>
+                    <option value="swim">Natação</option>
+                    <option value="bike">Ciclismo</option>
+                    <option value="run">Corrida</option>
+                    <option value="brick">Brick</option>
+                    <option value="strength">Força</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-guide">
+                <span><strong>Como ler:</strong> <strong>TSS</strong> = carga do treino · <strong>IF</strong> = intensidade (Z2: 0.65–0.75 | Prova 70.3: 0.75–0.82) · <strong>VI</strong> = constância bike (&le;1.05 ideal) · <strong>Pw:Hr</strong> = fadiga cardíaca (&lt;5% ideal)</span>
               </div>
               <div class="table-wrap">
                 <table>
@@ -946,15 +1069,16 @@
                     <tr>
                       <th>Data</th>
                       <th>Modalidade</th>
-                      <th>Atividade</th>
-                      <th class="text-right">Dist.</th>
-                      <th class="text-right">Tempo</th>
+                      <th>Sessão &amp; Status</th>
+                      <th class="text-right">Distância</th>
+                      <th class="text-right">Duração</th>
+                      <th class="text-right">Ritmo / Vel.</th>
                       <th class="text-right">FC Méd</th>
                       <th class="text-right">TSS <button type="button" class="info-btn" onclick="openGlossaryTerm('tss')">?</button></th>
                       <th class="text-right">IF <button type="button" class="info-btn" onclick="openGlossaryTerm('if')">?</button></th>
                       <th class="text-right">VI <button type="button" class="info-btn" onclick="openGlossaryTerm('vi')">?</button></th>
                       <th class="text-right">Pw:Hr <button type="button" class="info-btn" onclick="openGlossaryTerm('pwhr')">?</button></th>
-                      <th>Telemetria Chave</th>
+                      <th>Dados Específicos</th>
                     </tr>
                   </thead>
                   <tbody id="hist-tbody"></tbody>
@@ -1133,12 +1257,23 @@
                     <input class="input mono" id="cfg-icu-key" type="password" placeholder="Settings > Developer Settings" />
                   </div>
                 </div>
-                <div>
-                  <label class="label">Chave da API Google AI Studio (Gemini 2.5 Flash)</label>
-                  <input class="input mono" id="cfg-gem-key" type="password" placeholder="AIzaSy..." />
+                <div class="grid-2" style="gap:8px;">
+                  <div>
+                    <label class="label">Chave da API Google AI Studio</label>
+                    <input class="input mono" id="cfg-gem-key" type="password" placeholder="AIzaSy..." />
+                  </div>
+                  <div>
+                    <label class="label">Modelo Gemini</label>
+                    <select class="select mono" id="cfg-gem-model">
+                      <option value="gemini-2.5-flash">gemini-2.5-flash (Padrão)</option>
+                      <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+                      <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                    </select>
+                  </div>
                 </div>
                 <div class="flex-wrap">
                   <button class="btn btn-primary btn-sm" onclick="saveConnections()">Salvar Credenciais</button>
+                  <button class="btn btn-outline btn-sm" onclick="testGeminiConnection()">Testar API Gemini</button>
                   <button class="btn btn-outline btn-sm" onclick="syncIntervalsIcu()">Sincronizar Intervals.icu (42d)</button>
                 </div>
               </div>
@@ -1148,7 +1283,7 @@
             <div class="card card-flush chat-box">
               <div style="padding:12px 16px; border-bottom:1px solid var(--border); background:var(--bg-subtle);" class="flex-between">
                 <div>
-                  <div class="card-title">Treinador IA // Gemini 2.5 Flash</div>
+                  <div class="card-title" id="chat-model-title">Treinador IA // Gemini</div>
                   <div class="card-sub">Injeta PMC (CTL/ATL/TSB), Prontidão, BioCharge, Joelho, Peaks e Próximos Treinos</div>
                 </div>
                 <button class="btn btn-outline btn-sm" onclick="clearChat()">Limpar</button>
@@ -1201,6 +1336,48 @@
         <span>Sync/IA</span>
       </button>
     </nav>
+  </div>
+
+  <!-- ==================== MODAL ANEXAR ATUALIZAÇÃO DO GEMINI ==================== -->
+  <div class="modal-backdrop" id="gemini-import-modal" onclick="if(event.target===this) closeGeminiImportModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:14px;">Anexar Atualização do Planejamento (Gemini)</strong>
+          <div style="font-size:11px; color:var(--text-muted);">Envie o arquivo .json gerado pelo Gemini ou cole o bloco JSON abaixo</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="closeGeminiImportModal()">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div class="zepp-box">
+          <div class="flex-between" style="flex-wrap:wrap; gap:8px;">
+            <div>
+              <div style="font-size:12px; font-weight:600; color:var(--text-primary);">Opção 1: Anexar arquivo .JSON baixado do Gemini</div>
+              <div style="font-size:11px; color:var(--text-muted);">Atualiza treinos, semanas, metas, prontidão ou equipamento automaticamente e salva no Firebase.</div>
+            </div>
+            <button type="button" class="btn btn-accent-green btn-sm" onclick="document.getElementById('global-gemini-file-input').click()">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              <span>Escolher Arquivo .JSON</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="label">Opção 2: Ou cole aqui o código JSON enviado pelo Gemini na conversa</label>
+          <textarea class="textarea mono" id="gemini-paste-area" rows="8" placeholder='Cole aqui o bloco { "workouts": [...] } ou o JSON completo gerado pelo Gemini...'></textarea>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-secondary);">
+          <input type="checkbox" id="gemini-replace-mode" style="accent-color:var(--text-primary); width:14px; height:14px;" />
+          <label for="gemini-replace-mode" style="cursor:pointer;">Substituir toda a agenda atual pelos treinos deste arquivo (desmarcado = mesclar e atualizar por ID/data)</label>
+        </div>
+
+        <div class="flex-between" style="padding-top:8px; border-top:1px solid var(--border);">
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeGeminiImportModal()">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="applyPastedGeminiJson()">Aplicar Atualização no Programa</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== MODAL GLOSSÁRIO INTERATIVO ==================== -->
@@ -1643,7 +1820,7 @@
         bike: { p5: 245, p20: 210, p60: 185 },
         run: { r1k: 215, r5k: 251, r10k: 295 }
       },
-      config: { hrMax: 192, ftp: 200, firebaseUrl: '', intervalsAthleteId: '', intervalsApiKey: '', geminiKey: '', dark: false },
+      config: { hrMax: 192, ftp: 200, firebaseUrl: '', intervalsAthleteId: '', intervalsApiKey: '', geminiKey: '', geminiModel: 'gemini-2.5-flash', dark: false },
       chat: [{ role: 'model', text: 'Telemetria 70.3 pronta. Clique em qualquer botão "?" para entender as siglas ou importe seu print do Zepp na aba Prontidão.' }],
       calWeek: 1
     };
@@ -1754,23 +1931,18 @@
   "biocharge": numero inteiro de 0 a 100 (BioCharge / Prontidão)
 }`;
 
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              role: 'user',
-              parts: [
-                { text: prompt },
-                { inlineData: { mimeType, data: base64Data } }
-              ]
-            }],
-            generationConfig: { responseMimeType: 'application/json' }
-          })
-        });
-
-        if (!res.ok) throw new Error('Falha na API Gemini');
-        const data = await res.json();
+        const data = await callGeminiWithFallback(
+          key,
+          [{
+            role: 'user',
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType, data: base64Data } }
+            ]
+          }],
+          null,
+          { responseMimeType: 'application/json' }
+        );
         const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
         const cleaned = rawText.replace(/```json|```/g, '').trim();
         const parsed = JSON.parse(cleaned);
@@ -1791,7 +1963,7 @@
         toast('Print do Zepp lido e descartado com sucesso!', 'ok');
       } catch (err) {
         statusBox.className = 'banner banner-red';
-        statusBox.textContent = 'Não foi possível extrair os números deste print. Verifique sua chave Gemini ou preencha manualmente.';
+        statusBox.textContent = `Falha na API Gemini: ${err.message || 'Erro desconhecido'}`;
         toast('Erro ao ler print do Zepp', 'err');
       } finally {
         // Descarta imediatamente da memória e limpa o input
@@ -2490,20 +2662,42 @@
     function renderReadinessTable() {
       const tbody = document.getElementById('readiness-tbody');
       const list = [...state.readiness].sort((a,b) => b.date.localeCompare(a.date));
+      const cntEl = document.getElementById('rd-table-count');
+      if (cntEl) cntEl.textContent = `${list.length} registro${list.length === 1 ? '' : 's'}`;
+
       tbody.innerHTML = list.length ? list.map(r => {
         const ev = evaluateReadiness(r);
+        const hrvSign = ev.hrvPct >= 0 ? '+' : '';
+        const hrvCls = ev.hrvPct <= -10 ? 'pill-bad' : ev.hrvPct >= 0 ? 'pill-good' : 'pill-warn';
+        const rhrSign = ev.rhrDelta >= 0 ? '+' : '';
+        const rhrCls = ev.rhrDelta >= 4 ? 'pill-bad' : ev.rhrDelta >= 3 ? 'pill-warn' : 'pill-good';
+
+        const totHrs = Number(r.sleepHrs) || 0;
+        const deepHrs = Number(r.sleepDeep) || 0;
+        const remHrs = Number(r.sleepRem) || 0;
+        const restPct = totHrs > 0 ? Math.round(((deepHrs + remHrs) / totHrs) * 100) : 0;
+        const sleepCls = totHrs >= 7.2 ? 'pill-good' : totHrs >= 6.5 ? 'pill-warn' : 'pill-bad';
+
+        const bioTxt = r.biocharge != null ? `${r.biocharge}/100` : 'Sem dado';
+        const respTxt = r.respRate != null ? `${r.respRate} rpm` : 'Sem dado';
+        const respSub = r.respRate != null ? (r.respRate >= 18 ? 'Elevada' : 'Normal (12-16)') : 'Via Health Sync';
+        const stepsTxt = r.steps != null ? Number(r.steps).toLocaleString('pt-BR') : 'Sem dado';
+        const stepsSub = r.steps != null ? (r.steps >= 12000 ? 'Dia ativo/alto' : r.steps >= 6000 ? 'Moderado' : 'Leve') : 'Via Health Sync';
+        const kneeCls = r.knee >= 4 ? 'pill-bad' : r.knee >= 2 ? 'pill-warn' : 'pill-good';
+        const kneeLbl = r.knee === 0 ? 'Sem dor' : r.knee <= 2 ? 'Leve' : r.knee <= 3 ? 'Atenção' : 'Alerta';
+
         return `<tr>
-          <td class="mono">${fmtDate(r.date)}</td>
-          <td class="mono text-right"><span class="badge ${ev.badgeCls}">${ev.total}</span></td>
-          <td class="mono text-right">${r.hrv} ms</td>
-          <td class="mono text-right">${r.rhr} bpm</td>
-          <td class="mono text-right">${r.biocharge ?? '--'}</td>
-          <td class="mono text-right">${r.sleepHrs}h (${r.sleepEff}%)</td>
-          <td class="mono text-right">${r.sleepDeep}h / ${r.sleepRem}h</td>
-          <td class="mono text-right">${r.respRate != null ? r.respRate + ' rpm' : '--'}</td>
-          <td class="mono text-right">${r.steps != null ? Number(r.steps).toLocaleString('pt-BR') : '--'}</td>
-          <td class="mono text-right" style="color:${r.knee >= 4 ? 'var(--alert)' : 'inherit'}; font-weight:600;">${r.knee}/10</td>
-          <td><span class="badge">${r.isDemo ? 'Exemplo' : 'Real'}</span></td>
+          <td class="mono"><strong>${fmtDate(r.date)}</strong><span class="sub-cell">${r.date}</span></td>
+          <td class="mono text-right"><span class="badge ${ev.badgeCls}">${ev.total}/100 · ${ev.status}</span></td>
+          <td class="mono text-right"><span class="pill-metric ${hrvCls}">${r.hrv} ms</span><span class="sub-cell">${hrvSign}${ev.hrvPct}% vs base</span></td>
+          <td class="mono text-right"><span class="pill-metric ${rhrCls}">${r.rhr} bpm</span><span class="sub-cell">${rhrSign}${ev.rhrDelta} bpm</span></td>
+          <td class="mono text-right"><strong>${bioTxt}</strong><span class="sub-cell">${r.biocharge != null ? (r.biocharge >= 75 ? 'Bateria cheia' : r.biocharge >= 50 ? 'Moderada' : 'Baixa') : 'Print Zepp'}</span></td>
+          <td class="mono text-right"><span class="pill-metric ${sleepCls}">${totHrs.toFixed(1)} h</span><span class="sub-cell">Efic. ${r.sleepEff}%</span></td>
+          <td class="mono text-right"><strong>${deepHrs.toFixed(1)}h / ${remHrs.toFixed(1)}h</strong><span class="sub-cell">${restPct}% restaurador</span></td>
+          <td class="mono text-right"><strong>${respTxt}</strong><span class="sub-cell">${respSub}</span></td>
+          <td class="mono text-right"><strong>${stepsTxt}</strong><span class="sub-cell">${stepsSub}</span></td>
+          <td class="mono text-right"><span class="pill-metric ${kneeCls}">${r.knee}/10</span><span class="sub-cell">${kneeLbl}</span></td>
+          <td><span class="badge ${r.isDemo ? 'badge-blue' : 'badge-green'}">${r.isDemo ? 'Exemplo' : 'Real'}</span></td>
           <td class="text-right">
             <button class="btn btn-outline btn-sm" onclick="editReadinessRow('${r.date}')">Editar</button>
             <button class="btn btn-danger btn-sm" onclick="deleteReadinessRow('${r.date}')">Excluir</button>
@@ -2918,32 +3112,96 @@
 
     function renderHistoryTable() {
       const f = document.getElementById('hist-filter').value;
-      const rows = state.workouts.filter(w => (w.status === 'completed' || w.status === 'partial') && (f === 'all' || w.sport === f))
-        .sort((a,b) => b.date.localeCompare(a.date));
+      const stFilter = document.getElementById('hist-status-filter')?.value || 'done';
+      let rows = state.workouts.filter(w => {
+        const matchSport = f === 'all' || w.sport === f;
+        const matchStatus = stFilter === 'all' ? true : (w.status === 'completed' || w.status === 'partial');
+        return matchSport && matchStatus;
+      }).sort((a,b) => b.date.localeCompare(a.date));
+
       const tbody = document.getElementById('hist-tbody');
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding:22px; color:var(--text-muted);">Nenhuma atividade concluída ainda.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:22px; color:var(--text-muted);">
+          Nenhuma atividade concluída neste filtro. Mude o filtro ao lado para <strong>"Todos (Concluídos + Planejados)"</strong> ou clique em <strong>Sincronizar Intervals.icu</strong>.
+        </td></tr>`;
         return;
       }
+
       tbody.innerHTML = rows.map(w => {
         const m = SPORT_META[w.sport] || SPORT_META.run;
-        let keyTel = '--';
-        if (w.sport === 'swim') keyTel = [w.swimPace && `${w.swimPace}/100m`, w.swimSwolf && `SWOLF ${w.swimSwolf}`].filter(Boolean).join(' · ') || '--';
-        if (w.sport === 'bike') keyTel = [w.bikeNP && `NP ${w.bikeNP}W`, w.bikeCad && `${w.bikeCad}rpm`, w.bikeLR && `E/D ${w.bikeLR}`].filter(Boolean).join(' · ') || '--';
-        if (w.sport === 'run') keyTel = [w.runNGP && `NGP ${w.runNGP}`, w.runCad && `${w.runCad}spm`, w.runGCT && `GCT ${w.runGCT}ms`].filter(Boolean).join(' · ') || '--';
-        if (w.sport === 'brick') keyTel = [w.brickT1 && `T1 ${w.brickT1}`, w.brickT2 && `T2 ${w.brickT2}`].filter(Boolean).join(' · ') || '--';
+        const calc = calcWorkoutMetrics(w);
+        const mins = Number(w.actualMin) || Number(w.planMin) || 0;
+        const dist = Number(w.distKm) || 0;
+        const tssVal = w.tss || calc.tss;
+        const ifVal = w.ifactor != null ? Number(w.ifactor) : calc.ifactor;
+        const viVal = w.vi != null ? Number(w.vi) : calc.vi;
+        const decVal = w.decoupling != null ? Number(w.decoupling) : null;
+
+        // Ritmo / Velocidade calculados automaticamente
+        let paceSpeed = '--', paceSub = '';
+        if (dist > 0 && mins > 0) {
+          if (w.sport === 'run') {
+            paceSpeed = fmtPace((mins * 60) / dist);
+            paceSub = `${(dist / (mins / 60)).toFixed(1)} km/h`;
+          } else if (w.sport === 'bike') {
+            paceSpeed = `${(dist / (mins / 60)).toFixed(1)} km/h`;
+            paceSub = w.bikeWatts ? `${w.bikeWatts} W méd.` : '';
+          } else if (w.sport === 'swim') {
+            const sec100 = (mins * 60) / (dist * 10);
+            const sm = Math.floor(sec100 / 60), ss = Math.round(sec100 % 60);
+            paceSpeed = `${String(sm).padStart(2,'0')}:${String(ss).padStart(2,'0')}/100m`;
+            paceSub = `${Math.round(dist * 1000)} m`;
+          }
+        } else if (w.swimPace) {
+          paceSpeed = `${w.swimPace}/100m`;
+        }
+
+        const tssLbl = tssVal >= 110 ? 'Carga alta' : tssVal >= 60 ? 'Moderada' : 'Leve/Base';
+        const ifTxt = ifVal != null ? ifVal.toFixed(2) : '--';
+        const ifSub = ifVal != null ? (ifVal >= 0.85 ? 'Forte/Limiar' : ifVal >= 0.75 ? 'Ritmo 70.3' : 'Base Z2') : 'Sem FC/W';
+        const viTxt = viVal != null ? viVal.toFixed(2) : '--';
+        const viSub = viVal != null ? (viVal <= 1.05 ? 'Constante' : 'Oscilou') : (w.sport === 'bike' ? 'Sem NP' : 'N/A');
+        const decTxt = decVal != null ? `${decVal.toFixed(1)}%` : '--';
+        const decSub = decVal != null ? (decVal < 5 ? 'Base sólida' : 'Deriva >5%') : 'Sem dado';
+
+        let keyTel = [];
+        if (w.sport === 'swim') {
+          if (w.swimPace) keyTel.push(`Pace ${w.swimPace}/100m`);
+          if (w.swimSwolf) keyTel.push(`SWOLF ${w.swimSwolf}`);
+          if (w.swimSpm) keyTel.push(`${w.swimSpm} braç/m`);
+        } else if (w.sport === 'bike') {
+          if (w.bikeNP) keyTel.push(`NP ${w.bikeNP}W`);
+          if (w.bikeWatts) keyTel.push(`Méd ${w.bikeWatts}W`);
+          if (w.bikeCad) keyTel.push(`${w.bikeCad} rpm`);
+          if (w.bikeElev) keyTel.push(`+${w.bikeElev}m`);
+        } else if (w.sport === 'run') {
+          if (w.runNGP) keyTel.push(`NGP ${w.runNGP}`);
+          if (w.runCad) keyTel.push(`${w.runCad} spm`);
+          if (w.runGCT) keyTel.push(`GCT ${w.runGCT}ms`);
+          if (w.runPwr) keyTel.push(`${w.runPwr}W`);
+        } else if (w.sport === 'brick') {
+          if (w.brickT1) keyTel.push(`T1 ${w.brickT1}`);
+          if (w.brickT2) keyTel.push(`T2 ${w.brickT2}`);
+          if (w.brickBkm || w.brickRkm) keyTel.push(`${w.brickBkm || 0}k + ${w.brickRkm || 0}k`);
+        }
+        if (!keyTel.length) keyTel.push(w.zone || 'Clique p/ preencher');
+
         return `<tr onclick="openWorkoutModal('${w.id}')" style="cursor:pointer;">
-          <td class="mono">${fmtDate(w.date)}</td>
-          <td style="font-weight:600; color:${m.color};">${m.label}</td>
-          <td style="font-weight:500;">${esc(w.title)}</td>
-          <td class="mono text-right">${w.distKm ? w.distKm.toFixed(2) + ' km' : '--'}</td>
-          <td class="mono text-right">${w.actualMin || w.planMin}m</td>
-          <td class="mono text-right">${w.hrAvg || '--'}</td>
-          <td class="mono text-right"><strong>${w.tss || calcWorkoutMetrics(w).tss}</strong></td>
-          <td class="mono text-right">${w.ifactor || '--'}</td>
-          <td class="mono text-right">${w.vi || '--'}</td>
-          <td class="mono text-right">${w.decoupling != null ? w.decoupling + '%' : '--'}</td>
-          <td class="mono" style="color:var(--text-muted);">${esc(keyTel)}</td>
+          <td class="mono"><strong>${fmtDate(w.date)}</strong><span class="sub-cell">Sem ${w.week || 1}</span></td>
+          <td><span style="font-weight:700; color:${m.color};">${m.label}</span></td>
+          <td style="max-width:230px; overflow:hidden; text-overflow:ellipsis;">
+            <div style="font-weight:600;">${esc(w.title)}</div>
+            <div style="margin-top:2px;">${getComplianceBadge(w)}</div>
+          </td>
+          <td class="mono text-right"><strong>${dist > 0 ? dist.toFixed(2) + ' km' : '--'}</strong></td>
+          <td class="mono text-right"><strong>${mins} min</strong><span class="sub-cell">Plan: ${w.planMin || mins}m</span></td>
+          <td class="mono text-right"><strong>${paceSpeed}</strong><span class="sub-cell">${paceSub}</span></td>
+          <td class="mono text-right"><strong>${w.hrAvg ? w.hrAvg + ' bpm' : '--'}</strong><span class="sub-cell">${w.hrMax ? 'Máx ' + w.hrMax : ''}</span></td>
+          <td class="mono text-right"><span class="pill-metric">${tssVal}</span><span class="sub-cell">${tssLbl}</span></td>
+          <td class="mono text-right"><strong>${ifTxt}</strong><span class="sub-cell">${ifSub}</span></td>
+          <td class="mono text-right"><strong>${viTxt}</strong><span class="sub-cell">${viSub}</span></td>
+          <td class="mono text-right"><strong>${decTxt}</strong><span class="sub-cell">${decSub}</span></td>
+          <td class="mono" style="color:var(--text-secondary);">${esc(keyTel.join(' · '))}</td>
         </tr>`;
       }).join('');
     }
@@ -3058,6 +3316,11 @@
       document.getElementById('cfg-icu-id').value = state.config.intervalsAthleteId || '';
       document.getElementById('cfg-icu-key').value = state.config.intervalsApiKey || '';
       document.getElementById('cfg-gem-key').value = state.config.geminiKey || '';
+      const gm = state.config.geminiModel || 'gemini-2.5-flash';
+      const gmEl = document.getElementById('cfg-gem-model');
+      if (gmEl) gmEl.value = gm;
+      const titleEl = document.getElementById('chat-model-title');
+      if (titleEl) titleEl.textContent = `Treinador IA // ${gm}`;
       const ok = !!cleanUrl(state.config.firebaseUrl);
       document.getElementById('fb-status-badge').textContent = ok ? 'Conectado (Spark)' : 'Local';
       document.getElementById('fb-status-badge').className = ok ? 'badge badge-green' : 'badge';
@@ -3071,6 +3334,7 @@
       state.config.intervalsAthleteId = document.getElementById('cfg-icu-id').value.trim();
       state.config.intervalsApiKey = document.getElementById('cfg-icu-key').value.trim();
       state.config.geminiKey = document.getElementById('cfg-gem-key').value.trim();
+      state.config.geminiModel = document.getElementById('cfg-gem-model')?.value || 'gemini-2.5-flash';
       saveState(); updateConnectionsUI(); toast('Credenciais salvas', 'ok');
     }
 
@@ -3269,6 +3533,205 @@
       } catch { toast('Erro ao conectar no Firebase. Verifique URL e regras.', 'err'); }
     }
 
+    function copyAllForGemini() {
+      const pmc = computePMC();
+      const sortedRd = [...state.readiness].sort((a,b) => b.date.localeCompare(a.date));
+      const latestRd = sortedRd[0];
+      const ev = latestRd ? evaluateReadiness(latestRd) : null;
+      const done = state.workouts.filter(w => w.status === 'completed' || w.status === 'partial').sort((a,b) => a.date.localeCompare(b.date));
+      const planned = state.workouts.filter(w => w.status === 'planned').sort((a,b) => a.date.localeCompare(b.date));
+
+      const md = [
+        `# PACOTE COMPLETO TELEMETRIA // IRONMAN 70.3`,
+        `Gerado em: ${new Date().toLocaleString('pt-BR')}`,
+        `Zonas Configuradas: FC Máx = ${state.config.hrMax} bpm | FTP = ${state.config.ftp} W`,
+        ``,
+        `## 1. PRONTIDÃO & SAÚDE (Últimos 7 registros)`,
+        ...(sortedRd.slice(0, 7).map(r => {
+          const rEv = evaluateReadiness(r);
+          return `- [${r.date}] Score: ${rEv.total}/100 (${rEv.status}) | VFC: ${r.hrv}ms (${rEv.hrvPct >= 0 ? '+' : ''}${rEv.hrvPct}%) | FCR: ${r.rhr}bpm (${rEv.rhrDelta >= 0 ? '+' : ''}${rEv.rhrDelta}) | BioCharge: ${r.biocharge ?? '--'} | Sono: ${r.sleepHrs}h (Efic ${r.sleepEff}%, Prof ${r.sleepDeep}h, REM ${r.sleepRem}h) | Resp: ${r.respRate ?? '--'} rpm | Passos: ${r.steps ?? '--'} | Joelho: ${r.knee}/10${r.note ? ' | Nota: ' + r.note : ''}`;
+        })),
+        !sortedRd.length ? '- Nenhum registro de prontidão.' : '',
+        ``,
+        `## 2. CARGA DE TREINO (PMC) & RECORDES (PEAKS)`,
+        `- CTL (Fitness 42d): ${pmc.current.ctl} | ATL (Fadiga 7d): ${pmc.current.atl} | TSB (Forma): ${pmc.current.tsb >= 0 ? '+' : ''}${pmc.current.tsb} | Ramp Rate: ${pmc.rampRate >= 0 ? '+' : ''}${pmc.rampRate}/sem`,
+        `- Peaks Bike: 5min = ${state.peaks.bike.p5}W | 20min = ${state.peaks.bike.p20}W | 60min = ${state.peaks.bike.p60}W`,
+        `- Peaks Run: 1km = ${fmtPace(state.peaks.run.r1k)} | 5km = ${fmtPace(state.peaks.run.r5k)} | 10km = ${fmtPace(state.peaks.run.r10k)}`,
+        ``,
+        `## 3. TREINOS CONCLUÍDOS / PARCIAIS (${done.length})`,
+        ...(done.slice(-15).map(w => {
+          const m = calcWorkoutMetrics(w);
+          const extras = [
+            w.distKm ? `${w.distKm}km` : null,
+            `${w.actualMin || w.planMin}min`,
+            w.hrAvg ? `FCméd ${w.hrAvg}bpm` : null,
+            `TSS ${w.tss || m.tss}`,
+            w.ifactor ? `IF ${w.ifactor}` : null,
+            w.vi ? `VI ${w.vi}` : null,
+            w.decoupling != null ? `Pw:Hr ${w.decoupling}%` : null,
+            w.bikeNP ? `NP ${w.bikeNP}W` : null,
+            w.bikeCad ? `Cad ${w.bikeCad}rpm` : null,
+            w.runCad ? `Cad ${w.runCad}spm` : null,
+            w.swimPace ? `Pace ${w.swimPace}/100m` : null,
+            w.rpe ? `PSE ${w.rpe}/10` : null,
+            w.pain != null ? `Joelho ${w.pain}/10` : null
+          ].filter(Boolean).join(' | ');
+          return `- [${w.date}] (ID:${w.id} | Sem ${w.week}) ${SPORT_META[w.sport]?.label || w.sport}: ${w.title} -> ${extras}`;
+        })),
+        !done.length ? '- Nenhum treino concluído registrado.' : '',
+        ``,
+        `## 4. AGENDA PLANEJADA ATUAL (${planned.length} sessões pendentes)`,
+        ...(planned.map(w => `- [${w.date}] (ID:${w.id} | Sem ${w.week}) ${SPORT_META[w.sport]?.label || w.sport}: ${w.title} | ${w.planMin}min | ${w.zone || 'Z2'} | ${w.desc}`)),
+        !planned.length ? '- Nenhum treino pendente.' : '',
+        ``,
+        `## 5. EQUIPAMENTOS (GEAR)`,
+        ...(state.gear.map(g => `- ${g.name}: ${g.km} / ${g.maxKm} km (${Math.round((g.km / g.maxKm) * 100)}%)`)),
+        ``,
+        `---`,
+        `INSTRUÇÃO PARA O GEMINI: Analise minha prontidão, carga (CTL/ATL/TSB) e joelho. Se precisar ajustar ou criar novos treinos na minha planilha, me devolva um bloco JSON compatível com o botão "Anexar Atualização do Gemini" (contendo "workouts": [...] e, se necessário, "readiness", "peaks" ou "config").`
+      ].filter(line => line !== '').join('
+');
+
+      copyTextFallback(md);
+      toast('Pacote completo copiado! Agora é só colar na conversa com o Gemini.', 'ok');
+    }
+
+    function openGeminiImportModal() {
+      document.getElementById('gemini-paste-area').value = '';
+      document.getElementById('gemini-import-modal').classList.add('open');
+    }
+
+    function closeGeminiImportModal() {
+      document.getElementById('gemini-import-modal').classList.remove('open');
+    }
+
+    async function processGeminiUpdateObject(parsed, replaceMode = false) {
+      if (!parsed || typeof parsed !== 'object') throw new Error('Formato JSON inválido.');
+
+      // Aceita tanto o objeto raiz { workouts: [...] } quanto um array direto de treinos [ {...} ]
+      const incomingWorkouts = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.workouts) ? parsed.workouts : null);
+      const incomingReadiness = !Array.isArray(parsed) && Array.isArray(parsed.readiness) ? parsed.readiness : null;
+      const incomingPeaks = !Array.isArray(parsed) && parsed.peaks ? parsed.peaks : null;
+      const incomingConfig = !Array.isArray(parsed) && parsed.config ? parsed.config : null;
+      const incomingGear = !Array.isArray(parsed) && Array.isArray(parsed.gear) ? parsed.gear : null;
+
+      if (!incomingWorkouts && !incomingReadiness && !incomingPeaks && !incomingConfig && !incomingGear) {
+        throw new Error('O JSON não contém campos válidos (workouts, readiness, peaks, gear ou config).');
+      }
+
+      const fbBase = cleanUrl(state.config.firebaseUrl);
+      let wCount = 0, rCount = 0;
+
+      if (incomingWorkouts) {
+        if (replaceMode) {
+          state.workouts = [];
+        }
+        for (const rawW of incomingWorkouts) {
+          if (!rawW || !rawW.title) continue;
+          const isoDate = (rawW.date || localISO()).split('T')[0];
+          const id = rawW.id || ('gem-' + isoDate + '-' + Math.random().toString(36).slice(2, 6));
+          const idx = state.workouts.findIndex(x => x.id === id);
+          const old = idx >= 0 ? state.workouts[idx] : null;
+
+          const merged = {
+            ...(old || {}),
+            ...rawW,
+            id,
+            date: isoDate,
+            week: Number(rawW.week) || getWeekFromDate(isoDate),
+            sport: SPORT_META[rawW.sport] ? rawW.sport : (old?.sport || 'run'),
+            planMin: Number(rawW.planMin) || old?.planMin || 45,
+            status: rawW.status || old?.status || 'planned',
+            blocks: rawW.blocks || old?.blocks || makeBlocks(15, 70, 15, 'Aquec.', 'Principal', 'Solto'),
+            comments: rawW.comments || old?.comments || []
+          };
+          const m = calcWorkoutMetrics(merged);
+          merged.tss = rawW.tss || m.tss;
+          merged.ifactor = rawW.ifactor || m.ifactor;
+          merged.vi = rawW.vi || m.vi;
+          merged.ef = rawW.ef || m.ef;
+
+          if (idx >= 0) state.workouts[idx] = merged; else state.workouts.push(merged);
+          wCount++;
+
+          if (fbBase) {
+            fetch(`${fbBase}/treinos/${encodeURIComponent(merged.id)}.json`, {
+              method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(merged)
+            }).catch(() => {});
+          }
+        }
+      }
+
+      if (incomingReadiness) {
+        for (const rawR of incomingReadiness) {
+          if (!rawR || !rawR.date) continue;
+          const idx = state.readiness.findIndex(x => x.date === rawR.date);
+          const old = idx >= 0 ? state.readiness[idx] : {};
+          const mergedR = { ...old, ...rawR, isDemo: false };
+          if (idx >= 0) state.readiness[idx] = mergedR; else state.readiness.push(mergedR);
+          rCount++;
+
+          if (fbBase) {
+            fetch(`${fbBase}/prontidao/${encodeURIComponent(mergedR.date)}.json`, {
+              method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(mergedR)
+            }).catch(() => {});
+          }
+        }
+        state.readiness.sort((a,b) => a.date.localeCompare(b.date));
+      }
+
+      if (incomingPeaks) {
+        if (incomingPeaks.bike) state.peaks.bike = { ...state.peaks.bike, ...incomingPeaks.bike };
+        if (incomingPeaks.run) state.peaks.run = { ...state.peaks.run, ...incomingPeaks.run };
+      }
+
+      if (incomingConfig) {
+        if (incomingConfig.hrMax) state.config.hrMax = Number(incomingConfig.hrMax);
+        if (incomingConfig.ftp) state.config.ftp = Number(incomingConfig.ftp);
+      }
+
+      if (incomingGear) {
+        state.gear = incomingGear;
+      }
+
+      saveState();
+      renderAll();
+      closeGeminiImportModal();
+      toast(`Atualização aplicada! (${wCount} treinos, ${rCount} registros de saúde)`, 'ok');
+    }
+
+    function applyPastedGeminiJson() {
+      const raw = document.getElementById('gemini-paste-area').value.trim();
+      if (!raw) { toast('Cole o JSON gerado pelo Gemini antes de aplicar.', 'err'); return; }
+      const replaceMode = document.getElementById('gemini-replace-mode').checked;
+      try {
+        const cleaned = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+        const parsed = JSON.parse(cleaned);
+        processGeminiUpdateObject(parsed, replaceMode);
+      } catch (err) {
+        toast('Erro ao ler JSON: ' + (err.message || 'verifique se colou o bloco completo.'), 'err');
+      }
+    }
+
+    function handleGeminiPlanImportFile(e) {
+      const fileInput = e.target;
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const replaceMode = document.getElementById('gemini-replace-mode')?.checked || false;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(String(ev.target.result || '{}'));
+          processGeminiUpdateObject(parsed, replaceMode);
+        } catch (err) {
+          toast('Arquivo inválido: ' + (err.message || 'use um .json gerado pelo Gemini.'), 'err');
+        } finally {
+          fileInput.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
     function copyCycleSummary() {
       const pmc = computePMC();
       const latestRd = [...state.readiness].sort((a,b) => b.date.localeCompare(a.date))[0];
@@ -3332,12 +3795,73 @@
     function quickAsk(txt) { document.getElementById('chat-input').value = txt; sendChatMessage({ preventDefault: () => {} }); }
     function clearChat() { state.chat = [{ role: 'model', text: 'Conversa reiniciada.' }]; saveState(); renderChat(); }
 
+    async function callGeminiWithFallback(key, contents, sysText = null, generationConfig = null) {
+      const preferred = (document.getElementById('cfg-gem-model')?.value || state.config.geminiModel || 'gemini-2.5-flash').trim();
+      const candidates = Array.from(new Set([preferred, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash']));
+      let lastError = 'Falha desconhecida na requisição.';
+
+      for (const model of candidates) {
+        const body = { contents };
+        if (sysText) body.systemInstruction = { parts: [{ text: sysText }] };
+        if (generationConfig) body.generationConfig = generationConfig;
+
+        let res;
+        try {
+          res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+        } catch (netErr) {
+          throw new Error(`Erro de rede/bloqueio ao acessar generativelanguage.googleapis.com (${netErr?.message || 'Failed to fetch'}). Verifique internet, extensão/AdBlock ou abra via HTTPS.`);
+        }
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          if (model !== preferred) {
+            state.config.geminiModel = model;
+            saveState();
+            updateConnectionsUI();
+          }
+          return data;
+        }
+
+        const apiMsg = data?.error?.message || res.statusText || 'Erro HTTP';
+        lastError = `[HTTP ${res.status} - ${model}] ${apiMsg}`;
+
+        // Só tenta o próximo modelo se o erro for modelo não encontrado/indisponível/cota do modelo específico (404 ou 429)
+        if (res.status !== 404 && res.status !== 429) {
+          throw new Error(lastError);
+        }
+      }
+      throw new Error(lastError);
+    }
+
+    async function testGeminiConnection() {
+      const key = (document.getElementById('cfg-gem-key')?.value || state.config.geminiKey || '').trim();
+      if (!key) { toast('Cole sua chave API do Gemini primeiro.', 'err'); return; }
+      state.config.geminiKey = key;
+      state.config.geminiModel = document.getElementById('cfg-gem-model')?.value || 'gemini-2.5-flash';
+      saveState();
+
+      try {
+        toast('Testando conexão com Gemini...');
+        const data = await callGeminiWithFallback(key, [{ role: 'user', parts: [{ text: 'Responda apenas: OK' }] }]);
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'OK';
+        toast(`Gemini conectado (${state.config.geminiModel}): ${reply.trim()}`, 'ok');
+      } catch (err) {
+        toast(err.message, 'err');
+        state.chat.push({ role: 'model', text: `Diagnóstico API Gemini: ${err.message}` });
+        saveState(); renderChat();
+      }
+    }
+
     async function sendChatMessage(e) {
       e.preventDefault();
       const inp = document.getElementById('chat-input');
       const text = inp.value.trim();
       if (!text) return;
-      const key = (state.config.geminiKey || '').trim();
+      const key = (document.getElementById('cfg-gem-key')?.value || state.config.geminiKey || '').trim();
       if (!key) { toast('Informe sua chave Gemini na aba Conexões.', 'err'); return; }
 
       inp.value = '';
@@ -3358,16 +3882,17 @@ PMC: CTL=${pmc.current.ctl}, ATL=${pmc.current.atl}, TSB=${pmc.current.tsb}, Ram
 PEAKS: Bike 5m=${state.peaks.bike.p5}W, 20m=${state.peaks.bike.p20}W, 60m=${state.peaks.bike.p60}W | Run 1k=${fmtPace(state.peaks.run.r1k)}, 5k=${fmtPace(state.peaks.run.r5k)}, 10k=${fmtPace(state.peaks.run.r10k)}
 PRÓXIMOS TREINOS: ${next.map(w => `[${w.date}] ${w.sport} ${w.title} (${w.planMin}m)`).join(' | ')}`;
 
+      const recentHistory = state.chat
+        .slice(-8)
+        .filter(m => (m.role === 'user' || m.role === 'model') && !String(m.text || '').startsWith('Falha API Gemini:'))
+        .map(m => ({ role: m.role, parts: [{ text: m.text }] }));
+
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ systemInstruction: { parts: [{ text: sysContext }] }, contents: [{ role: 'user', parts: [{ text }] }] })
-        });
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        state.chat.push({ role: 'model', text: data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sem resposta.' });
-      } catch {
-        state.chat.push({ role: 'model', text: 'Erro ao conectar na API Gemini. Verifique sua chave.' });
+        const data = await callGeminiWithFallback(key, recentHistory, sysContext);
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sem resposta do modelo.';
+        state.chat.push({ role: 'model', text: reply });
+      } catch (err) {
+        state.chat.push({ role: 'model', text: `Falha API Gemini: ${err.message}` });
       } finally {
         saveState(); renderChat(); btn.disabled = false; btn.textContent = 'Enviar';
       }
