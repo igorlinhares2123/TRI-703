@@ -508,9 +508,15 @@
       .pdf-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0F172A; padding-bottom: 8px; margin-bottom: 12px; }
       .pdf-title { font-size: 18px; font-weight: 800; }
       .pdf-sub { font-size: 10px; color: #475569; }
-      .pdf-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-      .pdf-table th { background: #0F172A !important; color: #FFFFFF !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 6px 8px; font-size: 9px; text-align: left; text-transform: uppercase; }
-      .pdf-table td { border: 1px solid #CBD5E1; padding: 7px 8px; vertical-align: top; white-space: normal !important; font-size: 10px; }
+      .pdf-day-card { border: 1.5px solid #0F172A; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; page-break-inside: avoid; }
+      .pdf-day-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 1px solid #CBD5E1; padding-bottom: 6px; margin-bottom: 8px; }
+      .pdf-day-date { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; }
+      .pdf-day-title { font-size: 14px; font-weight: 800; }
+      .pdf-day-meta { font-size: 10px; font-family: monospace; text-align: right; white-space: nowrap; }
+      .pdf-sec { display: flex; gap: 8px; font-size: 11px; padding: 2px 0; }
+      .pdf-sec-lbl { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; min-width: 118px; flex-shrink: 0; padding-top: 1px; }
+      .pdf-rd { font-size: 10px; color: #475569; border-top: 1px dashed #CBD5E1; margin-top: 6px; padding-top: 6px; }
+      .pdf-status { font-size: 11px; font-weight: 700; margin-top: 6px; }
       .pdf-check { display: inline-block; width: 12px; height: 12px; border: 1.5px solid #0F172A; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
     }
   </style>
@@ -611,6 +617,8 @@
             </div>
 
             <div class="card-hero stack" id="focus-mission-card"></div>
+
+            <div id="today-workout-card"></div>
 
             <div class="card" style="padding:14px 16px;">
               <div class="grid-3" style="gap:10px;">
@@ -716,7 +724,7 @@
             </div>
 
             <div class="grid-2 grid-2-asym">
-              <form class="card stack" style="gap:14px;" onsubmit="saveReadinessEntry(event)">
+              <form class="card stack" style="gap:14px;" id="rd-form" onsubmit="saveReadinessEntry(event)">
                 <div class="flex-between">
                   <div><div class="card-title">Check-in Matinal</div><div class="card-sub">VFC, FCR, Sono e Joelho</div></div>
                   <input class="input mono" style="width:142px;" type="date" id="rd-date" required onchange="loadDateIntoReadinessForm()" />
@@ -733,33 +741,33 @@
                 <div class="grid-3" style="gap:10px;">
                   <div class="zone-box">
                     <div class="flex-between"><label class="label" style="margin:0;">VFC (ms) <button type="button" class="info-btn" onclick="openGlossaryTerm('vfc')">?</button></label><span class="mono" style="font-size:10px; color:var(--text-muted);" id="rd-hrv-base">Base: --</span></div>
-                    <input class="input mono" style="margin-top:6px; font-weight:800; font-size:14px;" type="number" id="rd-hrv" min="15" max="180" value="62" oninput="updateLiveReadinessPreview()" required />
+                    <input class="input mono" style="margin-top:6px; font-weight:800; font-size:14px;" type="number" id="rd-hrv" min="15" max="180" step="1" placeholder="--" oninput="updateLiveReadinessPreview()" required />
                     <div class="mono" style="font-size:10px; margin-top:4px;" id="rd-hrv-delta">--</div>
                   </div>
                   <div class="zone-box">
                     <div class="flex-between"><label class="label" style="margin:0;">FCR (bpm) <button type="button" class="info-btn" onclick="openGlossaryTerm('fcr')">?</button></label><span class="mono" style="font-size:10px; color:var(--text-muted);" id="rd-rhr-base">Base: --</span></div>
-                    <input class="input mono" style="margin-top:6px; font-weight:800; font-size:14px;" type="number" id="rd-rhr" min="32" max="110" value="51" oninput="updateLiveReadinessPreview()" required />
+                    <input class="input mono" style="margin-top:6px; font-weight:800; font-size:14px;" type="number" id="rd-rhr" min="32" max="110" step="1" placeholder="--" oninput="updateLiveReadinessPreview()" required />
                     <div class="mono" style="font-size:10px; margin-top:4px;" id="rd-rhr-delta">--</div>
                   </div>
                   <div class="zone-box">
                     <div class="flex-between"><label class="label" style="margin:0;">BioCharge <button type="button" class="info-btn" onclick="openGlossaryTerm('biocharge')">?</button></label><span class="mono" style="font-size:10px; color:var(--text-muted);">0-100</span></div>
-                    <input class="input mono" style="margin-top:6px; font-weight:800; font-size:14px;" type="number" id="rd-biocharge" min="0" max="100" value="82" oninput="updateLiveReadinessPreview()" />
+                    <input class="input mono" style="margin-top:6px; font-weight:800; font-size:14px;" type="number" id="rd-biocharge" min="0" max="100" step="1" placeholder="--" oninput="updateLiveReadinessPreview()" />
                     <div class="mono" style="font-size:10px; margin-top:4px; color:var(--text-muted);">T-Rex 3 Pro</div>
                   </div>
                 </div>
 
                 <div class="grid-2" style="gap:10px;">
                   <div class="zone-box"><label class="label">Respiração (rpm) <button type="button" class="info-btn" onclick="openGlossaryTerm('respiracao')">?</button></label><input class="input mono" type="number" step="0.1" id="rd-resp" min="8" max="35" placeholder="--" oninput="updateLiveReadinessPreview()" /></div>
-                  <div class="zone-box"><label class="label">Passos (dia)</label><input class="input mono" type="number" id="rd-steps" min="0" max="60000" placeholder="--" oninput="updateLiveReadinessPreview()" /></div>
+                  <div class="zone-box"><label class="label">Passos (dia)</label><input class="input mono" type="number" id="rd-steps" min="0" max="60000" step="1" placeholder="--" oninput="updateLiveReadinessPreview()" /></div>
                 </div>
 
                 <div class="zone-box stack" style="gap:10px;">
                   <div class="flex-between"><span class="kicker mono">Sono</span><span class="mono" style="font-size:11px;" id="rd-sleep-summary">--</span></div>
                   <div class="grid-4" style="gap:8px;">
-                    <div><label class="label">Total (h)</label><input class="input mono" type="number" step="0.1" min="2" max="14" id="rd-sleep-hrs" value="7.6" oninput="updateLiveReadinessPreview()" /></div>
-                    <div><label class="label">Efic. (%)</label><input class="input mono" type="number" min="40" max="100" id="rd-sleep-eff" value="91" oninput="updateLiveReadinessPreview()" /></div>
-                    <div><label class="label">Prof. (h) <button type="button" class="info-btn" onclick="openGlossaryTerm('sonoprofundo')">?</button></label><input class="input mono" type="number" step="0.1" min="0" max="5" id="rd-sleep-deep" value="1.6" oninput="updateLiveReadinessPreview()" /></div>
-                    <div><label class="label">REM (h) <button type="button" class="info-btn" onclick="openGlossaryTerm('rem')">?</button></label><input class="input mono" type="number" step="0.1" min="0" max="5" id="rd-sleep-rem" value="1.8" oninput="updateLiveReadinessPreview()" /></div>
+                    <div><label class="label">Total (h)</label><input class="input mono" type="number" step="0.1" min="2" max="14" id="rd-sleep-hrs" placeholder="7.5" oninput="updateLiveReadinessPreview()" /></div>
+                    <div><label class="label">Efic. (%)</label><input class="input mono" type="number" step="1" min="40" max="100" id="rd-sleep-eff" placeholder="90" oninput="updateLiveReadinessPreview()" /></div>
+                    <div><label class="label">Prof. (h) <button type="button" class="info-btn" onclick="openGlossaryTerm('sonoprofundo')">?</button></label><input class="input mono" type="number" step="0.1" min="0" max="5" id="rd-sleep-deep" placeholder="1.5" oninput="updateLiveReadinessPreview()" /></div>
+                    <div><label class="label">REM (h) <button type="button" class="info-btn" onclick="openGlossaryTerm('rem')">?</button></label><input class="input mono" type="number" step="0.1" min="0" max="5" id="rd-sleep-rem" placeholder="1.7" oninput="updateLiveReadinessPreview()" /></div>
                   </div>
                   <div class="sleep-bar" id="rd-sleep-bar"></div>
                   <div class="flex-between mono" style="font-size:10px; color:var(--text-muted);" id="rd-sleep-legend"></div>
@@ -774,13 +782,14 @@
                     <div><div class="flex-between"><label class="label">Humor</label><span class="mono" style="font-size:10px;" id="lbl-mood">4/5</span></div><div class="seg-group" id="seg-mood"></div></div>
                   </div>
                   <div>
-                    <div class="flex-between"><label class="label" style="margin:0;">Joelho / Tendão Patelar (0–10)</label><strong class="mono" id="rd-knee-val">1</strong></div>
-                    <input type="range" id="rd-knee" min="0" max="10" value="1" oninput="document.getElementById('rd-knee-val').textContent=this.value; updateLiveReadinessPreview();" />
+                    <div class="flex-between"><label class="label" style="margin:0;">Joelho / Tendão Patelar (0–10)</label><strong class="mono" id="rd-knee-val">0</strong></div>
+                    <input type="range" id="rd-knee" min="0" max="10" value="0" oninput="document.getElementById('rd-knee-val').textContent=this.value; updateLiveReadinessPreview();" />
                   </div>
                   <input class="input" type="text" id="rd-note" placeholder="Nota opcional..." />
                 </div>
 
                 <button type="submit" class="btn-3d btn-3d-dark" style="width:100%;">Salvar Prontidão</button>
+                <div class="mono" id="rd-save-status" style="font-size:11px; color:var(--text-muted); text-align:center; min-height:14px;"></div>
               </form>
 
               <div class="card stack" style="gap:14px;">
@@ -935,7 +944,7 @@
               <div class="card stack" style="gap:12px;">
                 <div class="card-title">Nutrição &amp; Hidratação na Prova</div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                  <div><label class="label">Duração (h)</label><input class="input mono" type="number" id="nut-hrs" value="5.5" step="0.1" min="0.5" max="10" oninput="calcNutrition()" /></div>
+                  <div><label class="label">Duração (h)</label><input class="input mono" type="number" id="nut-hrs" value="5.5" step="0.1" min="0.5" max="10" oninput="nutHrsManual=true; calcNutrition()" /></div>
                   <div><label class="label">Carbo / h (g)</label><input class="input mono" type="number" id="nut-ch" value="70" min="30" max="110" oninput="calcNutrition()" /></div>
                   <div><label class="label">Água / h (ml)</label><input class="input mono" type="number" id="nut-h2o" value="700" min="300" max="1200" step="50" oninput="calcNutrition()" /></div>
                   <div><label class="label">Sódio / h (mg)</label><input class="input mono" type="number" id="nut-na" value="650" min="200" max="1500" step="50" oninput="calcNutrition()" /></div>
@@ -949,7 +958,7 @@
                 <div class="flex-between"><div class="card-title">Equipamentos (Gear)</div><button class="btn-3d btn-3d-light btn-3d-sm" onclick="toggleGearForm()">+ Item</button></div>
                 <form id="gear-add-form" class="hidden stack" style="gap:8px; padding:10px; background:var(--bg-subtle); border-radius:12px;" onsubmit="addGearItem(event)">
                   <input class="input" id="gear-name" required placeholder="Nome (ex: Tênis Prova)" />
-                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"><input class="input mono" type="number" id="gear-km" placeholder="km atual" value="0" min="0" /><input class="input mono" type="number" id="gear-max" placeholder="Limite km" value="500" min="50" required /></div>
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"><input class="input mono" type="number" id="gear-km" placeholder="km atual" value="0" min="0" step="0.1" /><input class="input mono" type="number" id="gear-max" placeholder="Limite km" value="500" min="50" required /></div>
                   <button type="submit" class="btn-3d btn-3d-dark btn-3d-sm">Salvar Item</button>
                 </form>
                 <div id="gear-list" class="stack" style="gap:10px;"></div>
@@ -986,7 +995,7 @@
                 <div class="grid-2" style="gap:8px;">
                   <div><label class="label">Chave Gemini API</label><input class="input mono" id="cfg-gem-key" type="password" placeholder="AIzaSy..." /></div>
                   <div><label class="label">Modelo API</label>
-                    <select class="select mono" id="cfg-gem-model">
+                    <select class="select mono" id="cfg-gem-model" onchange="saveGeminiModel()">
                       <option value="gemini-3.8-flash">gemini-3.8-flash</option>
                       <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
                       <option value="gemini-2.5-flash">gemini-2.5-flash</option>
@@ -1129,7 +1138,7 @@
           <div id="m-blocks-list" style="display:flex; flex-direction:column; gap:3px; font-size:11px;"></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-          <div><label class="label">Data</label><input class="input mono" type="date" id="wf-date" required /></div>
+          <div><label class="label">Data</label><input class="input mono" type="date" id="wf-date" required onchange="document.getElementById('wf-week').value=getWeekFromDate(this.value)" /></div>
           <div><label class="label">Modalidade</label><select class="select" id="wf-sport" onchange="toggleModalityFields()"><option value="swim">Natação</option><option value="bike">Bike</option><option value="run">Corrida</option><option value="brick">Brick</option><option value="strength">Força</option></select></div>
           <div><label class="label">Semana</label><select class="select" id="wf-week"><option value="1">Sem 1</option><option value="2">Sem 2</option><option value="3">Sem 3</option><option value="4">Sem 4</option></select></div>
         </div>
@@ -1166,9 +1175,9 @@
             <div><label class="label">Gear</label><select class="select" id="wf-gear"></select></div>
           </div>
           <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:5px;">
-            <input class="input mono" type="number" id="wf-z1" placeholder="Z1" /><input class="input mono" type="number" id="wf-z2" placeholder="Z2" />
-            <input class="input mono" type="number" id="wf-z3" placeholder="Z3" /><input class="input mono" type="number" id="wf-z4" placeholder="Z4" />
-            <input class="input mono" type="number" id="wf-z5" placeholder="Z5" />
+            <input class="input mono" type="number" step="1" inputmode="numeric" min="0" id="wf-z1" placeholder="Z1" /><input class="input mono" type="number" step="1" inputmode="numeric" min="0" id="wf-z2" placeholder="Z2" />
+            <input class="input mono" type="number" step="1" inputmode="numeric" min="0" id="wf-z3" placeholder="Z3" /><input class="input mono" type="number" step="1" inputmode="numeric" min="0" id="wf-z4" placeholder="Z4" />
+            <input class="input mono" type="number" step="1" inputmode="numeric" min="0" id="wf-z5" placeholder="Z5" />
           </div>
         </div>
 
@@ -1188,7 +1197,7 @@
             <div><label class="label">Cad (rpm)</label><input class="input mono" type="number" id="wf-bk-cad" /></div>
             <div><label class="label">E/D (%)</label><input class="input mono" type="text" id="wf-bk-lr" /></div>
             <div><label class="label">Elev (m)</label><input class="input mono" type="number" id="wf-bk-elev" /></div>
-            <div><label class="label">Temp (°C)</label><input class="input mono" type="number" id="wf-bk-temp" /></div>
+            <div><label class="label">Temp (°C)</label><input class="input mono" type="number" step="0.1" id="wf-bk-temp" /></div>
           </div>
         </div>
         <div id="fields-run" class="zone-box stack hidden" style="gap:8px;">
@@ -1503,15 +1512,27 @@
     let rdFormSubj = { soreness: 2, energy: 4, stress: 2, mood: 4 };
     let modalCommentsTemp = [];
 
+    // v4 — carimbo de atualização (newest-wins no sync): entradas antigas sem
+    // updatedAt ganham o carimbo da própria data (determinístico), nunca "agora",
+    // para não vencerem indevidamente uma edição real feita em outro aparelho.
+    function backfillTimestamps() {
+      const tsFor = d => { const t = new Date((d || '') + 'T12:00:00').getTime(); return isNaN(t) ? 0 : t; };
+      state.readiness.forEach(r => { if (!r.updatedAt) r.updatedAt = tsFor(r.date); });
+      state.workouts.forEach(w => { if (!w.updatedAt) w.updatedAt = tsFor(w.date); });
+      state.gear.forEach(g => { if (!g.updatedAt) g.updatedAt = 0; });
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const p = JSON.parse(raw);
-          state.workouts = p.workouts?.length ? p.workouts : [...DEFAULT_WORKOUTS];
-          state.readiness = p.readiness?.length ? p.readiness : buildSeedReadiness();
-          state.gear = p.gear?.length ? p.gear : [...DEFAULT_GEAR];
-          state.seedBaseline = p.seedBaseline?.length ? p.seedBaseline : buildSeedBaseline();
+          // v4 — lista vazia é decisão do usuário (ex.: exemplos limpos), não
+          // ausência de dados: não ressuscita seeds/defaults no refresh.
+          state.workouts = Array.isArray(p.workouts) ? p.workouts : [...DEFAULT_WORKOUTS];
+          state.readiness = Array.isArray(p.readiness) ? p.readiness : buildSeedReadiness();
+          state.gear = Array.isArray(p.gear) ? p.gear : [...DEFAULT_GEAR];
+          state.seedBaseline = Array.isArray(p.seedBaseline) ? p.seedBaseline : buildSeedBaseline();
           if (p.peaks) state.peaks = p.peaks;
           state.config = { ...state.config, ...(p.config || {}) };
           if (p.chat?.length) state.chat = p.chat;
@@ -1527,6 +1548,7 @@
         state.gear = [...DEFAULT_GEAR];
         state.seedBaseline = buildSeedBaseline();
       }
+      backfillTimestamps();
       if (state.config.dark) document.documentElement.classList.add('dark');
     }
 
@@ -1614,6 +1636,90 @@
       ).join('') + `</div>`;
     }
 
+    // v4 — zonas SEMPRE inteiras: arredonda cada zona e ajusta a MAIOR zona
+    // pelo resto do arredondamento, para as 5 somarem o total de minutos
+    // (actualMin se houver, senão planMin). Sem total conhecido, só arredonda.
+    // Nunca fabrica minutos quando não há dado de zona (soma 0 permanece 0).
+    function normalizeZonesInt(zones, totalMin) {
+      const keys = ['z1', 'z2', 'z3', 'z4', 'z5'];
+      const vals = keys.map(k => Math.max(0, Math.round(Number(zones?.[k]) || 0)));
+      const total = Number(totalMin) || 0, sum = vals.reduce((a, b) => a + b, 0);
+      if (total > 0 && sum > 0 && sum !== total) {
+        let idx = 0;
+        vals.forEach((v, i) => { if (v > vals[idx]) idx = i; });
+        vals[idx] = Math.max(0, vals[idx] + (total - sum));
+      }
+      const out = {};
+      keys.forEach((k, i) => { out[k] = vals[i]; });
+      return out;
+    }
+
+    // v4 — divide a prescrição de um treino em AQUECIMENTO / BLOCO PRINCIPAL /
+    // DESAQUECIMENTO, SÓ com o que o plano já diz (blocks.name+target, ou o
+    // desc dividido por '+'). Não inventa distância, pace ou recuperação.
+    function splitWorkoutSections(w) {
+      const secs = [
+        { key: 'warm', label: 'AQUECIMENTO', text: '' },
+        { key: 'main', label: 'BLOCO PRINCIPAL', text: '' },
+        { key: 'cool', label: 'DESAQUECIMENTO', text: '' }
+      ];
+      const blocks = Array.isArray(w.blocks) ? w.blocks : [];
+      if (blocks.length) {
+        const byName = [
+          blocks.find(b => /aquec/i.test(String(b.name || ''))),
+          blocks.find(b => /principal/i.test(String(b.name || ''))),
+          blocks.find(b => /desaquec|solt/i.test(String(b.name || '')))
+        ];
+        secs.forEach((s, i) => {
+          const b = byName[i] || blocks[i];
+          if (b) s.text = [b.name, b.target].filter(Boolean).join(' — ');
+        });
+        return secs;
+      }
+      const parts = String(w.desc || '').split('+').map(p => p.trim()).filter(Boolean);
+      if (parts.length >= 3) { secs.forEach((s, i) => { s.text = parts[i] || ''; }); }
+      else if (parts.length === 2) { secs[0].text = parts[0]; secs[1].text = parts[1]; }
+      else if (parts.length === 1) { secs[1].text = parts[0]; }
+      return secs;
+    }
+
+    // v4 — empurra UMA entidade para o Firebase (PUT silencioso). Centraliza
+    // o que antes só alguns caminhos faziam — mover/pular/editar treino,
+    // gear e prontidão também precisam chegar ao outro aparelho.
+    function pushWorkoutToFirebase(w) {
+      const base = cleanUrl(state.config.firebaseUrl);
+      if (base && w?.id) fetch(`${base}/treinos/${encodeURIComponent(w.id)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(w) }).catch(() => {});
+    }
+    function pushReadinessToFirebase(entry) {
+      const base = cleanUrl(state.config.firebaseUrl);
+      if (base && entry?.date) fetch(`${base}/prontidao/${encodeURIComponent(entry.date)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) }).catch(() => {});
+    }
+    function pushGearToFirebase() {
+      const base = cleanUrl(state.config.firebaseUrl);
+      if (base) fetch(`${base}/gear.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state.gear) }).catch(() => {});
+    }
+
+    // v4 — o usuário digitou credencial/URL no formulário mas ainda não clicou
+    // Salvar: persiste o que foi digitado (nunca sobrescreve um valor salvo
+    // com campo vazio) antes de qualquer sync/teste/chat que use esses dados.
+    function persistConnectionInputs() {
+      const fb = (document.getElementById('cfg-fb-url')?.value || '').trim();
+      const icuId = (document.getElementById('cfg-icu-id')?.value || '').trim();
+      const icuKey = (document.getElementById('cfg-icu-key')?.value || '').trim();
+      const gemKey = (document.getElementById('cfg-gem-key')?.value || '').trim();
+      if (fb) state.config.firebaseUrl = cleanUrl(fb);
+      if (icuId) state.config.intervalsAthleteId = icuId;
+      if (icuKey) state.config.intervalsApiKey = icuKey;
+      if (gemKey) state.config.geminiKey = gemKey;
+      saveState();
+    }
+    function saveGeminiModel() {
+      state.config.geminiModel = document.getElementById('cfg-gem-model').value;
+      saveState(); updateConnectionsUI();
+    }
+
+    let nutHrsManual = false;
+
     function getBaselines(excludeDate = null) {
       const list = state.readiness.filter(r => r.date !== excludeDate).slice(-28);
       if (!list.length) return { hrvBase: 60, rhrBase: 51 };
@@ -1623,38 +1729,48 @@
     }
 
     function evaluateReadiness(entry, atlValue = null) {
+      // v4 — entradas antigas/importadas podem vir sem sono profundo/REM ou
+      // subjetivo: coerção para número evita NaN contaminando o score total.
+      const e = {
+        hrv: Number(entry.hrv) || 0, rhr: Number(entry.rhr) || 0,
+        sleepHrs: Number(entry.sleepHrs) || 0, sleepEff: Number(entry.sleepEff) || 0,
+        sleepDeep: Number(entry.sleepDeep) || 0, sleepRem: Number(entry.sleepRem) || 0,
+        soreness: Number(entry.soreness) || 3, energy: Number(entry.energy) || 3,
+        stress: Number(entry.stress) || 3, mood: Number(entry.mood) || 3,
+        knee: Number(entry.knee) || 0
+      };
       const { hrvBase, rhrBase } = getBaselines(entry.date);
       const atl = atlValue !== null ? atlValue : computePMC().current.atl;
       const alerts = [];
-      const hrvPct = hrvBase > 0 ? ((entry.hrv - hrvBase) / hrvBase) * 100 : 0;
+      const hrvPct = hrvBase > 0 ? ((e.hrv - hrvBase) / hrvBase) * 100 : 0;
       let hrvScore = 85 + hrvPct * 1.4;
       if (hrvPct <= -10) { hrvScore -= 12; alerts.push({ level: 'red', text: `VFC ${Math.abs(hrvPct).toFixed(0)}% abaixo da base (${hrvBase} ms).` }); }
       hrvScore = Math.max(15, Math.min(100, Math.round(hrvScore)));
 
-      const rhrDelta = Number((entry.rhr - rhrBase).toFixed(1));
+      const rhrDelta = Number((e.rhr - rhrBase).toFixed(1));
       let rhrScore = 90 - Math.max(0, rhrDelta) * 10 + Math.min(0, rhrDelta) * -2;
       if (rhrDelta >= 3) alerts.push({ level: rhrDelta >= 5 ? 'red' : 'amber', text: `FCR +${rhrDelta} bpm acima da média (${rhrBase} bpm).` });
       rhrScore = Math.max(15, Math.min(100, Math.round(rhrScore)));
 
-      const durScore = Math.min(100, Math.round((entry.sleepHrs / 7.8) * 100));
-      const effScore = Math.min(100, Math.round((entry.sleepEff / 90) * 100));
-      const deepRemPct = entry.sleepHrs > 0 ? ((entry.sleepDeep + entry.sleepRem) / entry.sleepHrs) * 100 : 0;
+      const durScore = Math.min(100, Math.round((e.sleepHrs / 7.8) * 100));
+      const effScore = Math.min(100, Math.round((e.sleepEff / 90) * 100));
+      const deepRemPct = e.sleepHrs > 0 ? ((e.sleepDeep + e.sleepRem) / e.sleepHrs) * 100 : 0;
       const archScore = Math.min(100, Math.round((deepRemPct / 38) * 100));
       const sleepScore = Math.round(durScore * 0.45 + effScore * 0.30 + archScore * 0.25);
-      if (entry.sleepHrs < 6.5) alerts.push({ level: 'amber', text: `Sono curto (${entry.sleepHrs}h).` });
+      if (e.sleepHrs < 6.5) alerts.push({ level: 'amber', text: `Sono curto (${e.sleepHrs}h).` });
 
       const atlScore = atl > 65 ? 55 : atl > 45 ? 75 : 92;
       const subjScore = Math.round(
-        ((6 - entry.soreness) * 20) * 0.2 + (entry.energy * 20) * 0.25 +
-        ((6 - entry.stress) * 20) * 0.15 + (entry.mood * 20) * 0.15 +
-        Math.max(0, 100 - entry.knee * 12) * 0.25
+        ((6 - e.soreness) * 20) * 0.2 + (e.energy * 20) * 0.25 +
+        ((6 - e.stress) * 20) * 0.15 + (e.mood * 20) * 0.15 +
+        Math.max(0, 100 - e.knee * 12) * 0.25
       );
-      if (entry.knee >= 4) alerts.push({ level: 'red', text: `Joelho em ${entry.knee}/10 — evite impacto.` });
+      if (e.knee >= 4) alerts.push({ level: 'red', text: `Joelho em ${e.knee}/10 — evite impacto.` });
 
       const total = Math.round(hrvScore * 0.30 + rhrScore * 0.15 + sleepScore * 0.25 + atlScore * 0.10 + subjScore * 0.20);
       let status = 'MODERADA', badgeCls = 'badge-amber', color = '#D97706', rec = 'Dia moderado: foque em Z2 e técnica sem forçar ritmo.';
-      if (total >= 75 && entry.knee < 4) { status = 'ALTA'; badgeCls = 'badge-green'; color = '#059669'; rec = 'Sinal verde: corpo pronto para cumprir o treino do dia.'; }
-      else if (total < 50 || entry.knee >= 5) { status = 'BAIXA'; badgeCls = 'badge-red'; color = '#DC2626'; rec = 'Dia de cautela: priorize recuperação e proteja o joelho.'; }
+      if (total >= 75 && e.knee < 4) { status = 'ALTA'; badgeCls = 'badge-green'; color = '#059669'; rec = 'Sinal verde: corpo pronto para cumprir o treino do dia.'; }
+      else if (total < 50 || e.knee >= 5) { status = 'BAIXA'; badgeCls = 'badge-red'; color = '#DC2626'; rec = 'Dia de cautela: priorize recuperação e proteja o joelho.'; }
 
       return {
         total, status, badgeCls, color, rec, alerts, hrvBase, rhrBase,
@@ -1701,7 +1817,11 @@
 
     function computePMC() {
       const tssByDay = {};
-      state.seedBaseline.forEach(b => { tssByDay[b.date] = (tssByDay[b.date] || 0) + b.tss; });
+      // v4 — a linha de base (seed) é dado de exemplo: num dia que já tem
+      // treino real executado, o TSS do seed NÃO soma junto (contagem dupla
+      // inflava CTL/ATL). Sem treino real no dia, o seed continua valendo.
+      const doneDates = new Set(state.workouts.filter(w => w.status === 'completed' || w.status === 'partial').map(w => (w.date || '').split('T')[0]));
+      state.seedBaseline.forEach(b => { if (!doneDates.has(b.date)) tssByDay[b.date] = (tssByDay[b.date] || 0) + b.tss; });
       state.workouts.forEach(w => {
         if (w.status === 'completed' || w.status === 'partial') {
           const d = (w.date || '').split('T')[0];
@@ -1839,7 +1959,8 @@
         target.status = 'skipped'; target.deviationReason = 'Doente / Resfriado';
         toast('Treino pausado por saúde.', 'ok');
       }
-      saveState(); renderAll();
+      target.updatedAt = Date.now();
+      saveState(); pushWorkoutToFirebase(target); renderAll();
     }
 
     // Adaptação automática do treino de hoje a partir da prontidão.
@@ -1902,6 +2023,7 @@
       const w = state.workouts.find(x => x.id === id);
       if (!w) return;
       w[field] = val;
+      w.updatedAt = Date.now();
       autoLogGearForWorkout(w);
       saveState();
       const base = cleanUrl(state.config.firebaseUrl);
@@ -1909,12 +2031,12 @@
       renderAll();
     }
 
-    function dismissExpressCheckin(id) { const w = state.workouts.find(x => x.id === id); if (w) { w.expressDismissed = true; saveState(); renderExpressCheckin(); } }
+    function dismissExpressCheckin(id) { const w = state.workouts.find(x => x.id === id); if (w) { w.expressDismissed = true; w.updatedAt = Date.now(); saveState(); pushWorkoutToFirebase(w); renderExpressCheckin(); } }
 
     function autoLogGearForWorkout(w) {
       if (!w || !w.distKm || w.gearLoggedKm > 0) return;
       const g = w.sport === 'run' ? state.gear.find(x => /tênis|tenis/i.test(x.name)) : (w.sport === 'bike' ? state.gear.find(x => /corrente|bike|mtb/i.test(x.name)) : null);
-      if (g) { w.gearId = g.id; w.gearLoggedKm = Number(w.distKm); g.km = Number((g.km + w.gearLoggedKm).toFixed(1)); }
+      if (g) { w.gearId = g.id; w.gearLoggedKm = Number(w.distKm); g.km = Number((g.km + w.gearLoggedKm).toFixed(1)); g.updatedAt = Date.now(); pushGearToFirebase(); }
     }
 
     function renderActionAlertBox() {
@@ -1958,6 +2080,35 @@
       ).join('') + `</div>`;
     }
 
+    // v4 — cartão "Treino de Hoje": mesma estrutura do treino do amigo
+    // (Aquecimento / Bloco Principal / Desaquecimento), montado SÓ com o que
+    // o plano já diz (splitWorkoutSections). Um botão primário abre o modal.
+    function renderTodayWorkoutCard() {
+      const box = document.getElementById('today-workout-card');
+      if (!box) return;
+      const today = localISO();
+      const w = state.workouts.find(x => (x.date || '').split('T')[0] === today && x.status !== 'skipped')
+        || state.workouts.filter(x => x.status === 'planned').sort((a, b) => (a.date || '').localeCompare(b.date || ''))[0];
+      if (!w) { box.innerHTML = ''; return; }
+      const m = SPORT_META[w.sport] || SPORT_META.run;
+      const secs = splitWorkoutSections(w);
+      const { targetMaxHr } = inferWorkoutTargets(w);
+      const done = w.status === 'completed' || w.status === 'partial';
+      const meta = [`Tempo alvo: ${w.planMin || '--'} min`, w.targetPace ? `Pace alvo: ${esc(w.targetPace)}` : '', targetMaxHr ? `Teto FC: ${targetMaxHr} bpm` : '', w.distKm ? `Distância: ${w.distKm} km` : ''].filter(Boolean).join(' · ');
+      box.innerHTML = `<div class="card stack" style="gap:12px; border-top:4px solid ${m.color};">
+        <div class="flex-between" style="flex-wrap:wrap;">
+          <div><div class="kicker mono">Treino de Hoje · ${fmtDate(w.date)}</div><div class="card-title" style="font-size:17px;">${esc(w.title)}</div></div>
+          <span class="badge" style="color:${m.color};">${m.label}</span>
+        </div>
+        ${secs.map(s => `<div><div class="kicker mono" style="color:${m.color};">${s.label}</div><div style="font-size:13px; line-height:1.5;">${esc(s.text) || '<span style="color:var(--text-muted);">—</span>'}</div></div>`).join('')}
+        <div class="mono" style="font-size:11px; color:var(--text-muted);">${meta}</div>
+        <div class="flex-between" style="flex-wrap:wrap;">
+          <span class="mono" style="font-size:11px;">${done ? 'Registrado' : (w.status === 'planned' ? 'Pendente' : esc(w.status))}</span>
+          <button class="btn-3d btn-3d-dark" onclick="openWorkoutModal('${w.id}')">${done ? 'Ver / Editar treino' : 'Registrar / Concluir treino'}</button>
+        </div>
+      </div>`;
+    }
+
     function renderDashboard() {
       const days = Math.max(0, Math.ceil((new Date('2027-01-02T00:00:00') - new Date()) / 86400000));
       const cd = document.getElementById('countdown-el');
@@ -1968,6 +2119,7 @@
       const ev = latestRd ? evaluateReadiness(latestRd) : null;
 
       renderMissionCard(latestRd, ev);
+      renderTodayWorkoutCard();
       renderExpressCheckin();
       renderActionAlertBox();
       renderThermometer703();
@@ -1985,7 +2137,10 @@
           </div>`;
       }
 
-      const next = state.workouts.find(w => w.status === 'planned') || state.workouts[state.workouts.length - 1];
+      // v4 — próximo treino = o planejado de menor data (não o primeiro da
+      // lista, que pode estar fora de ordem após imports).
+      const plannedSorted = state.workouts.filter(w => w.status === 'planned').sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const next = plannedSorted.find(w => (w.date || '') >= localISO()) || plannedSorted[0] || state.workouts[state.workouts.length - 1];
       const nBox = document.getElementById('next-workout-box');
       if (nBox && next) {
         const m = SPORT_META[next.sport] || SPORT_META.run;
@@ -2026,7 +2181,9 @@
 
     function renderZones() {
       const hr = Number(state.config.hrMax) || 192, ftp = Number(state.config.ftp) || 200;
-      document.getElementById('inp-hrmax').value = hr; document.getElementById('inp-ftp').value = ftp;
+      // v4 — não sobrescreve o campo enquanto o usuário digita nele.
+      if (document.activeElement !== document.getElementById('inp-hrmax')) document.getElementById('inp-hrmax').value = hr;
+      if (document.activeElement !== document.getElementById('inp-ftp')) document.getElementById('inp-ftp').value = ftp;
       document.getElementById('sb-zones').textContent = `${hr} bpm / ${ftp} W`;
       const hrZ = [{z:'Z1',n:'Recup.',a:0.5,b:0.6,c:'#94A3B8'},{z:'Z2',n:'Base',a:0.6,b:0.7,c:'#059669'},{z:'Z3',n:'Tempo',a:0.7,b:0.8,c:'#D97706'},{z:'Z4',n:'Limiar',a:0.8,b:0.9,c:'#EA580C'},{z:'Z5',n:'VO2',a:0.9,b:1.0,c:'#DC2626'}];
       document.getElementById('hr-zones-box').innerHTML = hrZ.map(x => `<div class="zone-box"><strong class="mono" style="color:${x.c};">${x.z}</strong><div class="mono" style="font-weight:800;">${Math.round(hr*x.a)}-${Math.round(hr*x.b)}</div><div style="font-size:10px;color:var(--text-muted);">${x.n}</div></div>`).join('');
@@ -2073,6 +2230,7 @@
     async function handleZeppPrintImport(e) {
       const fileInput = e.target, file = fileInput.files && fileInput.files[0];
       if (!file) return;
+      persistConnectionInputs(); // v4: chave digitada mas não salva também vale
       const statusBox = document.getElementById('zepp-import-status'), key = (state.config.geminiKey || '').trim();
       if (!key) { fileInput.value = ''; statusBox.className = 'banner banner-amber'; statusBox.textContent = 'Configure a chave Gemini na aba Conexões.'; statusBox.classList.remove('hidden'); return; }
       statusBox.className = 'banner banner-blue'; statusBox.textContent = 'Lendo print do Zepp...'; statusBox.classList.remove('hidden');
@@ -2095,7 +2253,31 @@
         if (parsed.eficiencia != null) document.getElementById('rd-sleep-eff').value = Math.round(parsed.eficiencia);
         if (parsed.biocharge != null) document.getElementById('rd-biocharge').value = Math.round(parsed.biocharge);
         updateLiveReadinessPreview();
-        statusBox.className = 'banner banner-green'; statusBox.textContent = 'Dados extraídos! Imagem descartada.';
+        // v4 — antes só preenchia o formulário e o BioCharge se perdia no
+        // refresh. Agora salva na hora (mesmo caminho do Salvar, com
+        // updatedAt + Firebase). Se faltar VFC/FCR e não houver registro do
+        // dia, não fabrica valores: pede para completar.
+        const dStr = document.getElementById('rd-date').value || localISO();
+        const existing = state.readiness.find(r => r.date === dStr);
+        const hrvOk = !!document.getElementById('rd-hrv').value, rhrOk = !!document.getElementById('rd-rhr').value;
+        if (hrvOk && rhrOk) {
+          await persistReadinessEntry(getFormReadinessObject(), { silent: true });
+          statusBox.className = 'banner banner-green'; statusBox.textContent = 'Dados extraídos e salvos! Imagem descartada.';
+        } else if (existing) {
+          const entry = { ...existing };
+          if (parsed.biocharge != null) entry.biocharge = Math.round(parsed.biocharge);
+          if (parsed.vfc != null) entry.hrv = Math.round(parsed.vfc);
+          if (parsed.fcr != null) entry.rhr = Math.round(parsed.fcr);
+          if (parsed.sono_total != null) entry.sleepHrs = Number(parsed.sono_total);
+          if (parsed.sono_profundo != null) entry.sleepDeep = Number(parsed.sono_profundo);
+          if (parsed.sono_rem != null) entry.sleepRem = Number(parsed.sono_rem);
+          if (parsed.eficiencia != null) entry.sleepEff = Math.round(parsed.eficiencia);
+          entry.updatedAt = Date.now(); entry.isDemo = false;
+          await persistReadinessEntry(entry, { silent: true });
+          statusBox.className = 'banner banner-green'; statusBox.textContent = 'Dados extraídos e salvos! Imagem descartada.';
+        } else {
+          statusBox.className = 'banner banner-amber'; statusBox.textContent = 'Dados extraídos! Preencha VFC e FCR para salvar o dia.';
+        }
         toast('Print do Zepp lido!', 'ok');
       } catch (err) {
         statusBox.className = 'banner banner-red'; statusBox.textContent = `Erro: ${err.message}`;
@@ -2111,11 +2293,40 @@
       document.getElementById('lbl-stre').textContent = rdFormSubj.stress + '/5';
       document.getElementById('lbl-mood').textContent = rdFormSubj.mood + '/5';
     }
-    function setSubj(field, val) { rdFormSubj[field] = val; initSegmentedControls(); updateLiveReadinessPreview(); }
+    function setSubj(field, val) { rdFormSubj[field] = val; initSegmentedControls(); updateLiveReadinessPreview(); rdFormDirty = true; scheduleReadinessAutosave(); }
+
+    // v4 — autosave da prontidão (~800ms após a última edição) + carimbo
+    // updatedAt (newest-wins no sync). Não dispara no renderAll: só persiste
+    // e atualiza a tabela/gráficos, sem reconstruir o formulário (o cursor
+    // não pula enquanto o usuário digita).
+    let rdAutosaveTimer = null, rdFormDirty = false;
+    function scheduleReadinessAutosave() {
+      clearTimeout(rdAutosaveTimer);
+      rdAutosaveTimer = setTimeout(persistReadinessAutosave, 800);
+    }
+    async function persistReadinessAutosave() {
+      // VFC e FCR são obrigatórios: sem eles, não grava os fallbacks 60/51.
+      if (!document.getElementById('rd-hrv').value || !document.getElementById('rd-rhr').value) return;
+      const entry = getFormReadinessObject();
+      await persistReadinessEntry(entry, { silent: true });
+      renderReadinessTable(); renderHRVChart(); renderRHRChart(); renderReadinessHistoryChart();
+    }
+    async function persistReadinessEntry(entry, opts = {}) {
+      const idx = state.readiness.findIndex(r => r.date === entry.date);
+      if (idx >= 0) state.readiness[idx] = entry; else state.readiness.push(entry);
+      state.readiness.sort((a, b) => a.date.localeCompare(b.date));
+      saveState();
+      pushReadinessToFirebase(entry);
+      const st = document.getElementById('rd-save-status');
+      if (st) st.textContent = 'Salvo às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      rdFormDirty = false;
+      if (!opts.silent) { renderAll(); toast('Prontidão salva!', 'ok'); }
+    }
 
     function getFormReadinessObject() {
       return {
         date: document.getElementById('rd-date').value || localISO(),
+        updatedAt: Date.now(),
         hrv: Number(document.getElementById('rd-hrv').value) || 60,
         rhr: Number(document.getElementById('rd-rhr').value) || 51,
         biocharge: document.getElementById('rd-biocharge').value !== '' ? Number(document.getElementById('rd-biocharge').value) : null,
@@ -2142,7 +2353,20 @@
         document.getElementById('rd-knee-val').textContent = found.knee; document.getElementById('rd-note').value = found.note || '';
         rdFormSubj = { soreness: found.soreness, energy: found.energy, stress: found.stress, mood: found.mood };
         initSegmentedControls();
+      } else {
+        // v4 — sem registro nessa data, o formulário fica VAZIO (placeholders),
+        // nunca com os padrões antigos (82/62/51...) que pareciam dado real e
+        // eram regravados por cima do BioCharge salvo ao clicar Salvar.
+        document.getElementById('rd-hrv').value = ''; document.getElementById('rd-rhr').value = '';
+        document.getElementById('rd-biocharge').value = ''; document.getElementById('rd-resp').value = '';
+        document.getElementById('rd-steps').value = ''; document.getElementById('rd-sleep-hrs').value = '';
+        document.getElementById('rd-sleep-eff').value = ''; document.getElementById('rd-sleep-deep').value = '';
+        document.getElementById('rd-sleep-rem').value = ''; document.getElementById('rd-knee').value = 0;
+        document.getElementById('rd-knee-val').textContent = '0'; document.getElementById('rd-note').value = '';
+        rdFormSubj = { soreness: 2, energy: 4, stress: 2, mood: 4 };
+        initSegmentedControls();
       }
+      rdFormDirty = false;
       updateLiveReadinessPreview();
     }
 
@@ -2165,16 +2389,17 @@
 
     async function saveReadinessEntry(e) {
       e.preventDefault();
-      const entry = getFormReadinessObject(), idx = state.readiness.findIndex(r => r.date === entry.date);
-      if (idx >= 0) state.readiness[idx] = entry; else state.readiness.push(entry);
-      state.readiness.sort((a,b) => a.date.localeCompare(b.date));
-      saveState(); renderAll();
-      const base = cleanUrl(state.config.firebaseUrl);
-      if (base) { try { await fetch(`${base}/prontidao/${entry.date}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) }); } catch {} }
-      toast('Prontidão salva!', 'ok');
+      await persistReadinessEntry(getFormReadinessObject());
     }
 
-    function clearDemoReadiness() { state.readiness = state.readiness.filter(r => !r.isDemo); saveState(); renderAll(); toast('Exemplos removidos', 'ok'); }
+    function clearDemoReadiness() {
+      const demoDates = state.readiness.filter(r => r.isDemo).map(r => r.date);
+      state.readiness = state.readiness.filter(r => !r.isDemo); saveState(); renderAll();
+      // v4 — apaga também no Firebase, senão o próximo sync ressuscita os exemplos.
+      const base = cleanUrl(state.config.firebaseUrl);
+      if (base) demoDates.forEach(d => fetch(`${base}/prontidao/${encodeURIComponent(d)}.json`, { method: 'DELETE' }).catch(() => {}));
+      toast('Exemplos removidos', 'ok');
+    }
     async function deleteReadinessRow(date) {
       state.readiness = state.readiness.filter(r => r.date !== date); saveState(); renderAll();
       const base = cleanUrl(state.config.firebaseUrl);
@@ -2186,6 +2411,10 @@
       const hasDemo = state.readiness.some(r => r.isDemo);
       document.getElementById('demo-seed-controls').innerHTML = hasDemo ? `<button class="btn-3d btn-3d-light btn-3d-sm" onclick="clearDemoReadiness()">Limpar Exemplos</button>` : `<span class="badge badge-green">Dados Reais</span>`;
       if (!document.getElementById('rd-date').value) document.getElementById('rd-date').value = localISO();
+      // v4 — repopula o formulário a cada render (refresh, sync, troca de aba)
+      // a partir do estado salvo; se o usuário está no meio de uma edição
+      // ainda não salva (rdFormDirty), não sobrescreve o que ele digitou.
+      if (!rdFormDirty) loadDateIntoReadinessForm();
       initSegmentedControls(); updateLiveReadinessPreview();
       renderHRVChart(); renderRHRChart(); renderReadinessHistoryChart(); renderReadinessTable();
     }
@@ -2253,24 +2482,26 @@
       renderCalendar();
     }
 
+    // v4 — mover/pular/marcar desvio também empurra para o Firebase: antes
+    // era só local e o próximo syncAllWithFirebase apagava a mudança.
     function quickMoveDay(id, deltaDays, ev) {
       ev.stopPropagation();
       const w = state.workouts.find(x => x.id === id); if (!w) return;
       const dt = new Date(w.date + 'T12:00:00'); dt.setDate(dt.getDate() + deltaDays);
       w.date = localISO(dt); w.week = getWeekFromDate(w.date);
-      saveState(); renderAll(); toast(`Movido para ${fmtDate(w.date)}`, 'ok');
+      w.updatedAt = Date.now(); saveState(); pushWorkoutToFirebase(w); renderAll(); toast(`Movido para ${fmtDate(w.date)}`, 'ok');
     }
 
-    function moveWorkoutToToday(id, ev) { if (ev) ev.stopPropagation(); const w = state.workouts.find(x => x.id === id); if (!w) return; w.date = localISO(); w.week = getWeekFromDate(w.date); saveState(); renderAll(); toast('Movido para hoje!', 'ok'); }
-    function markWorkoutSkipped(id, ev) { if (ev) ev.stopPropagation(); const w = state.workouts.find(x => x.id === id); if (!w) return; w.status = 'skipped'; saveState(); renderAll(); }
-    function setWorkoutDeviationReason(id, r, ev) { if (ev) ev.stopPropagation(); const w = state.workouts.find(x => x.id === id); if (!w) return; w.deviationReason = w.deviationReason === r ? '' : r; saveState(); renderAll(); }
+    function moveWorkoutToToday(id, ev) { if (ev) ev.stopPropagation(); const w = state.workouts.find(x => x.id === id); if (!w) return; w.date = localISO(); w.week = getWeekFromDate(w.date); w.updatedAt = Date.now(); saveState(); pushWorkoutToFirebase(w); renderAll(); toast('Movido para hoje!', 'ok'); }
+    function markWorkoutSkipped(id, ev) { if (ev) ev.stopPropagation(); const w = state.workouts.find(x => x.id === id); if (!w) return; w.status = 'skipped'; w.updatedAt = Date.now(); saveState(); pushWorkoutToFirebase(w); renderAll(); }
+    function setWorkoutDeviationReason(id, r, ev) { if (ev) ev.stopPropagation(); const w = state.workouts.find(x => x.id === id); if (!w) return; w.deviationReason = w.deviationReason === r ? '' : r; w.updatedAt = Date.now(); saveState(); pushWorkoutToFirebase(w); renderAll(); }
     function applyCorrectiveForWorkout(id, ev) {
       if (ev) ev.stopPropagation();
       const w = state.workouts.find(x => x.id === id), next = state.workouts.find(x => x.status === 'planned' && x.date >= localISO());
       if (!next) return;
       next.planMin = Math.max(25, Math.round((next.planMin || 45) * 0.85));
       next.desc = `[Ajuste pós desvio ${fmtDate(w?.date)}] ` + (next.desc || '');
-      saveState(); renderAll(); toast('Próximo treino ajustado!', 'ok');
+      next.updatedAt = Date.now(); saveState(); pushWorkoutToFirebase(next); renderAll(); toast('Próximo treino ajustado!', 'ok');
     }
 
     function sendDeviationsToGemini() {
@@ -2344,21 +2575,25 @@
         keep.comments = [...(keep.comments || []), ...dup.comments.filter(c => !(keep.comments || []).some(k => k.text === c.text))];
       }
       const kz = keep.zones || {}, dz = dup.zones || {};
-      if (!Object.values(kz).some(v => Number(v) > 0) && Object.values(dz).some(v => Number(v) > 0)) keep.zones = { ...dz };
+      if (!Object.values(kz).some(v => Number(v) > 0) && Object.values(dz).some(v => Number(v) > 0)) keep.zones = normalizeZonesInt(dz, keep.actualMin || keep.planMin);
+      else if (keep.zones) keep.zones = normalizeZonesInt(keep.zones, keep.actualMin || keep.planMin);
+      if (dup.updatedAt && (!keep.updatedAt || dup.updatedAt > keep.updatedAt)) keep.updatedAt = dup.updatedAt;
       if (keep.tss == null && dup.tss != null) keep.tss = dup.tss;
     }
     // v3 — zonas FC do Intervals: icu_zone_times (segundos por zona) ou objeto z1..z5.
+    // v4 — SEMPRE inteiras (o navegador rejeita 22,6 em input step=1): arredonda
+    // e ajusta a maior zona para somar o total de minutos do treino.
     function zonesFromIntervals(a, old) {
+      const totalMin = a.moving_time ? Math.max(1, Math.round(Number(a.moving_time) / 60)) : (Number(old?.actualMin) || Number(old?.planMin) || 0);
       const arr = a.icu_zone_times || a.icu_hr_zone_times || a.hr_zone_times;
       if (Array.isArray(arr) && arr.length >= 5) {
-        const toMin = v => Math.round(((Number(v) || 0) / 60) * 10) / 10;
-        return { z1: toMin(arr[0]), z2: toMin(arr[1]), z3: toMin(arr[2]), z4: toMin(arr[3]), z5: toMin(arr[4]) };
+        return normalizeZonesInt({ z1: (Number(arr[0]) || 0) / 60, z2: (Number(arr[1]) || 0) / 60, z3: (Number(arr[2]) || 0) / 60, z4: (Number(arr[3]) || 0) / 60, z5: (Number(arr[4]) || 0) / 60 }, totalMin);
       }
       const obj = a.icu_hr_zones || a.hr_zones;
-      if (obj && typeof obj === 'object' && ['z1','z2','z3','z4','z5'].some(k => obj[k] != null)) {
-        return { z1: Number(obj.z1) || 0, z2: Number(obj.z2) || 0, z3: Number(obj.z3) || 0, z4: Number(obj.z4) || 0, z5: Number(obj.z5) || 0 };
+      if (obj && typeof obj === 'object' && ['z1', 'z2', 'z3', 'z4', 'z5'].some(k => obj[k] != null)) {
+        return normalizeZonesInt({ z1: Number(obj.z1) || 0, z2: Number(obj.z2) || 0, z3: Number(obj.z3) || 0, z4: Number(obj.z4) || 0, z5: Number(obj.z5) || 0 }, totalMin);
       }
-      return (old && old.zones) ? { ...old.zones } : { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0 };
+      return (old && old.zones) ? normalizeZonesInt(old.zones, totalMin) : { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0 };
     }
     // v3 — deduplicação: UM treino executado por data+modalidade. Mantém o registro
     // mais rico (o do tablet, com Joelho/PSE/nota), funde o que faltar e apaga o
@@ -2419,7 +2654,7 @@
       document.getElementById('wf-hrmax').value = w.hrMax || ''; document.getElementById('wf-cal').value = w.cal || '';
       document.getElementById('wf-rpe').value = w.rpe || ''; document.getElementById('wf-pain').value = w.pain ?? '';
       document.getElementById('wf-decouple').value = w.decoupling ?? '';
-      const z = w.zones || {}; ['z1','z2','z3','z4','z5'].forEach(k => document.getElementById('wf-'+k).value = z[k] || '');
+      const z = w.zones || {}; ['z1','z2','z3','z4','z5'].forEach(k => document.getElementById('wf-'+k).value = Math.round(Number(z[k]) || 0) || ''); // v4: legado 22,6 vira 23 (step=1)
       document.getElementById('wf-sw-pace').value = w.swimPace || ''; document.getElementById('wf-sw-spm').value = w.swimSpm || ''; document.getElementById('wf-sw-swolf').value = w.swimSwolf || ''; document.getElementById('wf-sw-env').value = w.swimEnv || 'Piscina 25m';
       document.getElementById('wf-bk-watts').value = w.bikeWatts || ''; document.getElementById('wf-bk-np').value = w.bikeNP || ''; document.getElementById('wf-bk-cad').value = w.bikeCad || ''; document.getElementById('wf-bk-lr').value = w.bikeLR || ''; document.getElementById('wf-bk-elev').value = w.bikeElev || ''; document.getElementById('wf-bk-temp').value = w.bikeTemp || '';
       document.getElementById('wf-rn-ngp').value = w.runNGP || ''; document.getElementById('wf-rn-cad').value = w.runCad || ''; document.getElementById('wf-rn-stride').value = w.runStride || ''; document.getElementById('wf-rn-gct').value = w.runGCT || ''; document.getElementById('wf-rn-vo').value = w.runVO || ''; document.getElementById('wf-rn-pwr').value = w.runPwr || '';
@@ -2455,9 +2690,19 @@
       e.preventDefault();
       const id = document.getElementById('wf-id').value || ('man-' + Date.now()), old = state.workouts.find(x => x.id === id);
       const gearId = document.getElementById('wf-gear').value, distKm = parseFloat(document.getElementById('wf-distkm').value) || null, status = document.getElementById('wf-status').value;
+      const wfDate = document.getElementById('wf-date').value;
       const w = {
         id, blocks: old?.blocks || makeBlocks(15, 70, 15, 'Aquec.', 'Principal', 'Solto'),
-        date: document.getElementById('wf-date').value, sport: document.getElementById('wf-sport').value, week: parseInt(document.getElementById('wf-week').value, 10) || 1,
+        // v4 — campos que o salvar reconstruía e PERDIA: sem eles, um treino
+        // sincronizado do Intervals se desvinculava (intervalsId) e o próximo
+        // sync criava um duplicado; autoAdaptedDate perdido re-aplicava a
+        // adaptação. Semana sempre derivada da data (evita treino invisível
+        // no calendário por semana divergente da data).
+        intervalsId: old?.intervalsId, intervalsEventId: old?.intervalsEventId,
+        estTss: old?.estTss, zone: old?.zone, origPlanMin: old?.origPlanMin,
+        autoAdaptedDate: old?.autoAdaptedDate, expressDismissed: old?.expressDismissed,
+        updatedAt: Date.now(),
+        date: wfDate, sport: document.getElementById('wf-sport').value, week: getWeekFromDate(wfDate),
         title: document.getElementById('wf-title').value.trim(), desc: document.getElementById('wf-desc').value.trim(),
         planMin: parseInt(document.getElementById('wf-plan').value, 10) || 0, status, actualMin: parseInt(document.getElementById('wf-amin').value, 10) || null,
         targetPace: document.getElementById('wf-target-pace').value.trim() || null, targetMaxHr: parseInt(document.getElementById('wf-target-hr').value, 10) || null,
@@ -2466,9 +2711,9 @@
         cal: parseInt(document.getElementById('wf-cal').value, 10) || null, rpe: parseInt(document.getElementById('wf-rpe').value, 10) || null,
         pain: document.getElementById('wf-pain').value !== '' ? parseInt(document.getElementById('wf-pain').value, 10) : null,
         decoupling: document.getElementById('wf-decouple').value !== '' ? parseFloat(document.getElementById('wf-decouple').value) : null,
-        zones: { z1:+document.getElementById('wf-z1').value||0, z2:+document.getElementById('wf-z2').value||0, z3:+document.getElementById('wf-z3').value||0, z4:+document.getElementById('wf-z4').value||0, z5:+document.getElementById('wf-z5').value||0 },
+        zones: normalizeZonesInt({ z1:+document.getElementById('wf-z1').value||0, z2:+document.getElementById('wf-z2').value||0, z3:+document.getElementById('wf-z3').value||0, z4:+document.getElementById('wf-z4').value||0, z5:+document.getElementById('wf-z5').value||0 }, parseInt(document.getElementById('wf-amin').value, 10) || parseInt(document.getElementById('wf-plan').value, 10) || 0),
         swimPace: document.getElementById('wf-sw-pace').value.trim(), swimSpm: parseInt(document.getElementById('wf-sw-spm').value, 10)||null, swimSwolf: parseInt(document.getElementById('wf-sw-swolf').value, 10)||null, swimEnv: document.getElementById('wf-sw-env').value,
-        bikeWatts: parseInt(document.getElementById('wf-bk-watts').value, 10)||null, bikeNP: parseInt(document.getElementById('wf-bk-np').value, 10)||null, bikeCad: parseInt(document.getElementById('wf-bk-cad').value, 10)||null, bikeLR: document.getElementById('wf-bk-lr').value.trim(), bikeElev: parseInt(document.getElementById('wf-bk-elev').value, 10)||null, bikeTemp: parseInt(document.getElementById('wf-bk-temp').value, 10)||null,
+        bikeWatts: parseInt(document.getElementById('wf-bk-watts').value, 10)||null, bikeNP: parseInt(document.getElementById('wf-bk-np').value, 10)||null, bikeCad: parseInt(document.getElementById('wf-bk-cad').value, 10)||null, bikeLR: document.getElementById('wf-bk-lr').value.trim(), bikeElev: parseInt(document.getElementById('wf-bk-elev').value, 10)||null, bikeTemp: document.getElementById('wf-bk-temp').value !== '' ? Number(Number(document.getElementById('wf-bk-temp').value).toFixed(1)) : null,
         runNGP: document.getElementById('wf-rn-ngp').value.trim(), runCad: parseInt(document.getElementById('wf-rn-cad').value, 10)||null, runStride: parseFloat(document.getElementById('wf-rn-stride').value)||null, runGCT: parseInt(document.getElementById('wf-rn-gct').value, 10)||null, runVO: parseFloat(document.getElementById('wf-rn-vo').value)||null, runPwr: parseInt(document.getElementById('wf-rn-pwr').value, 10)||null,
         brickT1: document.getElementById('wf-br-t1').value.trim(), brickT2: document.getElementById('wf-br-t2').value.trim(), brickBkm: parseFloat(document.getElementById('wf-br-bkm').value)||null, brickRkm: parseFloat(document.getElementById('wf-br-rkm').value)||null,
         comments: modalCommentsTemp, gearId, gearLoggedKm: (gearId && distKm && (status==='completed'||status==='partial')) ? distKm : 0
@@ -2477,8 +2722,7 @@
       const idx = state.workouts.findIndex(x => x.id === id);
       if (idx >= 0) state.workouts[idx] = w; else state.workouts.push(w);
       saveState(); closeModal(); renderAll();
-      const base = cleanUrl(state.config.firebaseUrl);
-      if (base) fetch(`${base}/treinos/${w.id}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(w) }).catch(() => {});
+      pushWorkoutToFirebase(w);
       toast('Treino salvo!', 'ok');
     }
 
@@ -2560,7 +2804,9 @@
       const swimTot = s100*19, bikeTot = (90/Math.max(10,bKmh))*3600 + (adj?(elev/100)*21:0), runTot = (rSec*(adj&&temp>20?1+(temp-20)*0.012:1))*21.1, total = swimTot+t1+bikeTot+t2+runTot;
       document.getElementById('race-total-time').textContent = fmtHMS(total);
       document.getElementById('sim-swim-out').textContent = `1.9k: ${fmtHMS(swimTot)}`; document.getElementById('sim-bike-out').textContent = `90k: ${fmtHMS(bikeTot)}`; document.getElementById('sim-run-out').textContent = `21.1k: ${fmtHMS(runTot)}`;
-      document.getElementById('nut-hrs').value = (total/3600).toFixed(1);
+      // v4 — a duração da nutrição é do usuário quando ele a edita à mão;
+      // o simulador só preenche enquanto ele nunca mexeu nela.
+      if (!nutHrsManual) document.getElementById('nut-hrs').value = (total/3600).toFixed(1);
       calcNutrition();
     }
     function calcNutrition() {
@@ -2570,8 +2816,10 @@
       document.getElementById('nut-timeline').textContent = `1 gel a cada ${Math.max(10,Math.round((hrs*60)/gels))} min.`;
     }
     function toggleGearForm() { document.getElementById('gear-add-form').classList.toggle('hidden'); }
-    function addGearItem(e) { e.preventDefault(); state.gear.push({ id:'g-'+Date.now(), name:document.getElementById('gear-name').value.trim(), km:parseFloat(document.getElementById('gear-km').value)||0, maxKm:parseFloat(document.getElementById('gear-max').value)||500 }); saveState(); toggleGearForm(); renderGearList(); }
-    function addGearKm(id, d) { const g = state.gear.find(x=>x.id===id); if (!g) return; g.km = Math.max(0, Number((g.km+d).toFixed(1))); saveState(); renderGearList(); }
+    // v4 — gear era só local: adicionar/somar km não ia ao Firebase e o sync
+    // nem puxava gear, então celular e tablet divergiam. Agora empurra e puxa.
+    function addGearItem(e) { e.preventDefault(); state.gear.push({ id:'g-'+Date.now(), name:document.getElementById('gear-name').value.trim(), km:parseFloat(document.getElementById('gear-km').value)||0, maxKm:parseFloat(document.getElementById('gear-max').value)||500, updatedAt: Date.now() }); saveState(); pushGearToFirebase(); document.getElementById('gear-name').value=''; document.getElementById('gear-km').value='0'; document.getElementById('gear-max').value='500'; toggleGearForm(); renderGearList(); }
+    function addGearKm(id, d) { const g = state.gear.find(x=>x.id===id); if (!g) return; g.km = Math.max(0, Number((g.km+d).toFixed(1))); g.updatedAt = Date.now(); saveState(); pushGearToFirebase(); renderGearList(); }
     function renderGearList() {
       document.getElementById('gear-list').innerHTML = state.gear.map(g => {
         const pct = Math.min(100, Math.round((g.km/g.maxKm)*100)), col = pct>=100?'var(--alert)':pct>=80?'var(--bike)':'var(--run)';
@@ -2586,13 +2834,34 @@
       const m = list.reduce((a,w)=>a+(Number(w.planMin)||0),0);
       document.getElementById('pdf-preview-info').textContent = `${list.length} treinos · ${Math.floor(m/60)}h ${m%60}m planejados.`;
     }
+    // v4 — PDF refeito no espírito do cartão do amigo: um cartão por treino,
+    // com AQUECIMENTO / BLOCO PRINCIPAL / DESAQUECIMENTO (splitWorkoutSections),
+    // alvos, nota de prontidão do dia e ☐ Feito (ou o status, se a opção
+    // "Incluir status" estiver marcada). A opção "Incluir Zonas" agora vale:
+    // mostra a linha de zonas do treino quando marcada.
     function generateWeeklyPDF() {
-      const v = document.getElementById('pdf-week-select').value, incD = document.getElementById('pdf-inc-done').checked;
+      const v = document.getElementById('pdf-week-select').value, incD = document.getElementById('pdf-inc-done').checked, incZ = document.getElementById('pdf-inc-zones').checked;
       const list = (v==='all'?[...state.workouts]:state.workouts.filter(w=>String(w.week)===String(v))).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+      const rdByDate = {};
+      state.readiness.forEach(r => { rdByDate[r.date] = r; });
+      const cards = list.map(w => {
+        const sp = SPORT_META[w.sport]||SPORT_META.run, a = auditWorkout(w);
+        const secs = splitWorkoutSections(w);
+        const { targetMaxHr } = inferWorkoutTargets(w);
+        const rd = rdByDate[(w.date||'').split('T')[0]];
+        const rdNote = rd ? (() => { const ev = evaluateReadiness(rd); return `Prontidão ${ev.total}/100 (${ev.status}) · Sono ${rd.sleepHrs}h · VFC ${rd.hrv}ms · Joelho ${rd.knee}/10`; })() : '';
+        const meta = [`${w.planMin||0} min`, w.targetPace ? `Pace ${esc(w.targetPace)}` : '', targetMaxHr ? `FC ≤ ${targetMaxHr} bpm` : '', w.distKm ? `${w.distKm} km` : ''].filter(Boolean).join(' · ');
+        return `<div class="pdf-day-card">
+          <div class="pdf-day-head"><div><div class="pdf-day-date">${fmtDate(w.date)} · ${sp.label}</div><div class="pdf-day-title">${esc(w.title)}</div></div><div class="pdf-day-meta">${meta}</div></div>
+          ${secs.map(s => `<div class="pdf-sec"><span class="pdf-sec-lbl">${s.label}</span><span>${esc(s.text) || '—'}</span></div>`).join('')}
+          ${incZ && w.zone ? `<div class="pdf-sec"><span class="pdf-sec-lbl">Zonas</span><span>${esc(w.zone)}</span></div>` : ''}
+          ${rdNote ? `<div class="pdf-rd">${esc(rdNote)}</div>` : ''}
+          <div class="pdf-status">${incD ? esc(a.label) : '<span class="pdf-check"></span>Feito'}</div>
+        </div>`;
+      }).join('');
       document.getElementById('weekly-pdf-sheet').innerHTML = `
         <div class="pdf-header"><div><div class="pdf-title">TRI 70.3 // PLANILHA (${v==='all'?'CICLO':'SEMANA '+v})</div><div class="pdf-sub">Gerado em ${new Date().toLocaleDateString('pt-BR')}</div></div><div class="mono">FC Máx ${state.config.hrMax} · FTP ${state.config.ftp}W</div></div>
-        <table class="pdf-table"><thead><tr><th>Data</th><th>Modalidade</th><th>Treino &amp; Alvos</th><th style="text-align:right;">Tempo</th><th>Status</th></tr></thead><tbody>` +
-        list.map(w => { const sp = SPORT_META[w.sport]||SPORT_META.run, a = auditWorkout(w); return `<tr><td class="mono"><strong>${fmtDate(w.date)}</strong></td><td style="font-weight:700;color:${sp.color};">${sp.label}</td><td><strong>${esc(w.title)}</strong><br>${esc(w.desc||'')}</td><td class="mono" style="text-align:right;">${w.planMin||0}m</td><td>${incD?a.label:'<span class="pdf-check"></span>Feito'}</td></tr>`; }).join('') + `</tbody></table>`;
+        ${cards || '<div class="pdf-day-card">Sem treinos nesta semana.</div>'}`;
       closeWeeklyPdfModal(); setTimeout(() => window.print(), 150);
     }
 
@@ -2610,13 +2879,16 @@
     }
 
     function cleanUrl(u) { return (u||'').trim().replace(/\/+$/,''); }
+    // v4 — não apaga o que o usuário está digitando quando um renderAll
+    // dispara no meio da digitação (mesma classe de bug do BioCharge).
+    function setCfgValue(id, val) { const el = document.getElementById(id); if (!el || document.activeElement === el) return; el.value = val ?? ''; }
     function updateConnectionsUI() {
-      document.getElementById('cfg-fb-url').value = state.config.firebaseUrl || '';
-      document.getElementById('cfg-icu-id').value = state.config.intervalsAthleteId || '';
-      document.getElementById('cfg-icu-key').value = state.config.intervalsApiKey || '';
-      document.getElementById('cfg-gem-key').value = state.config.geminiKey || '';
-      document.getElementById('cfg-athlete-notes').value = state.config.athleteNotes || '';
-      document.getElementById('cfg-gem-model').value = state.config.geminiModel || 'gemini-3.8-flash';
+      setCfgValue('cfg-fb-url', state.config.firebaseUrl || '');
+      setCfgValue('cfg-icu-id', state.config.intervalsAthleteId || '');
+      setCfgValue('cfg-icu-key', state.config.intervalsApiKey || '');
+      setCfgValue('cfg-gem-key', state.config.geminiKey || '');
+      setCfgValue('cfg-athlete-notes', state.config.athleteNotes || '');
+      setCfgValue('cfg-gem-model', state.config.geminiModel || 'gemini-3.8-flash');
       document.getElementById('chat-model-title').textContent = `Chat // ${state.config.geminiModel || 'gemini-3.8-flash'}`;
       const ok = !!cleanUrl(state.config.firebaseUrl);
       document.getElementById('fb-status-badge').textContent = ok ? 'Conectado' : 'Local';
@@ -2700,17 +2972,17 @@
           if (!rawW?.title) continue;
           const isoDate = (rawW.date || localISO()).split('T')[0], id = rawW.id || ('gem-' + isoDate + '-' + Math.random().toString(36).slice(2,6));
           const idx = state.workouts.findIndex(x => x.id === id), old = idx >= 0 ? state.workouts[idx] : null;
-          const merged = { ...(old||{}), ...rawW, id, date: isoDate, week: Number(rawW.week)||getWeekFromDate(isoDate), sport: SPORT_META[rawW.sport]?rawW.sport:(old?.sport||'run'), planMin: Number(rawW.planMin)||old?.planMin||45, status: rawW.status||old?.status||'planned', blocks: rawW.blocks||old?.blocks||makeBlocks(15,70,15,'Aquec.','Principal','Solto'), comments: rawW.comments||old?.comments||[] };
+          const merged = { ...(old||{}), ...rawW, id, date: isoDate, week: Number(rawW.week)||getWeekFromDate(isoDate), sport: SPORT_META[rawW.sport]?rawW.sport:(old?.sport||'run'), planMin: Number(rawW.planMin)||old?.planMin||45, status: rawW.status||old?.status||'planned', blocks: rawW.blocks||old?.blocks||makeBlocks(15,70,15,'Aquec.','Principal','Solto'), comments: rawW.comments||old?.comments||[], updatedAt: Date.now() };
           const m = calcWorkoutMetrics(merged); merged.tss = rawW.tss||m.tss; merged.ifactor = rawW.ifactor||m.ifactor; merged.vi = rawW.vi||m.vi; merged.ef = m.ef;
           if (idx >= 0) state.workouts[idx] = merged; else state.workouts.push(merged);
           cnt++;
           if (fbBase) fetch(`${fbBase}/treinos/${encodeURIComponent(merged.id)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(merged) }).catch(() => {});
         }
       }
-      if (incR) incR.forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); if (i>=0) state.readiness[i]={...state.readiness[i],...r,isDemo:false}; else state.readiness.push({...r,isDemo:false}); });
+      if (incR) incR.forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); const mergedR = i>=0 ? {...state.readiness[i],...r,isDemo:false,updatedAt:Date.now()} : {...r,isDemo:false,updatedAt:Date.now()}; if (i>=0) state.readiness[i]=mergedR; else state.readiness.push(mergedR); if (fbBase) fetch(`${fbBase}/prontidao/${encodeURIComponent(r.date)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(mergedR) }).catch(()=>{}); });
       if (parsed.peaks) state.peaks = { bike: {...state.peaks.bike,...(parsed.peaks.bike||{})}, run: {...state.peaks.run,...(parsed.peaks.run||{})} };
       if (parsed.config) { if (parsed.config.hrMax) state.config.hrMax = Number(parsed.config.hrMax); if (parsed.config.ftp) state.config.ftp = Number(parsed.config.ftp); }
-      if (parsed.gear) state.gear = parsed.gear;
+      if (parsed.gear) { state.gear = parsed.gear.map(g => ({ ...g, updatedAt: Date.now() })); if (fbBase) fetch(`${fbBase}/gear.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(state.gear) }).catch(()=>{}); }
       saveState(); renderAll(); closeGeminiImportModal();
       toast(`Atualização aplicada (${cnt} treino(s))!`, 'ok');
     }
@@ -2771,12 +3043,13 @@
         if (idx >= 0) {
           const w = state.workouts[idx];
           // Não sobrescreve o executado: mantém o que foi feito no dia.
-          if (w.status === 'completed' || w.status === 'partial') { w.intervalsEventId = ev.id; continue; }
+          if (w.status === 'completed' || w.status === 'partial') { w.intervalsEventId = ev.id; w.updatedAt = Date.now(); continue; }
           w.intervalsEventId = ev.id;
           if (ev.name) w.title = ev.name;
           if (ev.description != null) w.desc = ev.description;
           if (mins) { w.planMin = mins; if (load != null) w.estTss = load; }
           w.week = getWeekFromDate(dStr);
+          w.updatedAt = Date.now();
           updated++;
         } else {
           const nw = {
@@ -2786,7 +3059,7 @@
             planMin: mins || 45, estTss: load != null ? load : Math.round((mins || 45) * 0.75),
             zone: '', status: 'planned',
             blocks: makeBlocks(15, 70, 15, 'Aquec.', 'Principal', 'Solto'),
-            comments: []
+            comments: [], updatedAt: Date.now()
           };
           state.workouts.push(nw);
           created++;
@@ -2797,8 +3070,9 @@
 
 
     async function syncIntervalsIcu(silent = false) {
-      const id = (document.getElementById('cfg-icu-id')?.value || state.config.intervalsAthleteId || '').trim();
-      const key = (document.getElementById('cfg-icu-key')?.value || state.config.intervalsApiKey || '').trim();
+      persistConnectionInputs(); // v4: ID/chave digitados mas não salvos também valem
+      const id = (state.config.intervalsAthleteId || '').trim();
+      const key = (state.config.intervalsApiKey || '').trim();
       if (!id || !key) { if (!silent) toast('Informe ID e API Key do Intervals.icu.', 'err'); return; }
       const headers = { 'Authorization': 'Basic ' + btoa('API_KEY:' + key) };
       const oldest = localISO(new Date(Date.now() - 42*86400000)), newest = localISO(new Date()), base = `https://intervals.icu/api/v1/athlete/${encodeURIComponent(id)}`, fb = cleanUrl(state.config.firebaseUrl);
@@ -2826,7 +3100,7 @@
               if (idx >= 0) matched++;
             }
             const old = idx >= 0 ? state.workouts[idx] : null;
-            const nw = { ...(old||{}), id: old?old.id:('icu-'+a.id), intervalsId: a.id, week: getWeekFromDate(dStr), date: dStr, sport: sp, title: (old&&!String(old.id||'').startsWith('icu-'))?old.title:(a.name||'Treino'), desc: old?.desc||'Intervals.icu', planMin: old?.planMin||mins, actualMin: mins, distKm, hrAvg: a.average_heartrate?Math.round(a.average_heartrate):(old?.hrAvg||null), hrMax: a.max_heartrate?Math.round(a.max_heartrate):(old?.hrMax||null), cal: a.calories!=null?Math.round(a.calories):(old?.cal??null), decoupling: a.decoupling!=null?Number(Number(a.decoupling).toFixed(1)):(old?.decoupling??null), rpe: old?.rpe!=null?old.rpe:(a.perceived_exertion!=null?Math.round(a.perceived_exertion):null), zones: zonesFromIntervals(a, old), bikeWatts: a.icu_average_watts?Math.round(a.icu_average_watts):(a.average_watts?Math.round(a.average_watts):(old?.bikeWatts||null)), bikeNP: a.icu_weighted_avg_watts?Math.round(a.icu_weighted_avg_watts):(a.weighted_avg_watts?Math.round(a.weighted_avg_watts):(old?.bikeNP||null)), bikeCad: (sp==='bike'||sp==='brick')&&a.average_cadence?Math.round(a.average_cadence):(old?.bikeCad||null), bikeElev: (sp==='bike'||sp==='brick')&&a.total_elevation_gain!=null?Math.round(a.total_elevation_gain):(old?.bikeElev??null), bikeTemp: (sp==='bike'||sp==='brick')&&a.average_temp!=null?Math.round(a.average_temp):(old?.bikeTemp??null), runCad: sp==='run'&&a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):(old?.runCad||null), status: 'completed', comments: old?.comments||[] };
+            const nw = { ...(old||{}), id: old?old.id:('icu-'+a.id), intervalsId: a.id, week: getWeekFromDate(dStr), date: dStr, sport: sp, title: (old&&!String(old.id||'').startsWith('icu-'))?old.title:(a.name||'Treino'), desc: old?.desc||'Intervals.icu', planMin: old?.planMin||mins, actualMin: mins, distKm, hrAvg: a.average_heartrate?Math.round(a.average_heartrate):(old?.hrAvg||null), hrMax: a.max_heartrate?Math.round(a.max_heartrate):(old?.hrMax||null), cal: a.calories!=null?Math.round(a.calories):(old?.cal??null), decoupling: a.decoupling!=null?Number(Number(a.decoupling).toFixed(1)):(old?.decoupling??null), rpe: old?.rpe!=null?old.rpe:(a.perceived_exertion!=null?Math.round(a.perceived_exertion):null), zones: zonesFromIntervals(a, old), bikeWatts: a.icu_average_watts?Math.round(a.icu_average_watts):(a.average_watts?Math.round(a.average_watts):(old?.bikeWatts||null)), bikeNP: a.icu_weighted_avg_watts?Math.round(a.icu_weighted_avg_watts):(a.weighted_avg_watts?Math.round(a.weighted_avg_watts):(old?.bikeNP||null)), bikeCad: (sp==='bike'||sp==='brick')&&a.average_cadence?Math.round(a.average_cadence):(old?.bikeCad||null), bikeElev: (sp==='bike'||sp==='brick')&&a.total_elevation_gain!=null?Math.round(a.total_elevation_gain):(old?.bikeElev??null), bikeTemp: (sp==='bike'||sp==='brick')&&a.average_temp!=null?Math.round(a.average_temp):(old?.bikeTemp??null), runCad: sp==='run'&&a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):(old?.runCad||null), status: 'completed', comments: old?.comments||[], updatedAt: Date.now() };
             const c = calcWorkoutMetrics(nw); nw.tss = a.icu_training_load?Math.round(a.icu_training_load):c.tss; nw.ifactor = a.icu_intensity?Number((a.icu_intensity/100).toFixed(2)):c.ifactor; nw.vi = a.icu_variability_index?Number(Number(a.icu_variability_index).toFixed(2)):c.vi; nw.ef = c.ef;
             autoLogGearForWorkout(nw);
             if (idx >= 0) state.workouts[idx] = nw; else state.workouts.push(nw);
@@ -2840,7 +3114,7 @@
           if (Array.isArray(wells)) wells.forEach(w => {
             if (!w?.id || (w.hrv==null && w.restingHR==null && w.sleepSecs==null)) return;
             const idx = state.readiness.findIndex(r=>r.date===w.id), old = idx>=0?state.readiness[idx]:null, hrs = w.sleepSecs?Number((w.sleepSecs/3600).toFixed(1)):(old?.sleepHrs??7.5);
-            const m = { date:w.id, hrv:w.hrv!=null?Math.round(w.hrv):(old?.hrv??60), rhr:w.restingHR!=null?Math.round(w.restingHR):(old?.rhr??51), biocharge:old?.biocharge??null, sleepHrs:hrs, sleepEff:w.sleepScore!=null?Math.round(w.sleepScore):(old?.sleepEff??90), sleepDeep:old?.sleepDeep??Number((hrs*0.2).toFixed(1)), sleepRem:old?.sleepRem??Number((hrs*0.22).toFixed(1)), respRate:old?.respRate??null, steps:old?.steps??null, soreness:old?.soreness??2, energy:old?.energy??4, stress:old?.stress??2, mood:old?.mood??4, knee:old?.knee??0, note:'Intervals.icu', isDemo:false };
+            const m = { date:w.id, updatedAt: Date.now(), hrv:w.hrv!=null?Math.round(w.hrv):(old?.hrv??60), rhr:w.restingHR!=null?Math.round(w.restingHR):(old?.rhr??51), biocharge:old?.biocharge??null, sleepHrs:hrs, sleepEff:w.sleepScore!=null?Math.round(w.sleepScore):(old?.sleepEff??90), sleepDeep:old?.sleepDeep??Number((hrs*0.2).toFixed(1)), sleepRem:old?.sleepRem??Number((hrs*0.22).toFixed(1)), respRate:old?.respRate??null, steps:old?.steps??null, soreness:old?.soreness??2, energy:old?.energy??4, stress:old?.stress??2, mood:old?.mood??4, knee:old?.knee??0, note:old?.note||'Intervals.icu', isDemo:false }; // v4: nota do usuário não é apagada por 'Intervals.icu'
             if (idx>=0) state.readiness[idx]=m; else state.readiness.push(m);
             if (fb) fetch(`${fb}/prontidao/${encodeURIComponent(m.date)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(m) }).catch(()=>{});
           });
@@ -2855,7 +3129,8 @@
     }
 
     async function pushPlannedToIntervalsIcu() {
-      const id = (document.getElementById('cfg-icu-id')?.value || state.config.intervalsAthleteId || '').trim(), key = (document.getElementById('cfg-icu-key')?.value || state.config.intervalsApiKey || '').trim();
+      persistConnectionInputs(); // v4: ID/chave digitados mas não salvos também valem
+      const id = (state.config.intervalsAthleteId || '').trim(), key = (state.config.intervalsApiKey || '').trim();
       if (!id || !key) { toast('Informe ID e API Key do Intervals.icu.', 'err'); return; }
       const wk = parseInt(document.getElementById('dash-week-select')?.value || String(state.calWeek||1), 10), list = state.workouts.filter(w=>w.week===wk && w.status==='planned');
       const cat = { swim:'Swim', bike:'Ride', run:'Run', brick:'Workout', strength:'Workout' };
@@ -2867,12 +3142,17 @@
     }
 
     async function syncAllWithFirebase(silent = false) {
-      const base = cleanUrl(document.getElementById('cfg-fb-url').value || state.config.firebaseUrl);
+      persistConnectionInputs(); // v4: URL digitada mas não salva também vale
+      const base = cleanUrl(state.config.firebaseUrl);
       if (!base) { if (!silent) toast('Informe a URL do Firebase.', 'err'); return; }
       try {
-        const [r1, r2] = await Promise.all([fetch(`${base}/prontidao.json`), fetch(`${base}/treinos.json`)]);
-        if (r1.ok) { const d = await r1.json(); if (d) Object.values(d).forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); if (i>=0) state.readiness[i]=r; else state.readiness.push(r); }); state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); }
-        if (r2.ok) { const d = await r2.json(); if (d) Object.values(d).forEach(w => { if (!w?.id) return; const i = state.workouts.findIndex(x=>x.id===w.id); if (i>=0) state.workouts[i]=w; else state.workouts.push(w); }); }
+        const [r1, r2, r3] = await Promise.all([fetch(`${base}/prontidao.json`), fetch(`${base}/treinos.json`), fetch(`${base}/gear.json`).catch(() => null)]);
+        // v4 — newest-wins por updatedAt: um remoto MAIS VELHO nunca apaga
+        // uma edição local mais nova; empate/sem carimbo prefere o local.
+        const newerWins = (local, remote) => { const lTs = Number(local?.updatedAt) || 0, rTs = Number(remote?.updatedAt) || 0; return rTs > lTs || (rTs > 0 && !lTs); };
+        if (r1.ok) { const d = await r1.json(); if (d) Object.values(d).forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); if (i>=0) { if (newerWins(state.readiness[i], r)) state.readiness[i]=r; } else state.readiness.push(r); }); state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); }
+        if (r2.ok) { const d = await r2.json(); if (d) Object.values(d).forEach(w => { if (!w?.id) return; const i = state.workouts.findIndex(x=>x.id===w.id); if (i>=0) { if (newerWins(state.workouts[i], w)) state.workouts[i]=w; } else state.workouts.push(w); }); }
+        if (r3 && r3.ok) { const d = await r3.json(); if (d) { const remote = Array.isArray(d) ? d : Object.values(d); remote.forEach(g => { if (!g?.id) return; const i = state.gear.findIndex(x=>x.id===g.id); if (i>=0) { if (newerWins(state.gear[i], g)) state.gear[i]=g; } else state.gear.push(g); }); } }
         dedupeWorkouts();
         saveState(); renderAll(); if (!silent) toast('Firebase sincronizado!', 'ok');
       } catch { if (!silent) toast('Erro no Firebase.', 'err'); }
@@ -2888,7 +3168,7 @@
     }
 
     function exportLocalJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download = `tri703-${localISO()}.json`; a.click(); }
-    function importLocalJson(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { state = {...state, ...JSON.parse(ev.target.result)}; saveState(); renderAll(); toast('Importado!', 'ok'); } catch { toast('JSON inválido', 'err'); } }; r.readAsText(f); }
+    function importLocalJson(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { state = {...state, ...JSON.parse(ev.target.result)}; backfillTimestamps(); saveState(); renderAll(); toast('Importado!', 'ok'); } catch { toast('JSON inválido', 'err'); } }; r.readAsText(f); }
 
     function renderChat() { document.getElementById('chat-messages').innerHTML = state.chat.map(m => `<div class="msg ${m.role}"><div class="msg-role mono">${m.role==='user'?'Você':'API'}</div><div class="msg-bubble">${esc(m.text)}</div></div>`).join(''); }
     function clearChat() { state.chat = [{ role:'model', text:'Chat limpo.' }]; saveState(); renderChat(); }
@@ -2911,7 +3191,8 @@
     }
 
     async function testGeminiConnection() {
-      const key = (document.getElementById('cfg-gem-key')?.value || state.config.geminiKey || '').trim();
+      persistConnectionInputs(); // v4: chave digitada mas não salva também vale
+      const key = (state.config.geminiKey || '').trim();
       if (!key) { toast('Informe a chave Gemini.', 'err'); return; }
       try { const d = await callGeminiWithFallback(key, [{ role:'user', parts:[{ text:'OK' }] }]); toast(`Conectado (${state.config.geminiModel}): ${(d?.candidates?.[0]?.content?.parts?.[0]?.text||'OK').trim()}`, 'ok'); }
       catch (err) { toast(err.message, 'err'); state.chat.push({ role:'model', text:err.message }); saveState(); renderChat(); }
@@ -2919,7 +3200,8 @@
 
     async function sendChatMessage(e) {
       e.preventDefault();
-      const inp = document.getElementById('chat-input'), text = inp.value.trim(), key = (document.getElementById('cfg-gem-key')?.value || state.config.geminiKey || '').trim();
+      persistConnectionInputs(); // v4: chave digitada mas não salva também vale
+      const inp = document.getElementById('chat-input'), text = inp.value.trim(), key = (state.config.geminiKey || '').trim();
       if (!text || !key) return;
       inp.value = ''; state.chat.push({ role:'user', text }); saveState(); renderChat();
       try { const d = await callGeminiWithFallback(key, state.chat.slice(-6).filter(m=>m.role==='user'||m.role==='model').map(m=>({role:m.role,parts:[{text:m.text}]})), 'Treinador Triathlon 70.3. Responda em PT-BR curto e direto.'); state.chat.push({ role:'model', text: d?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sem resposta.' }); }
@@ -2938,6 +3220,13 @@
       document.getElementById('theme-text').textContent = state.config.dark ? 'Modo Claro' : 'Modo Escuro';
       setViewMode(state.config.focusMode !== false);
       renderAll();
+      // v4 — autosave da prontidão: qualquer edição nos campos rd-* (exceto
+      // trocar a data, que só carrega outro dia) agenda o salvamento.
+      const rdForm = document.getElementById('rd-form');
+      if (rdForm) {
+        rdForm.addEventListener('input', ev => { if (ev.target.id === 'rd-date') return; rdFormDirty = true; scheduleReadinessAutosave(); });
+        rdForm.addEventListener('change', ev => { if (ev.target.id === 'rd-date') return; rdFormDirty = true; scheduleReadinessAutosave(); });
+      }
       setTimeout(() => { runAutoSync(false); }, 600);
       // Fallback: sem Intervals/Firebase o runAutoSync retorna cedo, então
       // aplica a adaptação com os dados locais de prontidão mesmo assim.
