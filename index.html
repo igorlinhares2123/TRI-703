@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TRI 70.3 // TELEMETRIA</title>
+  <!-- v5: BioCharge vira pilar do score (15%); prontidão de hoje só sai após o BioCharge da manhã; reavaliação pós-1º treino. -->
   <style>
     /* ==================== V12 TACTILE 3D LIGHT DESIGN SYSTEM ==================== */
     :root {
@@ -646,6 +647,7 @@
                 <div class="card card-flush" id="next-workout-box" style="display:flex; flex-direction:column;"></div>
               </div>
 
+              <div id="dash-postworkout-card"></div>
               <div class="card stack" style="gap:10px;" id="thermometer-703-box"></div>
 
               <div class="grid-2 grid-2-asym">
@@ -1728,6 +1730,18 @@
       return { hrvBase: Number(hrvBase.toFixed(1)), rhrBase: Number(rhrBase.toFixed(1)) };
     }
 
+    // v5 — BioCharge conta no score; a prontidão de HOJE só é entregue
+    // depois que o BioCharge da manhã for informado (manual ou print Zepp).
+    function hasBioCharge(entry) {
+      return !!entry && entry.biocharge !== null && entry.biocharge !== undefined && entry.biocharge !== '' && !isNaN(Number(entry.biocharge));
+    }
+    function todayReadinessEntry() {
+      const t = localISO();
+      return state.readiness.find(r => r.date === t) || null;
+    }
+    // v5 — porta da manhã: true enquanto o BioCharge de hoje não foi informado.
+    function isTodayGated() { return !hasBioCharge(todayReadinessEntry()); }
+
     function evaluateReadiness(entry, atlValue = null) {
       // v4 — entradas antigas/importadas podem vir sem sono profundo/REM ou
       // subjetivo: coerção para número evita NaN contaminando o score total.
@@ -1737,7 +1751,8 @@
         sleepDeep: Number(entry.sleepDeep) || 0, sleepRem: Number(entry.sleepRem) || 0,
         soreness: Number(entry.soreness) || 3, energy: Number(entry.energy) || 3,
         stress: Number(entry.stress) || 3, mood: Number(entry.mood) || 3,
-        knee: Number(entry.knee) || 0
+        knee: Number(entry.knee) || 0,
+        biocharge: entry.biocharge === null || entry.biocharge === undefined || entry.biocharge === '' ? null : Math.max(0, Math.min(100, Number(entry.biocharge)))
       };
       const { hrvBase, rhrBase } = getBaselines(entry.date);
       const atl = atlValue !== null ? atlValue : computePMC().current.atl;
@@ -1759,6 +1774,15 @@
       const sleepScore = Math.round(durScore * 0.45 + effScore * 0.30 + archScore * 0.25);
       if (e.sleepHrs < 6.5) alerts.push({ level: 'amber', text: `Sono curto (${e.sleepHrs}h).` });
 
+      // v5 — BioCharge (15%): o valor 0–100 do Zepp vira o pilar. Sem
+      // BioCharge registrado (ex.: dias antigos vindos do Intervals, que
+      // não fornece BioCharge), usa a média dos pilares VFC/FCR/Sono como
+      // neutro, para o histórico não ser penalizado por falta de dado.
+      const bioScore = e.biocharge === null
+        ? Math.round((hrvScore + rhrScore + sleepScore) / 3)
+        : Math.max(0, Math.min(100, Math.round(e.biocharge)));
+      if (e.biocharge !== null && e.biocharge < 35) alerts.push({ level: 'red', text: `BioCharge baixo (${e.biocharge}) — bateria corporal quase vazia.` });
+
       const atlScore = atl > 65 ? 55 : atl > 45 ? 75 : 92;
       const subjScore = Math.round(
         ((6 - e.soreness) * 20) * 0.2 + (e.energy * 20) * 0.25 +
@@ -1767,18 +1791,20 @@
       );
       if (e.knee >= 4) alerts.push({ level: 'red', text: `Joelho em ${e.knee}/10 — evite impacto.` });
 
-      const total = Math.round(hrvScore * 0.30 + rhrScore * 0.15 + sleepScore * 0.25 + atlScore * 0.10 + subjScore * 0.20);
+      // v5 — pesos: VFC 25% · FCR 10% · Sono 20% · BioCharge 15% · ATL 10% · Subjetivo & Joelho 20%.
+      const total = Math.round(hrvScore * 0.25 + rhrScore * 0.10 + sleepScore * 0.20 + bioScore * 0.15 + atlScore * 0.10 + subjScore * 0.20);
       let status = 'MODERADA', badgeCls = 'badge-amber', color = '#D97706', rec = 'Dia moderado: foque em Z2 e técnica sem forçar ritmo.';
       if (total >= 75 && e.knee < 4) { status = 'ALTA'; badgeCls = 'badge-green'; color = '#059669'; rec = 'Sinal verde: corpo pronto para cumprir o treino do dia.'; }
       else if (total < 50 || e.knee >= 5) { status = 'BAIXA'; badgeCls = 'badge-red'; color = '#DC2626'; rec = 'Dia de cautela: priorize recuperação e proteja o joelho.'; }
 
       return {
-        total, status, badgeCls, color, rec, alerts, hrvBase, rhrBase,
+        total, status, badgeCls, color, rec, alerts, hrvBase, rhrBase, bioScore,
         hrvPct: Number(hrvPct.toFixed(1)), rhrDelta,
         pillars: [
-          { name: 'VFC (30%)', score: hrvScore, col: '#0284C7' },
-          { name: 'FCR (15%)', score: rhrScore, col: '#D97706' },
-          { name: 'Sono (25%)', score: sleepScore, col: '#4F46E5' },
+          { name: 'VFC (25%)', score: hrvScore, col: '#0284C7' },
+          { name: 'FCR (10%)', score: rhrScore, col: '#D97706' },
+          { name: 'Sono (20%)', score: sleepScore, col: '#4F46E5' },
+          { name: 'BioCharge (15%)', score: bioScore, col: '#0891B2' },
           { name: 'Fadiga ATL (10%)', score: atlScore, col: '#7C3AED' },
           { name: 'Subjetivo & Joelho (20%)', score: subjScore, col: '#059669' }
         ]
@@ -1893,7 +1919,7 @@
       return { level: 'ok', code: 'ontarget', label: 'No Alvo', score: 100, issues: [], cardCls: 'audit-ok', badgeCls: 'badge-green' };
     }
 
-    function renderMissionCard(latestRd, ev) {
+    function renderMissionCard(latestRd, ev, gated = false) {
       const box = document.getElementById('focus-mission-card');
       if (!box) return;
       const today = localISO();
@@ -1924,11 +1950,11 @@
       box.innerHTML = `
         <div class="flex-between" style="flex-wrap:wrap; gap:10px;">
           <div style="display:flex; align-items:center; gap:12px;">
-            ${ev ? `<div style="flex-shrink:0;">${renderReadinessGaugeSVG(ev.total, ev.color, 68)}</div>` : ''}
+            ${!gated && ev ? `<div style="flex-shrink:0;">${renderReadinessGaugeSVG(ev.total, ev.color, 68)}</div>` : ''}
             <div>
               <span class="kicker mono">Prontidão // ${latestRd ? fmtDate(latestRd.date) : 'Hoje'}</span>
-              <div style="font-size:16px; font-weight:800;">${ev ? `${ev.status} (${ev.total}/100)` : 'Pronto p/ Treinar'}</div>
-              <div style="font-size:12px; color:var(--text-secondary);">${latestRd ? `Sono ${latestRd.sleepHrs}h · VFC ${latestRd.hrv}ms · FCR ${latestRd.rhr}bpm · Joelho ${latestRd.knee}/10` : 'Sem biometria hoje'}</div>
+              <div style="font-size:16px; font-weight:800;">${gated ? 'Aguardando BioCharge' : (ev ? `${ev.status} (${ev.total}/100)` : 'Pronto p/ Treinar')}</div>
+              <div style="font-size:12px; color:var(--text-secondary);">${gated ? 'Informe o BioCharge da manhã no Check-in Matinal.' : (latestRd ? `Sono ${latestRd.sleepHrs}h · VFC ${latestRd.hrv}ms · FCR ${latestRd.rhr}bpm · Joelho ${latestRd.knee}/10` : 'Sem biometria hoje')}</div>
             </div>
           </div>
           <button class="btn-3d btn-3d-light btn-3d-sm" onclick="switchTab('readiness')">Check-in Sono</button>
@@ -1974,8 +2000,9 @@
         if (!state.readiness || !state.readiness.length) return false;
         const today = localISO();
         const sorted = [...state.readiness].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-        const entry = sorted.find(r => r.date === today) || sorted[sorted.length - 1];
-        if (!entry || !entry.date) return false;
+        // v5 — porta da manhã: sem o BioCharge de hoje, não adapta nada.
+        const entry = sorted.find(r => r.date === today);
+        if (!entry || !entry.date || !hasBioCharge(entry)) return false;
         const ev = evaluateReadiness(entry);
         const target = state.workouts.find(w => (w.date || '').split('T')[0] === today && w.status === 'planned')
           || state.workouts.find(w => w.status === 'planned' && w.date >= today);
@@ -1999,6 +2026,40 @@
         target.autoAdaptedDate = today;
         saveState(); renderAll();
         toast(`Adaptação automática: ${reason} — treino de hoje reduzido para ${newMin} min em Z1-Z2 leve (teto FC 132).`, 'ok');
+        return true;
+      } catch (e) { return false; }
+    }
+
+    // v5 — reavaliação pós-treino: depois que o 1º treino do dia é
+    // entregue (manual ou sync do Intervals), o ATL já inclui esse treino
+    // e o score é recalculado com o BioCharge da manhã. Se a prontidão
+    // reavaliada ficar < 75, a PRÓXIMA sessão planejada de hoje é reduzida
+    // em 25% (teto FC 132), exatamente uma vez (flag autoAdaptedDate +
+    // marcador "[Auto:" na descrição — a mesma idempotência da v1/v4).
+    function applyPostWorkoutAdaptation() {
+      try {
+        const today = localISO();
+        const entry = state.readiness.find(r => r.date === today);
+        if (!entry || !hasBioCharge(entry)) return false;
+        const doneToday = state.workouts.some(w => (w.date || '').split('T')[0] === today && (w.status === 'completed' || w.status === 'partial'));
+        if (!doneToday) return false;
+        const ev = evaluateReadiness(entry); // ATL ao vivo, já com o treino de hoje
+        if (ev.total >= 75) return false;
+        const target = state.workouts.find(w => (w.date || '').split('T')[0] === today && w.status === 'planned');
+        if (!target) return false;
+        if (target.autoAdaptedDate === today) return false;
+        if (String(target.desc || '').includes('[Auto:')) return false;
+        const origMin = Number(target.planMin) || 45;
+        const newMin = Math.max(25, Math.round(origMin * 0.75));
+        if (!target.origPlanMin) target.origPlanMin = origMin;
+        target.planMin = newMin;
+        target.targetMaxHr = 132;
+        target.deviationReason = 'Auto: Pós-treino';
+        if (Number(target.estTss)) target.estTss = Math.max(5, Math.round(Number(target.estTss) * 0.75));
+        target.desc = `[Auto: pós-treino (${ev.total}) — 2ª sessão reduzida -25% para recuperação leve Z1-Z2, teto FC 132] ` + (target.desc || '');
+        target.autoAdaptedDate = today;
+        saveState(); renderAll();
+        toast(`Pós-treino: prontidão reavaliada em ${ev.total} — 2ª sessão reduzida para ${newMin} min em Z1-Z2 leve (teto FC 132).`, 'ok');
         return true;
       } catch (e) { return false; }
     }
@@ -2094,6 +2155,7 @@
       const secs = splitWorkoutSections(w);
       const { targetMaxHr } = inferWorkoutTargets(w);
       const done = w.status === 'completed' || w.status === 'partial';
+      const gatedToday = (w.date || '').split('T')[0] === today && isTodayGated();
       const meta = [`Tempo alvo: ${w.planMin || '--'} min`, w.targetPace ? `Pace alvo: ${esc(w.targetPace)}` : '', targetMaxHr ? `Teto FC: ${targetMaxHr} bpm` : '', w.distKm ? `Distância: ${w.distKm} km` : ''].filter(Boolean).join(' · ');
       box.innerHTML = `<div class="card stack" style="gap:12px; border-top:4px solid ${m.color};">
         <div class="flex-between" style="flex-wrap:wrap;">
@@ -2102,11 +2164,35 @@
         </div>
         ${secs.map(s => `<div><div class="kicker mono" style="color:${m.color};">${s.label}</div><div style="font-size:13px; line-height:1.5;">${esc(s.text) || '<span style="color:var(--text-muted);">—</span>'}</div></div>`).join('')}
         <div class="mono" style="font-size:11px; color:var(--text-muted);">${meta}</div>
+        ${gatedToday ? `<div class="banner banner-amber" style="font-size:12px;">Aguardando BioCharge da manhã — informe-o no Check-in Matinal; a prontidão do dia sai logo depois.</div>` : ''}
         <div class="flex-between" style="flex-wrap:wrap;">
           <span class="mono" style="font-size:11px;">${done ? 'Registrado' : (w.status === 'planned' ? 'Pendente' : esc(w.status))}</span>
           <button class="btn-3d btn-3d-dark" onclick="openWorkoutModal('${w.id}')">${done ? 'Ver / Editar treino' : 'Registrar / Concluir treino'}</button>
         </div>
       </div>`;
+    }
+
+    // v5 — bloco "Prontidão reavaliada pós-treino": só aparece depois que
+    // o 1º treino do dia foi entregue. Recomputa a cada render (o ATL ao
+    // vivo já inclui o treino de hoje) e orienta a 2ª sessão do dia.
+    function renderPostWorkoutCard(gated, todayEntry, ev) {
+      const box = document.getElementById('dash-postworkout-card');
+      if (!box) return;
+      const today = localISO();
+      const doneToday = state.workouts.some(w => (w.date || '').split('T')[0] === today && (w.status === 'completed' || w.status === 'partial'));
+      if (gated || !todayEntry || !ev || !doneToday) { box.innerHTML = ''; return; }
+      const knee = Number(todayEntry.knee || 0);
+      const rec2 = (ev.total >= 75 && knee < 4)
+        ? 'Mantenha a 2ª sessão como planejado.'
+        : (ev.total >= 50 && knee < 5)
+          ? 'Alivie a 2ª sessão: Z2 leve, reduza a intensidade.'
+          : 'Reduza bastante ou pule a 2ª sessão e priorize a recuperação.';
+      box.innerHTML = `
+        <div class="card stack" style="gap:12px; border-top:4px solid ${ev.color};">
+          <div class="flex-between"><div><div class="kicker mono">Após o 1º treino de hoje</div><div class="card-title">Prontidão reavaliada pós-treino</div></div><span class="badge ${ev.badgeCls}">${ev.status}</span></div>
+          <div style="display:flex;align-items:center;gap:14px;">${renderReadinessGaugeSVG(ev.total, ev.color, 92)}<div style="font-size:12px;color:var(--text-secondary);">${esc(rec2)}</div></div>
+          <div class="mono" style="font-size:11px; color:var(--text-muted);">Recalculada com o BioCharge da manhã (${todayEntry.biocharge}) e o ATL atual (${computePMC().current.atl}), já incluindo o treino entregue hoje.</div>
+        </div>`;
     }
 
     function renderDashboard() {
@@ -2116,26 +2202,38 @@
 
       const sortedRd = [...state.readiness].sort((a,b) => b.date.localeCompare(a.date));
       const latestRd = sortedRd[0];
-      const ev = latestRd ? evaluateReadiness(latestRd) : null;
+      // v5 — o score do painel é o de HOJE e só existe com o BioCharge da manhã.
+      const today = localISO();
+      const todayEntry = todayReadinessEntry();
+      const gated = isTodayGated();
+      const ev = (!gated && todayEntry) ? evaluateReadiness(todayEntry) : null;
 
-      renderMissionCard(latestRd, ev);
+      renderMissionCard(latestRd, ev, gated);
       renderTodayWorkoutCard();
       renderExpressCheckin();
       renderActionAlertBox();
       renderThermometer703();
 
       const rdBox = document.getElementById('dash-readiness-card');
-      if (rdBox && latestRd && ev) {
-        rdBox.innerHTML = `
-          <div class="flex-between"><div><div class="kicker mono">${fmtDate(latestRd.date)}</div><div class="card-title">Prontidão Detalhada</div></div><span class="badge ${ev.badgeCls}">${ev.status}</span></div>
+      if (rdBox) {
+        if (gated) {
+          // v5 — porta da manhã: sem BioCharge, nenhum número de hoje.
+          rdBox.innerHTML = `
+          <div class="flex-between"><div><div class="kicker mono">${fmtDate(today)}</div><div class="card-title">Prontidão Detalhada</div></div><span class="badge">Aguardando BioCharge</span></div>
+          <div style="font-size:13px; line-height:1.5; color:var(--text-secondary);">Informe o <strong>BioCharge da manhã</strong> no Check-in Matinal — o score de hoje aparece assim que você salvar.</div>`;
+        } else if (todayEntry && ev) {
+          rdBox.innerHTML = `
+          <div class="flex-between"><div><div class="kicker mono">${fmtDate(todayEntry.date)}</div><div class="card-title">Prontidão Detalhada</div></div><span class="badge ${ev.badgeCls}">${ev.status}</span></div>
           <div style="display:flex;align-items:center;gap:14px;">${renderReadinessGaugeSVG(ev.total, ev.color, 92)}<div style="font-size:12px;color:var(--text-secondary);">${esc(ev.rec)}</div></div>
           <div class="grid-4" style="gap:8px;">
-            <div class="micro-pill"><span class="kicker mono">VFC</span><strong class="mono">${latestRd.hrv} ms</strong></div>
-            <div class="micro-pill"><span class="kicker mono">FCR</span><strong class="mono">${latestRd.rhr} bpm</strong></div>
-            <div class="micro-pill"><span class="kicker mono">Sono</span><strong class="mono">${latestRd.sleepHrs}h</strong></div>
-            <div class="micro-pill"><span class="kicker mono">Joelho</span><strong class="mono">${latestRd.knee}/10</strong></div>
+            <div class="micro-pill"><span class="kicker mono">VFC</span><strong class="mono">${todayEntry.hrv} ms</strong></div>
+            <div class="micro-pill"><span class="kicker mono">FCR</span><strong class="mono">${todayEntry.rhr} bpm</strong></div>
+            <div class="micro-pill"><span class="kicker mono">Sono</span><strong class="mono">${todayEntry.sleepHrs}h</strong></div>
+            <div class="micro-pill"><span class="kicker mono">Joelho</span><strong class="mono">${todayEntry.knee}/10</strong></div>
           </div>`;
+        }
       }
+      renderPostWorkoutCard(gated, todayEntry, ev);
 
       // v4 — próximo treino = o planejado de menor data (não o primeiro da
       // lista, que pode estar fora de ordem após imports).
@@ -2380,6 +2478,16 @@
       document.getElementById('rd-sleep-summary').textContent = `${obj.sleepHrs}h · ${obj.sleepEff}%`;
       document.getElementById('rd-sleep-bar').innerHTML = `<div style="width:${pDeep}%;background:var(--deep-sleep);"></div><div style="width:${pRem}%;background:var(--rem-sleep);"></div><div style="width:${pLight}%;background:var(--light-sleep);"></div>`;
       document.getElementById('rd-sleep-legend').innerHTML = `<span>Prof ${pDeep}%</span><span>REM ${pRem}%</span><span>Leve ${pLight}%</span>`;
+      // v5 — porta da manhã no preview: sem BioCharge no dia de hoje, o
+      // cartão de score não entrega número (dias passados mostram normal).
+      if (obj.date === localISO() && !hasBioCharge(obj)) {
+        document.getElementById('rd-live-badge').textContent = 'Aguardando BioCharge'; document.getElementById('rd-live-badge').className = 'badge';
+        document.getElementById('rd-live-gauge').innerHTML = '';
+        document.getElementById('rd-live-rec').textContent = 'Informe o BioCharge da manhã no campo BioCharge acima — o score de hoje aparece assim que você preencher.';
+        document.getElementById('rd-live-alerts').innerHTML = '';
+        document.getElementById('rd-pillars-box').innerHTML = '';
+        return;
+      }
       document.getElementById('rd-live-badge').textContent = ev.status; document.getElementById('rd-live-badge').className = 'badge ' + ev.badgeCls;
       document.getElementById('rd-live-gauge').innerHTML = renderReadinessGaugeSVG(ev.total, ev.color, 112);
       document.getElementById('rd-live-rec').textContent = ev.rec;
@@ -2446,7 +2554,7 @@
     }
 
     function renderReadinessHistoryChart() {
-      const box = document.getElementById('svg-readiness-chart'), list = [...state.readiness].sort((a,b) => a.date.localeCompare(b.date)).slice(-14);
+      const box = document.getElementById('svg-readiness-chart'), list = [...state.readiness].sort((a,b) => a.date.localeCompare(b.date)).slice(-14).filter(r => !(r.date === localISO() && !hasBioCharge(r))); // v5 — hoje sem BioCharge não entra no gráfico
       if (!list.length) return;
       const W = 760, H = 140, padL = 32, padR = 12, padT = 12, padB = 22, cw = W - padL - padR, ch = H - padT - padB, bw = Math.min(26, (cw/list.length)*0.55);
       let svg = '';
@@ -2459,9 +2567,10 @@
       document.getElementById('rd-table-count').textContent = `${list.length} dias`;
       tbody.innerHTML = list.map(r => {
         const ev = evaluateReadiness(r), tot = Number(r.sleepHrs)||0, restPct = tot>0 ? Math.round(((Number(r.sleepDeep)||0)+(Number(r.sleepRem)||0))/tot*100) : 0;
+        const gatedRow = r.date === localISO() && !hasBioCharge(r); // v5 — hoje sem BioCharge não mostra score
         return `<tr>
           <td class="mono"><strong>${fmtDate(r.date)}</strong></td>
-          <td class="mono text-right"><span class="badge ${ev.badgeCls}">${ev.total}/100</span></td>
+          <td class="mono text-right">${gatedRow ? '<span class="badge">Aguardando BioCharge</span>' : `<span class="badge ${ev.badgeCls}">${ev.total}/100</span>`}</td>
           <td class="mono text-right">${r.hrv} ms<span class="sub-cell">${ev.hrvPct>=0?'+':''}${ev.hrvPct}%</span></td>
           <td class="mono text-right">${r.rhr} bpm<span class="sub-cell">${ev.rhrDelta>=0?'+':''}${ev.rhrDelta}</span></td>
           <td class="mono text-right">${r.biocharge ?? '--'}</td>
@@ -2722,6 +2831,7 @@
       const idx = state.workouts.findIndex(x => x.id === id);
       if (idx >= 0) state.workouts[idx] = w; else state.workouts.push(w);
       saveState(); closeModal(); renderAll();
+      applyPostWorkoutAdaptation(); // v5 — treino entregue: reavalia a 2ª sessão
       pushWorkoutToFirebase(w);
       toast('Treino salvo!', 'ok');
     }
@@ -2849,7 +2959,7 @@
         const secs = splitWorkoutSections(w);
         const { targetMaxHr } = inferWorkoutTargets(w);
         const rd = rdByDate[(w.date||'').split('T')[0]];
-        const rdNote = rd ? (() => { const ev = evaluateReadiness(rd); return `Prontidão ${ev.total}/100 (${ev.status}) · Sono ${rd.sleepHrs}h · VFC ${rd.hrv}ms · Joelho ${rd.knee}/10`; })() : '';
+        const rdNote = rd ? (() => { if (rd.date === localISO() && !hasBioCharge(rd)) return 'Prontidão: aguardando BioCharge da manhã.'; const ev = evaluateReadiness(rd); return `Prontidão ${ev.total}/100 (${ev.status}) · Sono ${rd.sleepHrs}h · VFC ${rd.hrv}ms · Joelho ${rd.knee}/10`; })() : '';
         const meta = [`${w.planMin||0} min`, w.targetPace ? `Pace ${esc(w.targetPace)}` : '', targetMaxHr ? `FC ≤ ${targetMaxHr} bpm` : '', w.distKm ? `${w.distKm} km` : ''].filter(Boolean).join(' · ');
         return `<div class="pdf-day-card">
           <div class="pdf-day-head"><div><div class="pdf-day-date">${fmtDate(w.date)} · ${sp.label}</div><div class="pdf-day-title">${esc(w.title)}</div></div><div class="pdf-day-meta">${meta}</div></div>
@@ -3164,6 +3274,7 @@
       if (hasFb) await syncAllWithFirebase(true);
       if (hasIcu) await syncIntervalsIcu(true);
       applyAutoAdaptationFromReadiness();
+      applyPostWorkoutAdaptation(); // v5 — reavalia após o 1º treino do dia
       if (manual) toast('Tudo sincronizado!', 'ok');
     }
 
@@ -3231,7 +3342,7 @@
       // Fallback: sem Intervals/Firebase o runAutoSync retorna cedo, então
       // aplica a adaptação com os dados locais de prontidão mesmo assim.
       // Idempotente: se o runAutoSync já adaptou, esta chamada não reaplica.
-      setTimeout(() => { applyAutoAdaptationFromReadiness(); }, 1200);
+      setTimeout(() => { applyAutoAdaptationFromReadiness(); applyPostWorkoutAdaptation(); }, 1200);
     });
   </script>
 </body>
