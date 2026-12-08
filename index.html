@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TRI 70.3 // TELEMETRIA</title>
+  <title>TRI 70.3</title>
   <!-- v5: BioCharge vira pilar do score (15%); prontidão de hoje só sai após o BioCharge da manhã; reavaliação pós-1º treino. -->
+  <!-- v8: redesign — nome vira só "TRI 70.3"; textos reescritos em voz de treinador; pilares atrás de "Ver detalhes"; paleta unificada; migração da chave de armazenamento. -->
   <style>
-    /* ==================== V12 TACTILE 3D LIGHT DESIGN SYSTEM ==================== */
+    /* ==================== V13 CALM DESIGN SYSTEM (v8: menos cor, mais respiro) ==================== */
     :root {
       --bg-app: #EEF2F7;
       --bg-card: #FFFFFF;
@@ -100,7 +101,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       box-shadow: var(--shadow-3d-card);
-      padding: 18px;
+      padding: 22px;
       transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
     }
     .card-hero {
@@ -108,7 +109,7 @@
       border: 1px solid var(--border-strong);
       border-radius: 22px;
       box-shadow: var(--shadow-3d-hero);
-      padding: 20px;
+      padding: 26px;
     }
     html.dark .card-hero { background: linear-gradient(180deg, #16161A 0%, #111114 100%); }
     .card-flush { padding: 0; overflow: hidden; }
@@ -131,18 +132,18 @@
     .btn-3d-dark:active { box-shadow: 0 1px 0 #020617, 0 2px 6px rgba(15, 23, 42, 0.25); }
 
     .btn-3d-blue {
-      background: linear-gradient(180deg, #0EA5E9 0%, #0284C7 100%);
+      background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
       color: #FFFFFF;
-      box-shadow: 0 1px 0 rgba(255,255,255,0.28) inset, 0 4px 0 #0369A1, 0 8px 16px -6px rgba(2, 132, 199, 0.45);
+      box-shadow: var(--shadow-btn-dark);
     }
-    .btn-3d-blue:active { transform: translateY(2px); box-shadow: 0 1px 0 #0369A1; }
+    .btn-3d-blue:active { transform: translateY(2px); box-shadow: 0 1px 0 #020617; }
 
     .btn-3d-green {
-      background: linear-gradient(180deg, #10B981 0%, #059669 100%);
+      background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
       color: #FFFFFF;
-      box-shadow: 0 1px 0 rgba(255,255,255,0.28) inset, 0 4px 0 #047857, 0 8px 16px -6px rgba(5, 150, 105, 0.42);
+      box-shadow: var(--shadow-btn-dark);
     }
-    .btn-3d-green:active { transform: translateY(2px); box-shadow: 0 1px 0 #047857; }
+    .btn-3d-green:active { transform: translateY(2px); box-shadow: 0 1px 0 #020617; }
 
     .btn-3d-light {
       background: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%);
@@ -330,12 +331,12 @@
       border-bottom: 1px solid var(--border);
     }
     .kicker { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-weight: 700; }
-    .page-title { font-size: 23px; font-weight: 800; letter-spacing: -0.025em; margin-top: 2px; }
+    .page-title { font-size: 20px; font-weight: 800; letter-spacing: -0.025em; margin-top: 2px; }
     .card-title { font-size: 14px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; display: inline-flex; align-items: center; flex-wrap: wrap; }
     .card-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
-    .stack { display: flex; flex-direction: column; gap: 16px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .stack { display: flex; flex-direction: column; gap: 20px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 20px; }
     .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
     .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .grid-5 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -548,7 +549,7 @@
       <nav class="nav-list">
         <button class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">
           <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-          <span>Hoje / Painel</span>
+          <span>Hoje</span>
         </button>
         <button class="nav-btn" data-tab="readiness" onclick="switchTab('readiness')">
           <svg class="ico" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
@@ -560,11 +561,11 @@
         </button>
         <button class="nav-btn" data-tab="performance" onclick="switchTab('performance')">
           <svg class="ico" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          <span>Histórico &amp; Carga</span>
+          <span>Histórico</span>
         </button>
         <button class="nav-btn" data-tab="race" onclick="switchTab('race')">
           <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span>Prova 70.3 &amp; Gear</span>
+          <span>Prova</span>
         </button>
         <button class="nav-btn" data-tab="connections" onclick="switchTab('connections')">
           <svg class="ico" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -574,11 +575,11 @@
 
       <div class="sidebar-footer">
         <div class="meta-row"><span>FC Máx / FTP</span><strong class="mono" id="sb-zones">192 bpm / 200 W</strong></div>
-        <button class="btn-3d btn-3d-blue btn-3d-sm" style="width:100%;" onclick="copyAllForGemini()">Copiar Tudo p/ Gemini</button>
-        <button class="btn-3d btn-3d-green btn-3d-sm" style="width:100%;" onclick="quickPasteGeminiUpdate()">Colar / Anexar Plano</button>
-        <button class="btn-3d btn-3d-light btn-3d-sm" style="width:100%;" onclick="openWeeklyPdfModal()">Baixar PDF da Semana</button>
-        <button class="btn-3d btn-3d-light btn-3d-sm" style="width:100%;" onclick="openGlossaryList()">Glossário (?)</button>
-        <button class="btn-3d btn-3d-light btn-3d-sm" style="width:100%;" onclick="toggleTheme()"><span id="theme-text">Modo Escuro</span></button>
+        <button class="btn-3d btn-3d-blue btn-3d-sm" style="width:100%;" onclick="copyAllForGemini()">Copiar resumo</button>
+        <button class="btn-3d btn-3d-green btn-3d-sm" style="width:100%;" onclick="quickPasteGeminiUpdate()">Colar plano</button>
+        <button class="btn-3d btn-3d-light btn-3d-sm" style="width:100%;" onclick="openWeeklyPdfModal()">PDF da semana</button>
+        <button class="btn-3d btn-3d-light btn-3d-sm" style="width:100%;" onclick="openGlossaryList()">Glossário</button>
+        <button class="btn-3d btn-3d-light btn-3d-sm" style="width:100%;" onclick="toggleTheme()"><span id="theme-text">Modo escuro</span></button>
       </div>
     </aside>
 
@@ -594,7 +595,7 @@
         <div class="mobile-header-actions">
           <div class="mode-3d-switch">
             <button type="button" id="mob-mode-focus" onclick="setViewMode(true)">Foco</button>
-            <button type="button" id="mob-mode-tel" onclick="setViewMode(false)">Dados</button>
+            <button type="button" id="mob-mode-tel" onclick="setViewMode(false)">Tudo</button>
           </div>
           <button class="btn-3d btn-3d-light btn-3d-sm" onclick="openGlossaryList()" aria-label="Glossário">?</button>
         </div>
@@ -606,13 +607,13 @@
           <section id="tab-dashboard" class="tab-view stack">
             <div class="section-head">
               <div>
-                <div class="kicker mono">Ironman 70.3 Rio // <span id="countdown-el">-- dias</span> para 02/01</div>
-                <h1 class="page-title" id="dash-main-title">Hoje no Treino</h1>
+                <div class="kicker mono">70.3 Rio · 02/01 · <span id="countdown-el">-- dias</span> para a prova</div>
+                <h1 class="page-title" id="dash-main-title">Hoje</h1>
               </div>
               <div class="flex-wrap">
-                <div class="mode-3d-switch" title="Modo Foco = só o que fazer hoje · Dados = telemetria completa">
-                  <button type="button" id="btn-mode-focus" onclick="setViewMode(true)">Modo Foco</button>
-                  <button type="button" id="btn-mode-tel" onclick="setViewMode(false)">Telemetria Completa</button>
+                <div class="mode-3d-switch" title="Foco: só o treino de hoje · Tudo: o painel completo">
+                  <button type="button" id="btn-mode-focus" onclick="setViewMode(true)">Foco</button>
+                  <button type="button" id="btn-mode-tel" onclick="setViewMode(false)">Ver tudo</button>
                 </div>
               </div>
             </div>
@@ -621,19 +622,19 @@
 
             <div id="today-workout-card"></div>
 
-            <div class="card" style="padding:14px 16px;">
+            <div class="card full-telemetry-block" style="padding:14px 16px;">
               <div class="grid-3" style="gap:10px;">
                 <button class="btn-3d btn-3d-blue" onclick="copyAllForGemini()">
                   <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                  <span>Copiar Tudo p/ Gemini</span>
+                  <span>Copiar resumo</span>
                 </button>
                 <button class="btn-3d btn-3d-green" onclick="quickPasteGeminiUpdate()">
                   <svg class="ico" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                  <span>Colar / Anexar Plano</span>
+                  <span>Colar plano</span>
                 </button>
                 <button class="btn-3d btn-3d-light" onclick="openWeeklyPdfModal()">
                   <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                  <span>PDF da Semana</span>
+                  <span>PDF da semana</span>
                 </button>
               </div>
             </div>
@@ -654,8 +655,8 @@
                 <div class="card stack" style="gap:12px;">
                   <div class="flex-between" style="flex-wrap:wrap;">
                     <div>
-                      <div class="card-title">Volume Semanal <button type="button" class="info-btn" onclick="openGlossaryTerm('aderencia')">?</button></div>
-                      <div class="card-sub">Executado vs. Planejado por modalidade</div>
+                      <div class="card-title">Semana <button type="button" class="info-btn" onclick="openGlossaryTerm('aderencia')">?</button></div>
+                      
                     </div>
                     <div class="flex-wrap">
                       <span class="badge mono" id="dash-compliance-badge">0%</span>
@@ -665,14 +666,14 @@
                         <option value="3">Semana 3 (21/12)</option>
                         <option value="4">Semana 4 (28/12)</option>
                       </select>
-                      <button class="btn-3d btn-3d-light btn-3d-sm" onclick="openWeeklyReportModal()">Fechar Semana</button>
+                      <button class="btn-3d btn-3d-light btn-3d-sm" onclick="openWeeklyReportModal()">Fechar semana</button>
                     </div>
                   </div>
                   <div id="weekly-bars" class="stack" style="gap:10px;"></div>
                   <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding-top:10px; border-top:1px solid var(--border);">
                     <div><div class="card-sub">Sessões</div><div class="mono" style="font-size:14px;font-weight:800;" id="stat-sess">0/0</div></div>
-                    <div><div class="card-sub">Tempo Real</div><div class="mono" style="font-size:14px;font-weight:800;" id="stat-vol">0h 00m</div></div>
-                    <div><div class="card-sub">TSS Semanal <button type="button" class="info-btn" onclick="openGlossaryTerm('tss')">?</button></div><div class="mono" style="font-size:14px;font-weight:800;" id="stat-tss">0</div></div>
+                    <div><div class="card-sub">Tempo</div><div class="mono" style="font-size:14px;font-weight:800;" id="stat-vol">0h 00m</div></div>
+                    <div><div class="card-sub">TSS <button type="button" class="info-btn" onclick="openGlossaryTerm('tss')">?</button></div><div class="mono" style="font-size:14px;font-weight:800;" id="stat-tss">0</div></div>
                   </div>
                 </div>
 
@@ -680,7 +681,7 @@
                   <div class="grid-2" style="gap:10px;" id="kpi-pmc-strip"></div>
                   <div class="card stack" style="gap:8px;">
                     <div class="flex-between">
-                      <span class="kicker mono">Metas do Ciclo 70.3</span>
+                      <span class="kicker mono">Metas</span>
                       <span class="badge mono" id="dash-best-ef">EF --</span>
                     </div>
                     <div class="flex-between mono" style="font-size:12px;"><span style="color:var(--swim); font-weight:700;">Natação 1.9 km</span><strong>&lt; 02:00 / 100m</strong></div>
@@ -693,8 +694,8 @@
               <div class="card stack" style="gap:12px;">
                 <div class="flex-between" style="flex-wrap:wrap;">
                   <div>
-                    <div class="card-title">Zonas de Treino (FC Máx &amp; FTP)</div>
-                    <div class="card-sub">Referência para TSS, IF e treinos estruturados</div>
+                    <div class="card-title">Zonas</div>
+                    
                   </div>
                   <div class="flex-wrap">
                     <div style="display:flex; align-items:center; gap:5px;">
@@ -721,21 +722,21 @@
 
           <section id="tab-readiness" class="tab-view stack hidden">
             <div class="section-head">
-              <div><div class="kicker mono">Biometria (T-Rex 3 Pro / Zepp)</div><h1 class="page-title">Prontidão &amp; Sono</h1></div>
+              <div><div class="kicker mono">Zepp</div><h1 class="page-title">Prontidão</h1></div>
               <div class="flex-wrap" id="demo-seed-controls"></div>
             </div>
 
             <div class="grid-2 grid-2-asym">
               <form class="card stack" style="gap:14px;" id="rd-form" onsubmit="saveReadinessEntry(event)">
                 <div class="flex-between">
-                  <div><div class="card-title">Check-in Matinal</div><div class="card-sub">VFC, FCR, Sono e Joelho</div></div>
+                  <div><div class="card-title">Manhã</div><div class="card-sub">Como você acordou?</div></div>
                   <input class="input mono" style="width:142px;" type="date" id="rd-date" required onchange="loadDateIntoReadinessForm()" />
                 </div>
 
                 <div class="zepp-box">
                   <div class="flex-between" style="flex-wrap:wrap; gap:8px;">
-                    <div><div style="font-size:12px; font-weight:700;">Ler Print do Zepp (IA)</div><div style="font-size:11px; color:var(--text-muted);">Lê na memória e descarta a imagem na hora.</div></div>
-                    <label class="btn-3d btn-3d-dark btn-3d-sm" style="cursor:pointer;"><span>Importar Print Zepp</span><input type="file" id="zepp-file-input" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleZeppPrintImport(event)" /></label>
+                    <div><div style="font-size:12px; font-weight:700;">Ler print do Zepp</div><div style="font-size:11px; color:var(--text-muted);">A imagem não fica salva.</div></div>
+                    <label class="btn-3d btn-3d-dark btn-3d-sm" style="cursor:pointer;"><span>Ler print do Zepp</span><input type="file" id="zepp-file-input" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleZeppPrintImport(event)" /></label>
                   </div>
                   <div id="zepp-import-status" class="hidden"></div>
                 </div>
@@ -760,7 +761,7 @@
 
                 <div class="grid-2" style="gap:10px;">
                   <div class="zone-box"><label class="label">Respiração (rpm) <button type="button" class="info-btn" onclick="openGlossaryTerm('respiracao')">?</button></label><input class="input mono" type="number" step="0.1" id="rd-resp" min="8" max="35" placeholder="--" oninput="updateLiveReadinessPreview()" /></div>
-                  <div class="zone-box"><label class="label">Passos (dia)</label><input class="input mono" type="number" id="rd-steps" min="0" max="60000" step="1" placeholder="--" oninput="updateLiveReadinessPreview()" /></div>
+                  <div class="zone-box"><label class="label">Passos</label><input class="input mono" type="number" id="rd-steps" min="0" max="60000" step="1" placeholder="--" oninput="updateLiveReadinessPreview()" /></div>
                 </div>
 
                 <div class="zone-box stack" style="gap:10px;">
@@ -776,27 +777,27 @@
                 </div>
 
                 <div class="stack" style="gap:10px;">
-                  <div class="kicker mono">Subjetivo (1 a 5)</div>
+                  <div class="kicker mono">Como você está (1 a 5)</div>
                   <div class="grid-2" style="gap:10px;">
-                    <div><div class="flex-between"><label class="label">Dor Muscular</label><span class="mono" style="font-size:10px;" id="lbl-sore">2/5</span></div><div class="seg-group" id="seg-soreness"></div></div>
+                    <div><div class="flex-between"><label class="label">Dor muscular</label><span class="mono" style="font-size:10px;" id="lbl-sore">2/5</span></div><div class="seg-group" id="seg-soreness"></div></div>
                     <div><div class="flex-between"><label class="label">Energia</label><span class="mono" style="font-size:10px;" id="lbl-ener">4/5</span></div><div class="seg-group" id="seg-energy"></div></div>
                     <div><div class="flex-between"><label class="label">Estresse</label><span class="mono" style="font-size:10px;" id="lbl-stre">2/5</span></div><div class="seg-group" id="seg-stress"></div></div>
                     <div><div class="flex-between"><label class="label">Humor</label><span class="mono" style="font-size:10px;" id="lbl-mood">4/5</span></div><div class="seg-group" id="seg-mood"></div></div>
                   </div>
                   <div>
-                    <div class="flex-between"><label class="label" style="margin:0;">Joelho / Tendão Patelar (0–10)</label><strong class="mono" id="rd-knee-val">0</strong></div>
+                    <div class="flex-between"><label class="label" style="margin:0;">Joelho (0–10)</label><strong class="mono" id="rd-knee-val">0</strong></div>
                     <input type="range" id="rd-knee" min="0" max="10" value="0" oninput="document.getElementById('rd-knee-val').textContent=this.value; updateLiveReadinessPreview();" />
                   </div>
-                  <input class="input" type="text" id="rd-note" placeholder="Nota opcional..." />
+                  <input class="input" type="text" id="rd-note" placeholder="Alguma nota?" />
                 </div>
 
-                <button type="submit" class="btn-3d btn-3d-dark" style="width:100%;">Salvar Prontidão</button>
+                <button type="submit" class="btn-3d btn-3d-dark" style="width:100%;">Salvar</button>
                 <div class="mono" id="rd-save-status" style="font-size:11px; color:var(--text-muted); text-align:center; min-height:14px;"></div>
               </form>
 
               <div class="card stack" style="gap:14px;">
                 <div class="flex-between">
-                  <div><div class="card-title">Score de Prontidão</div><div class="card-sub">Leitura consolidada do dia</div></div>
+                  <div><div class="card-title">Prontidão</div></div>
                   <span class="badge" id="rd-live-badge">--</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:16px;">
@@ -804,7 +805,10 @@
                   <div style="font-size:13px; font-weight:600; line-height:1.45;" id="rd-live-rec">--</div>
                 </div>
                 <div id="rd-live-alerts" class="stack" style="gap:6px;"></div>
-                <div style="border-top:1px solid var(--border); padding-top:12px;" class="stack" id="rd-pillars-box"></div>
+                <div id="rd-pillars-wrap" style="border-top:1px solid var(--border); padding-top:12px;">
+                  <button type="button" class="btn-3d btn-3d-light btn-3d-sm" id="rd-pillars-toggle" onclick="togglePillarsBox()">Ver detalhes</button>
+                  <div class="stack hidden" id="rd-pillars-box" style="margin-top:10px;"></div>
+                </div>
               </div>
             </div>
 
@@ -813,11 +817,11 @@
               <div class="card stack" style="gap:10px;"><div class="flex-between"><div class="card-title">FCR (bpm)</div><span class="mono" style="font-size:11px; color:var(--text-muted);" id="chart-rhr-meta">--</span></div><div id="svg-rhr-chart"></div></div>
             </div>
 
-            <div class="card stack full-telemetry-block" style="gap:10px;"><div class="card-title">Tendência de Prontidão (0–100)</div><div id="svg-readiness-chart"></div></div>
+            <div class="card stack full-telemetry-block" style="gap:10px;"><div class="card-title">Evolução da prontidão</div><div id="svg-readiness-chart"></div></div>
 
             <div class="card card-flush">
               <div style="padding:14px 16px; border-bottom:1px solid var(--border);" class="flex-between">
-                <div><div class="card-title">Histórico Diário</div><div class="card-sub">Score &ge;75 Verde · 50–74 Amarelo · &lt;50 Vermelho</div></div>
+                <div><div class="card-title">Histórico</div></div>
                 <span class="badge mono" id="rd-table-count">0 dias</span>
               </div>
               <div class="table-wrap">
@@ -838,11 +842,11 @@
 
           <section id="tab-calendar" class="tab-view stack hidden">
             <div class="section-head">
-              <div><div class="kicker mono">Bloco 07/12 a 02/01</div><h1 class="page-title">Calendário de Treinos</h1></div>
+              <div><div class="kicker mono">07/12 a 02/01</div><h1 class="page-title">Calendário</h1></div>
               <div class="flex-wrap">
-                <button class="btn-3d btn-3d-light btn-3d-sm" onclick="openWeeklyPdfModal(state.calWeek)">PDF da Semana</button>
-                <button class="btn-3d btn-3d-light btn-3d-sm" onclick="openWeeklyReportModal(state.calWeek)">Fechar Semana</button>
-                <button class="btn-3d btn-3d-green btn-3d-sm" onclick="quickPasteGeminiUpdate()">Colar Plano Gemini</button>
+                <button class="btn-3d btn-3d-light btn-3d-sm" onclick="openWeeklyPdfModal(state.calWeek)">PDF da semana</button>
+                <button class="btn-3d btn-3d-light btn-3d-sm" onclick="openWeeklyReportModal(state.calWeek)">Fechar semana</button>
+                <button class="btn-3d btn-3d-green btn-3d-sm" onclick="quickPasteGeminiUpdate()">Colar plano</button>
                 <button class="btn-3d btn-3d-light btn-3d-sm" onclick="openNewWorkoutModal('brick')">+ Brick</button>
                 <button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openNewWorkoutModal('run')">+ Treino</button>
               </div>
@@ -860,7 +864,7 @@
 
           <section id="tab-performance" class="tab-view stack hidden">
             <div class="section-head">
-              <div><div class="kicker mono">Auditoria, PMC &amp; Recordes</div><h1 class="page-title">Histórico &amp; Carga</h1></div>
+              <div><div class="kicker mono">Carga</div><h1 class="page-title">Histórico</h1></div>
               <div class="flex-wrap">
                 <button class="btn-3d btn-3d-light btn-3d-sm" onclick="syncIntervalsIcu()">Sincronizar Intervals</button>
                 <button class="btn-3d btn-3d-dark btn-3d-sm" onclick="syncAllWithFirebase()">Sincronizar Firebase</button>
@@ -871,7 +875,7 @@
 
             <div class="card card-flush">
               <div style="padding:14px 16px; border-bottom:1px solid var(--border);" class="flex-between">
-                <div><div class="card-title">Histórico de Sessões &amp; Nota de Execução</div><div class="card-sub">Toque em uma linha para editar ou registrar dados</div></div>
+                <div><div class="card-title">Sessões</div><div class="card-sub">Toque numa linha para editar.</div></div>
                 <div class="flex-wrap">
                   <select class="select" style="width:auto;" id="hist-status-filter" onchange="renderHistoryTable()">
                     <option value="done">Concluídos</option>
@@ -889,7 +893,7 @@
                 </div>
               </div>
               <div class="table-guide">
-                <span><strong>TSS</strong> = carga · <strong>IF</strong> = intensidade (70.3 Bike: 0.75–0.82) · <strong>VI</strong> = constância (&le;1.05) · <strong>Pw:Hr</strong> = deriva cardíaca (&lt;5%)</span>
+                <span><strong>TSS</strong> é a carga · <strong>IF</strong> a intensidade · <strong>VI</strong> a constância · <strong>Pw:Hr</strong> a deriva</span>
               </div>
               <div class="table-wrap">
                 <table>
@@ -907,23 +911,23 @@
             </div>
 
             <div class="card stack full-telemetry-block" style="gap:10px;">
-              <div class="flex-between"><div class="card-title">PMC (42 dias)</div><span class="mono" style="font-size:11px; color:var(--text-muted);" id="pmc-readout">Toque nos pontos</span></div>
+              <div class="flex-between"><div class="card-title">PMC</div><span class="mono" style="font-size:11px; color:var(--text-muted);" id="pmc-readout">Toque nos pontos</span></div>
               <div id="svg-pmc-chart"></div>
             </div>
 
             <div class="grid-2 full-telemetry-block">
-              <div class="card stack" style="gap:10px;"><div class="card-title">Peaks Bike</div><div class="grid-3" id="peak-bike-cards"></div><div id="svg-peak-bike"></div></div>
-              <div class="card stack" style="gap:10px;"><div class="card-title">Peaks Corrida</div><div class="grid-3" id="peak-run-cards"></div><div id="svg-peak-run"></div></div>
+              <div class="card stack" style="gap:10px;"><div class="card-title">Picos · Bike</div><div class="grid-3" id="peak-bike-cards"></div><div id="svg-peak-bike"></div></div>
+              <div class="card stack" style="gap:10px;"><div class="card-title">Picos · Corrida</div><div class="grid-3" id="peak-run-cards"></div><div id="svg-peak-run"></div></div>
             </div>
             <div class="grid-3 full-telemetry-block" id="adv-phys-cards"></div>
           </section>
 
           <section id="tab-race" class="tab-view stack hidden">
-            <div class="section-head"><div><div class="kicker mono">Ironman 70.3 Rio</div><h1 class="page-title">Simulador 70.3, Nutrição &amp; Gear</h1></div></div>
+            <div class="section-head"><div><div class="kicker mono">70.3 Rio</div><h1 class="page-title">Prova 70.3</h1></div></div>
 
             <div class="card stack" style="gap:14px;">
               <div class="flex-between" style="flex-wrap:wrap;">
-                <div><div class="card-title">Simulador de Tempo Total 70.3</div><div class="card-sub">1.9 km Swim + T1 + 90 km Bike + T2 + 21.1 km Run</div></div>
+                <div><div class="card-title">Tempo total</div><div class="card-sub">1,9 km · 90 km · 21,1 km</div></div>
                 <div class="mono" style="font-size:26px; font-weight:800;" id="race-total-time">--:--:--</div>
               </div>
               <div class="grid-5">
@@ -933,7 +937,7 @@
                 <div class="zone-box"><label class="label">T2 (00:00)</label><input class="input mono" type="text" id="sim-t2" value="02:15" maxlength="5" oninput="calcRaceSim()" onblur="formatMMSSInput(this); calcRaceSim();" /></div>
                 <div class="zone-box"><label class="label">Run (/km)</label><input class="input mono" type="text" id="sim-run" value="05:10" maxlength="5" oninput="calcRaceSim()" onblur="formatMMSSInput(this); calcRaceSim();" /><div class="mono card-sub" id="sim-run-out">--</div></div>
               </div>
-              <label style="display:inline-flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;"><input type="checkbox" id="sim-use-adj" checked onchange="calcRaceSim()" /><span>Considerar altimetria (bike) e calor (corrida)</span></label>
+              <label style="display:inline-flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;"><input type="checkbox" id="sim-use-adj" checked onchange="calcRaceSim()" /><span>Considerar altimetria e calor</span></label>
               <div class="grid-2" style="gap:12px;">
                 <div class="zone-box"><div class="flex-between"><label class="label" style="margin:0;">Altimetria Bike (m)</label><strong class="mono" id="sim-elev-val">350 m</strong></div><input type="range" id="sim-elev" min="0" max="2000" step="50" value="350" oninput="calcRaceSim()" /><div class="card-sub mono" id="sim-elev-impact">--</div></div>
                 <div class="zone-box"><div class="flex-between"><label class="label" style="margin:0;">Temperatura (°C)</label><strong class="mono" id="sim-temp-val">26 °C</strong></div><input type="range" id="sim-temp" min="14" max="38" step="1" value="26" oninput="calcRaceSim(); calcNutrition();" /><div class="card-sub mono" id="sim-temp-impact">--</div></div>
@@ -944,7 +948,7 @@
 
             <div class="grid-2">
               <div class="card stack" style="gap:12px;">
-                <div class="card-title">Nutrição &amp; Hidratação na Prova</div>
+                <div class="card-title">Nutrição na prova</div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                   <div><label class="label">Duração (h)</label><input class="input mono" type="number" id="nut-hrs" value="5.5" step="0.1" min="0.5" max="10" oninput="nutHrsManual=true; calcNutrition()" /></div>
                   <div><label class="label">Carbo / h (g)</label><input class="input mono" type="number" id="nut-ch" value="70" min="30" max="110" oninput="calcNutrition()" /></div>
@@ -957,7 +961,7 @@
               </div>
 
               <div class="card stack" style="gap:12px;">
-                <div class="flex-between"><div class="card-title">Equipamentos (Gear)</div><button class="btn-3d btn-3d-light btn-3d-sm" onclick="toggleGearForm()">+ Item</button></div>
+                <div class="flex-between"><div class="card-title">Equipamentos</div><button class="btn-3d btn-3d-light btn-3d-sm" onclick="toggleGearForm()">+ Item</button></div>
                 <form id="gear-add-form" class="hidden stack" style="gap:8px; padding:10px; background:var(--bg-subtle); border-radius:12px;" onsubmit="addGearItem(event)">
                   <input class="input" id="gear-name" required placeholder="Nome (ex: Tênis Prova)" />
                   <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"><input class="input mono" type="number" id="gear-km" placeholder="km atual" value="0" min="0" step="0.1" /><input class="input mono" type="number" id="gear-max" placeholder="Limite km" value="500" min="50" required /></div>
@@ -970,17 +974,17 @@
 
           <section id="tab-connections" class="tab-view stack hidden">
             <div class="section-head">
-              <div><div class="kicker mono">Nuvem &amp; IA</div><h1 class="page-title">Conexões</h1></div>
+              <div><div class="kicker mono">Nuvem</div><h1 class="page-title">Conexões</h1></div>
               <span class="badge" id="fb-status-badge">Local</span>
             </div>
 
             <div class="grid-2">
               <div class="card stack" style="gap:12px;">
-                <div class="card-title">Firebase Realtime Database</div>
+                <div class="card-title">Firebase</div>
                 <div><label class="label">URL do Banco (.firebaseio.com)</label><input class="input mono" id="cfg-fb-url" type="url" placeholder="https://seu-projeto-default-rtdb.firebaseio.com" /></div>
                 <div class="flex-wrap">
-                  <button class="btn-3d btn-3d-dark btn-3d-sm" onclick="saveConnections()">Salvar URL</button>
-                  <button class="btn-3d btn-3d-light btn-3d-sm" onclick="syncAllWithFirebase()">Sincronizar Agora</button>
+                  <button class="btn-3d btn-3d-dark btn-3d-sm" onclick="saveConnections()">Salvar</button>
+                  <button class="btn-3d btn-3d-light btn-3d-sm" onclick="syncAllWithFirebase()">Sincronizar agora</button>
                 </div>
                 <div style="border-top:1px solid var(--border); padding-top:10px;" class="flex-wrap">
                   <button class="btn-3d btn-3d-light btn-3d-sm" onclick="exportLocalJson()">Backup JSON</button>
@@ -989,7 +993,7 @@
               </div>
 
               <div class="card stack" style="gap:12px;">
-                <div class="card-title">Intervals.icu &amp; Gemini API</div>
+                <div class="card-title">Intervals.icu e Gemini</div>
                 <div class="grid-2" style="gap:8px;">
                   <div><label class="label">Athlete ID</label><input class="input mono" id="cfg-icu-id" type="text" placeholder="Ex: i12345 ou 0" /></div>
                   <div><label class="label">API Key Intervals</label><input class="input mono" id="cfg-icu-key" type="password" placeholder="API Key" /></div>
@@ -1006,29 +1010,29 @@
                 </div>
                 <div class="flex-wrap">
                   <button class="btn-3d btn-3d-dark btn-3d-sm" onclick="saveConnections()">Salvar</button>
-                  <button class="btn-3d btn-3d-light btn-3d-sm" onclick="testGeminiConnection()">Testar API</button>
-                  <button class="btn-3d btn-3d-light btn-3d-sm" onclick="syncIntervalsIcu()">Puxar Treinos</button>
-                  <button class="btn-3d btn-3d-blue btn-3d-sm" onclick="pushPlannedToIntervalsIcu()">Enviar Semana</button>
+                  <button class="btn-3d btn-3d-light btn-3d-sm" onclick="testGeminiConnection()">Testar</button>
+                  <button class="btn-3d btn-3d-light btn-3d-sm" onclick="syncIntervalsIcu()">Puxar treinos</button>
+                  <button class="btn-3d btn-3d-blue btn-3d-sm" onclick="pushPlannedToIntervalsIcu()">Enviar semana</button>
                 </div>
               </div>
             </div>
 
             <div class="card stack" style="gap:10px;">
               <div class="flex-between">
-                <div class="card-title">Regras Fixas do Atleta (Enviadas no Pacote p/ Gemini)</div>
-                <button class="btn-3d btn-3d-dark btn-3d-sm" onclick="saveAthleteProfileNotes()">Salvar Regras</button>
+                <div class="card-title">Regras do atleta</div>
+                <button class="btn-3d btn-3d-dark btn-3d-sm" onclick="saveAthleteProfileNotes()">Salvar regras</button>
               </div>
               <textarea class="textarea" id="cfg-athlete-notes" rows="2" placeholder="Ex: Limiar contínuo; proteger joelho; cadência >85 rpm bike / >=170 spm corrida..."></textarea>
             </div>
 
             <div class="card card-flush chat-box full-telemetry-block">
               <div style="padding:12px 16px; border-bottom:1px solid var(--border); background:var(--bg-subtle);" class="flex-between">
-                <div class="card-title" id="chat-model-title">Chat Rápido // API</div>
+                <div class="card-title" id="chat-model-title">Conversa</div>
                 <button class="btn-3d btn-3d-light btn-3d-sm" onclick="clearChat()">Limpar</button>
               </div>
               <div class="chat-messages" id="chat-messages"></div>
               <form onsubmit="sendChatMessage(event)" style="display:flex; gap:8px; padding:12px; border-top:1px solid var(--border);">
-                <input class="input" id="chat-input" type="text" required placeholder="Pergunta rápida..." />
+                <input class="input" id="chat-input" type="text" required placeholder="Escreve aqui..." />
                 <button type="submit" class="btn-3d btn-3d-dark" id="chat-send-btn">Enviar</button>
               </form>
             </div>
@@ -1040,7 +1044,7 @@
 
     <nav class="mobile-nav">
       <button class="mobile-nav-btn active" data-mob="dashboard" onclick="switchTab('dashboard')"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Hoje</span></button>
-      <button class="mobile-nav-btn" data-mob="readiness" onclick="switchTab('readiness')"><svg class="ico" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>Sono</span></button>
+      <button class="mobile-nav-btn" data-mob="readiness" onclick="switchTab('readiness')"><svg class="ico" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>Prontidão</span></button>
       <button class="mobile-nav-btn" data-mob="calendar" onclick="switchTab('calendar')"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Agenda</span></button>
       <button class="mobile-nav-btn" data-mob="performance" onclick="switchTab('performance')"><svg class="ico" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>Histórico</span></button>
       <button class="mobile-nav-btn" data-mob="race" onclick="switchTab('race')"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>70.3</span></button>
@@ -1052,23 +1056,23 @@
   <div class="modal-backdrop" id="gemini-import-modal" onclick="if(event.target===this) closeGeminiImportModal()">
     <div class="modal-card">
       <div class="modal-head">
-        <div><strong style="font-size:14px;">Receber Atualização do Gemini</strong><div style="font-size:11px; color:var(--text-muted);">Cole o JSON da conversa ou anexe um arquivo .json</div></div>
+        <div><strong style="font-size:14px;">Receber atualização</strong><div style="font-size:11px; color:var(--text-muted);">Cole o JSON ou anexe o arquivo.</div></div>
         <button class="btn-3d btn-3d-light btn-3d-sm" onclick="closeGeminiImportModal()">Fechar</button>
       </div>
       <div class="modal-body">
         <div class="flex-wrap">
-          <button type="button" class="btn-3d btn-3d-blue btn-3d-sm" onclick="pasteFromClipboardIntoGeminiModal()">Colar da Área de Transferência</button>
-          <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="document.getElementById('global-gemini-file-input').click()">Escolher Arquivo .JSON</button>
+          <button type="button" class="btn-3d btn-3d-blue btn-3d-sm" onclick="pasteFromClipboardIntoGeminiModal()">Colar</button>
+          <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="document.getElementById('global-gemini-file-input').click()">Escolher arquivo</button>
         </div>
-        <textarea class="textarea mono" id="gemini-paste-area" rows="6" oninput="previewGeminiJson()" placeholder='Cole aqui o bloco { "workouts": [...] } gerado pelo Gemini...'></textarea>
+        <textarea class="textarea mono" id="gemini-paste-area" rows="6" oninput="previewGeminiJson()" placeholder='Cole o JSON aqui...'></textarea>
         <div id="gemini-preview-box" class="hidden"></div>
         <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;">
           <input type="checkbox" id="gemini-replace-mode" onchange="previewGeminiJson()" />
-          <span>Substituir toda a agenda (desmarcado = mesclar e atualizar)</span>
+          <span>Substituir toda a agenda</span>
         </label>
         <div class="flex-between" style="padding-top:8px; border-top:1px solid var(--border);">
           <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeGeminiImportModal()">Cancelar</button>
-          <button type="button" class="btn-3d btn-3d-green" onclick="applyPastedGeminiJson()">Confirmar e Salvar</button>
+          <button type="button" class="btn-3d btn-3d-green" onclick="applyPastedGeminiJson()">Salvar</button>
         </div>
       </div>
     </div>
@@ -1077,7 +1081,7 @@
   <div class="modal-backdrop" id="weekly-pdf-modal" onclick="if(event.target===this) closeWeeklyPdfModal()">
     <div class="modal-card modal-card-sm">
       <div class="modal-head">
-        <div><strong style="font-size:14px;">PDF da Semana (A4)</strong><div style="font-size:11px; color:var(--text-muted);">Pronto para salvar em PDF e consultar fácil</div></div>
+        <div><strong style="font-size:14px;">PDF da semana</strong></div>
         <button class="btn-3d btn-3d-light btn-3d-sm" onclick="closeWeeklyPdfModal()">Fechar</button>
       </div>
       <div class="modal-body">
@@ -1089,8 +1093,8 @@
             <option value="all">Todas as Semanas</option>
           </select>
         </div>
-        <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;"><input type="checkbox" id="pdf-inc-zones" checked /><span>Incluir Zonas FC / FTP</span></label>
-        <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;"><input type="checkbox" id="pdf-inc-done" checked /><span>Incluir status / desvios</span></label>
+        <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;"><input type="checkbox" id="pdf-inc-zones" checked /><span>Incluir zonas</span></label>
+        <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;"><input type="checkbox" id="pdf-inc-done" checked /><span>Incluir status</span></label>
         <div class="banner banner-blue" id="pdf-preview-info">--</div>
         <div class="flex-between"><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeWeeklyPdfModal()">Cancelar</button><button type="button" class="btn-3d btn-3d-dark" onclick="generateWeeklyPDF()">Gerar PDF</button></div>
       </div>
@@ -1100,15 +1104,15 @@
   <div class="modal-backdrop" id="weekly-report-modal" onclick="if(event.target===this) closeWeeklyReportModal()">
     <div class="modal-card">
       <div class="modal-head">
-        <div><strong style="font-size:14px;">Fechamento da Semana</strong><div style="font-size:11px; color:var(--text-muted);">Resumo de execução e prontidão</div></div>
+        <div><strong style="font-size:14px;">Fechamento da semana</strong></div>
         <button class="btn-3d btn-3d-light btn-3d-sm" onclick="closeWeeklyReportModal()">Fechar</button>
       </div>
       <div class="modal-body">
         <div class="flex-between"><label class="label" style="margin:0;">Semana:</label><select class="select" style="width:auto;" id="rep-week-select" onchange="renderWeeklyReportContent()"><option value="1">Semana 1</option><option value="2">Semana 2</option><option value="3">Semana 3</option><option value="4">Semana 4</option></select></div>
         <div id="weekly-report-body" class="stack" style="gap:10px;"></div>
         <div class="flex-between" style="padding-top:8px; border-top:1px solid var(--border);">
-          <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="openWeeklyPdfModal(document.getElementById('rep-week-select').value)">PDF da Semana</button>
-          <button type="button" class="btn-3d btn-3d-blue" onclick="copyWeeklyReportForGemini()">Copiar Fechamento p/ Gemini</button>
+          <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="openWeeklyPdfModal(document.getElementById('rep-week-select').value)">PDF da semana</button>
+          <button type="button" class="btn-3d btn-3d-blue" onclick="copyWeeklyReportForGemini()">Copiar fechamento</button>
         </div>
       </div>
     </div>
@@ -1124,19 +1128,19 @@
   <div class="modal-backdrop" id="workout-modal">
     <div class="modal-card">
       <div class="modal-head">
-        <div style="display:flex; align-items:center; gap:8px;"><span class="dot" id="m-dot"></span><strong id="m-title" style="font-size:14px;">Treino &amp; Telemetria</strong></div>
+        <div style="display:flex; align-items:center; gap:8px;"><span class="dot" id="m-dot"></span><strong id="m-title" style="font-size:14px;">Treino</strong></div>
         <button class="btn-3d btn-3d-light btn-3d-sm" onclick="closeModal()">Fechar</button>
       </div>
       <form class="modal-body" onsubmit="saveWorkoutModal(event)">
         <input type="hidden" id="wf-id" />
         <div id="m-score-box" class="v3-score" style="display:none;"></div>
         <div id="m-zones-wrap" style="display:none;">
-          <div class="v3-section">Zonas de FC — tempo em cada zona</div>
+          <div class="v3-section">Zonas de FC</div>
           <div id="m-zones-bar" class="v3-zonebar"></div>
           <div id="m-zones-legend" class="v3-legend mono"></div>
         </div>
         <div id="m-blocks-wrap" class="zone-box stack" style="gap:6px;">
-          <div class="flex-between"><span class="kicker mono">Blocos</span><div class="flex-wrap"><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="exportCurrentZWO()">.ZWO</button><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="copyCurrentWorkoutSheet()">Copiar Ficha</button></div></div>
+          <div class="flex-between"><span class="kicker mono">Blocos</span><div class="flex-wrap"><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="exportCurrentZWO()">.ZWO</button><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="copyCurrentWorkoutSheet()">Copiar ficha</button></div></div>
           <div id="m-blocks-list" style="display:flex; flex-direction:column; gap:3px; font-size:11px;"></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
@@ -1147,14 +1151,14 @@
         <div><label class="label">Título</label><input class="input" type="text" id="wf-title" required /></div>
         <div><label class="label">Prescrição</label><textarea class="textarea" rows="2" id="wf-desc"></textarea></div>
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-          <div><label class="label">Planejado (min)</label><input class="input mono" type="number" id="wf-plan" /></div>
+          <div><label class="label">Planejado</label><input class="input mono" type="number" id="wf-plan" /></div>
           <div><label class="label">Status</label><select class="select" id="wf-status"><option value="planned">Pendente</option><option value="completed">Concluído</option><option value="partial">Parcial</option><option value="skipped">Pulado</option></select></div>
-          <div><label class="label">Real (min)</label><input class="input mono" type="number" id="wf-amin" /></div>
+          <div><label class="label">Feito</label><input class="input mono" type="number" id="wf-amin" /></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-          <div><label class="label">Pace Alvo</label><input class="input mono" type="text" id="wf-target-pace" placeholder="04:30" /></div>
+          <div><label class="label">Pace alvo</label><input class="input mono" type="text" id="wf-target-pace" placeholder="04:30" /></div>
           <div><label class="label">Teto FC (bpm)</label><input class="input mono" type="number" id="wf-target-hr" placeholder="135" /></div>
-          <div><label class="label">Motivo / Evento</label>
+          <div><label class="label">Motivo</label>
             <select class="select" id="wf-dev-reason">
               <option value="">Nenhum</option><option value="Fadiga / Sono">Fadiga / Sono</option><option value="Calor">Calor</option>
               <option value="Joelho">Joelho</option><option value="Falta de Base">Falta de Base</option><option value="Sem Tempo">Sem Tempo</option>
@@ -1163,7 +1167,7 @@
           </div>
         </div>
         <div class="zone-box stack" style="gap:8px;">
-          <div class="kicker mono">Telemetria Geral</div>
+          <div class="kicker mono">Dados do treino</div>
           <div class="grid-4" style="gap:8px;">
             <div><label class="label">Dist. (km)</label><input class="input mono" type="number" step="0.01" id="wf-distkm" /></div>
             <div><label class="label">FC Méd</label><input class="input mono" type="number" id="wf-hravg" /></div>
@@ -1194,7 +1198,7 @@
         <div id="fields-bike" class="zone-box stack hidden" style="gap:8px;">
           <div class="grid-3" style="gap:8px;">
             <div><label class="label">Watts Méd</label><input class="input mono" type="number" id="wf-bk-watts" /></div>
-            <div id="wf-bk-nometer" class="v3-hint" style="display:none; grid-column: 1 / -1;">Sem medidor de potência nesta bike — os campos de watts ficam em branco por falta de sensor, não por falha do sync.</div>
+            <div id="wf-bk-nometer" class="v3-hint" style="display:none; grid-column: 1 / -1;">Sem medidor de potência nesta bike.</div>
             <div><label class="label">NP (W)</label><input class="input mono" type="number" id="wf-bk-np" /></div>
             <div><label class="label">Cad (rpm)</label><input class="input mono" type="number" id="wf-bk-cad" /></div>
             <div><label class="label">E/D (%)</label><input class="input mono" type="text" id="wf-bk-lr" /></div>
@@ -1222,11 +1226,11 @@
         </div>
 
         <div class="zone-box stack" style="gap:8px;">
-          <div class="kicker mono">Notas da Sessão</div>
+          <div class="kicker mono">Notas</div>
           <div id="wf-comments-list" class="stack" style="gap:5px; max-height:100px; overflow-y:auto;"></div>
           <div style="display:flex; gap:6px;">
             <select class="select" id="wf-comment-author" style="width:105px;"><option value="Atleta">Atleta</option><option value="Treinador">Treinador</option></select>
-            <input class="input" id="wf-comment-text" placeholder="Nota rápida..." />
+            <input class="input" id="wf-comment-text" placeholder="Escreve uma nota..." />
             <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="addWorkoutComment()">Postar</button>
           </div>
         </div>
@@ -1240,7 +1244,8 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'tri703_telemetria_v6_elite';
+    const STORAGE_KEY = 'tri703_v8';
+    const LEGACY_STORAGE_PREFIX = 'tri703_';
     const SPORT_META = {
       swim: { label: 'Natação', color: '#0284C7' },
       bike: { label: 'Bike', color: '#D97706' },
@@ -1507,7 +1512,7 @@
         geminiKey: '', geminiModel: 'gemini-3.8-flash', dark: false, focusMode: true,
         athleteNotes: 'Prefiro limiar contínuo; proteger tendão patelar; cadência alvo >85 rpm na bike e >=170 spm na corrida.'
       },
-      chat: [{ role: 'model', text: 'Telemetria 70.3 pronta.' }],
+      chat: [{ role: 'model', text: 'Pode perguntar.' }],
       calWeek: 1
     };
 
@@ -1526,7 +1531,20 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          // v8 — migração única: os dados salvos na chave antiga passam para
+          // a nova sem perder nada; a chave antiga é removida depois.
+          try {
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i);
+              if (k && k.indexOf(LEGACY_STORAGE_PREFIX) === 0 && k !== STORAGE_KEY) {
+                const legacy = localStorage.getItem(k);
+                if (legacy) { localStorage.setItem(STORAGE_KEY, legacy); localStorage.removeItem(k); raw = legacy; break; }
+              }
+            }
+          } catch {}
+        }
         if (raw) {
           const p = JSON.parse(raw);
           // v4 — lista vazia é decisão do usuário (ex.: exemplos limpos), não
@@ -1562,7 +1580,7 @@
       ['btn-mode-focus', 'mob-mode-focus'].forEach(id => document.getElementById(id)?.classList.toggle('active', !!isFocus));
       ['btn-mode-tel', 'mob-mode-tel'].forEach(id => document.getElementById(id)?.classList.toggle('active', !isFocus));
       const titleEl = document.getElementById('dash-main-title');
-      if (titleEl) titleEl.textContent = isFocus ? 'Hoje no Treino' : 'Painel de Telemetria';
+      if (titleEl) titleEl.textContent = isFocus ? 'Hoje' : 'Painel';
       saveState();
     }
 
@@ -1579,7 +1597,7 @@
     function toggleTheme() {
       const isDark = document.documentElement.classList.toggle('dark');
       state.config.dark = isDark;
-      document.getElementById('theme-text').textContent = isDark ? 'Modo Claro' : 'Modo Escuro';
+      document.getElementById('theme-text').textContent = isDark ? 'Modo claro' : 'Modo escuro';
       saveState(); renderAll();
     }
 
@@ -1789,13 +1807,13 @@
         ((6 - e.stress) * 20) * 0.15 + (e.mood * 20) * 0.15 +
         Math.max(0, 100 - e.knee * 12) * 0.25
       );
-      if (e.knee >= 4) alerts.push({ level: 'red', text: `Joelho em ${e.knee}/10 — evite impacto.` });
+      if (e.knee >= 4) alerts.push({ level: 'red', text: `Joelho em ${e.knee}/10. Evita impacto hoje.` });
 
       // v5 — pesos: VFC 25% · FCR 10% · Sono 20% · BioCharge 15% · ATL 10% · Subjetivo & Joelho 20%.
       const total = Math.round(hrvScore * 0.25 + rhrScore * 0.10 + sleepScore * 0.20 + bioScore * 0.15 + atlScore * 0.10 + subjScore * 0.20);
-      let status = 'MODERADA', badgeCls = 'badge-amber', color = '#D97706', rec = 'Dia moderado: foque em Z2 e técnica sem forçar ritmo.';
-      if (total >= 75 && e.knee < 4) { status = 'ALTA'; badgeCls = 'badge-green'; color = '#059669'; rec = 'Sinal verde: corpo pronto para cumprir o treino do dia.'; }
-      else if (total < 50 || e.knee >= 5) { status = 'BAIXA'; badgeCls = 'badge-red'; color = '#DC2626'; rec = 'Dia de cautela: priorize recuperação e proteja o joelho.'; }
+      let status = 'MODERADA', badgeCls = 'badge-amber', color = '#D97706', rec = 'Dia moderado. Z2 e técnica, sem forçar.';
+      if (total >= 75 && e.knee < 4) { status = 'ALTA'; badgeCls = 'badge-green'; color = '#059669'; rec = 'Pode treinar.'; }
+      else if (total < 50 || e.knee >= 5) { status = 'BAIXA'; badgeCls = 'badge-red'; color = '#DC2626'; rec = 'Dia de cautela. Recuperação primeiro.'; }
 
       return {
         total, status, badgeCls, color, rec, alerts, hrvBase, rhrBase, bioScore,
@@ -1929,7 +1947,7 @@
 
       let rule = 'Cadência alta (>170 spm na corrida, >85 rpm na bike).';
       if (latestRd && latestRd.knee >= 4) rule = 'Proteger joelho: evite impacto hoje; prefira bike leve ou natação.';
-      else if (ev && ev.total < 60) rule = 'Dia moderado: sem tiros, mantenha FC baixa e controle.';
+      else if (ev && ev.total < 60) rule = 'Dia moderado: sem tiros, FC baixa.';
       else if (next && /Z2/i.test(next.zone || '') && !/Z3|Z4/i.test(next.zone || '')) rule = 'Trava Z2: não passe de 135 bpm.';
 
       const missionHtml = next
@@ -1939,32 +1957,32 @@
                 <span class="badge" style="color:${m.color}; border-color:${m.color};">${m.label}</span>
                 <span class="mono" style="font-size:12px; font-weight:700;">${fmtDate(next.date)} · ${next.planMin} min</span>
               </div>
-              <button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openWorkoutModal('${next.id}')">Registrar Treino</button>
+              <button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openWorkoutModal('${next.id}')">Registrar</button>
             </div>
             <div style="font-size:18px; font-weight:800; letter-spacing:-0.015em;">${esc(next.title)}</div>
             <div style="font-size:13px; color:var(--text-secondary);">${esc(next.desc)}</div>
             <div style="font-size:12px; font-weight:700; color:var(--text-primary);">Foco do dia: ${esc(rule)}</div>
           </div>`
-        : `<div class="banner banner-green">Sem treinos pendentes na agenda!</div>`;
+        : `<div class="banner banner-green">Nada pendente hoje.</div>`;
 
       box.innerHTML = `
         <div class="flex-between" style="flex-wrap:wrap; gap:10px;">
           <div style="display:flex; align-items:center; gap:12px;">
             ${!gated && ev ? `<div style="flex-shrink:0;">${renderReadinessGaugeSVG(ev.total, ev.color, 68)}</div>` : ''}
             <div>
-              <span class="kicker mono">Prontidão // ${latestRd ? fmtDate(latestRd.date) : 'Hoje'}</span>
-              <div style="font-size:16px; font-weight:800;">${gated ? 'Aguardando BioCharge' : (ev ? `${ev.status} (${ev.total}/100)` : 'Pronto p/ Treinar')}</div>
-              <div style="font-size:12px; color:var(--text-secondary);">${gated ? 'Informe o BioCharge da manhã no Check-in Matinal.' : (latestRd ? `Sono ${latestRd.sleepHrs}h · VFC ${latestRd.hrv}ms · FCR ${latestRd.rhr}bpm · Joelho ${latestRd.knee}/10` : 'Sem biometria hoje')}</div>
+              <span class="kicker mono">Prontidão</span>
+              <div style="font-size:16px; font-weight:800;">${gated ? 'Aguardando BioCharge' : (ev ? `${ev.status} (${ev.total}/100)` : 'Pronto para treinar')}</div>
+              <div style="font-size:12px; color:var(--text-secondary);">${gated ? 'Falta o BioCharge da manhã.' : (latestRd ? `Sono ${latestRd.sleepHrs}h · VFC ${latestRd.hrv}ms · FCR ${latestRd.rhr}bpm · Joelho ${latestRd.knee}/10` : 'Sem dados de hoje')}</div>
             </div>
           </div>
-          <button class="btn-3d btn-3d-light btn-3d-sm" onclick="switchTab('readiness')">Check-in Sono</button>
+          <button class="btn-3d btn-3d-light btn-3d-sm" onclick="switchTab('readiness')">Manhã</button>
         </div>
         ${missionHtml}
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-          <span class="kicker mono" style="margin-right:4px;">Imprevisto:</span>
-          <button type="button" class="imprevisto-chip" onclick="applyImprevisto('bad_sleep')">Dormi mal (-25% Z2)</button>
+          <span class="kicker mono" style="margin-right:4px;">Imprevisto</span>
+          <button type="button" class="imprevisto-chip" onclick="applyImprevisto('bad_sleep')">Dormi mal</button>
           <button type="button" class="imprevisto-chip" onclick="applyImprevisto('short_time')">Só 30 min</button>
-          <button type="button" class="imprevisto-chip" onclick="applyImprevisto('sick')">Gripe / Pausar</button>
+          <button type="button" class="imprevisto-chip" onclick="applyImprevisto('sick')">Gripe</button>
         </div>`;
     }
 
@@ -1976,11 +1994,11 @@
         target.planMin = Math.max(25, Math.round((target.planMin || 45) * 0.75));
         target.targetMaxHr = 132; target.deviationReason = 'Fadiga / Sono';
         target.desc = `[Dormi mal: -25% leve] ` + (target.desc || '');
-        toast('Ajustado: -25% em Z1-Z2 leve.', 'ok');
+        toast('Treino reduzido em 25%.', 'ok');
       } else if (kind === 'short_time') {
         target.planMin = 30; target.deviationReason = 'Sem Tempo';
         target.desc = `[30 min disponíveis] ` + (target.desc || '');
-        toast('Treino ajustado para 30 min!', 'ok');
+        toast('Treino ajustado para 30 min.', 'ok');
       } else {
         target.status = 'skipped'; target.deviationReason = 'Doente / Resfriado';
         toast('Treino pausado por saúde.', 'ok');
@@ -2025,7 +2043,7 @@
         target.desc = `[Auto: ${reason} — treino reduzido -25% para recuperação leve Z1-Z2, teto FC 132] ` + (target.desc || '');
         target.autoAdaptedDate = today;
         saveState(); renderAll();
-        toast(`Adaptação automática: ${reason} — treino de hoje reduzido para ${newMin} min em Z1-Z2 leve (teto FC 132).`, 'ok');
+        toast(`Treino de hoje reduzido para ${newMin} min — ${reason}.`, 'ok');
         return true;
       } catch (e) { return false; }
     }
@@ -2059,7 +2077,7 @@
         target.desc = `[Auto: pós-treino (${ev.total}) — 2ª sessão reduzida -25% para recuperação leve Z1-Z2, teto FC 132] ` + (target.desc || '');
         target.autoAdaptedDate = today;
         saveState(); renderAll();
-        toast(`Pós-treino: prontidão reavaliada em ${ev.total} — 2ª sessão reduzida para ${newMin} min em Z1-Z2 leve (teto FC 132).`, 'ok');
+        toast(`Prontidão atualizada: ${ev.total}. 2ª sessão reduzida para ${newMin} min.`, 'ok');
         return true;
       } catch (e) { return false; }
     }
@@ -2072,10 +2090,10 @@
       if (!p) { box.innerHTML = ''; return; }
       box.innerHTML = `
         <div class="express-card">
-          <div class="flex-between"><strong style="font-size:13px;">Check-in Pós-Treino: ${esc(p.title)}</strong><button class="btn-3d btn-3d-light btn-3d-sm" onclick="dismissExpressCheckin('${p.id}')">Depois</button></div>
+          <div class="flex-between"><strong style="font-size:13px;">Depois do treino: ${esc(p.title)}</strong><button class="btn-3d btn-3d-light btn-3d-sm" onclick="dismissExpressCheckin('${p.id}')">Depois</button></div>
           <div class="grid-2" style="gap:10px;">
             <div><label class="label">Joelho (0–10)</label><div style="display:flex; gap:4px; flex-wrap:wrap;">${[0,1,2,3,4,5,6].map(v => `<button type="button" class="reason-chip mono ${p.pain===v?'active':''}" onclick="setExpressVal('${p.id}','pain',${v})">${v}</button>`).join('')}</div></div>
-            <div><label class="label">Esforço PSE (2–10)</label><div style="display:flex; gap:4px; flex-wrap:wrap;">${[3,4,5,6,7,8,9].map(v => `<button type="button" class="reason-chip mono ${p.rpe===v?'active':''}" onclick="setExpressVal('${p.id}','rpe',${v})">${v}</button>`).join('')}</div></div>
+            <div><label class="label">Esforço (2–10)</label><div style="display:flex; gap:4px; flex-wrap:wrap;">${[3,4,5,6,7,8,9].map(v => `<button type="button" class="reason-chip mono ${p.rpe===v?'active':''}" onclick="setExpressVal('${p.id}','rpe',${v})">${v}</button>`).join('')}</div></div>
           </div>
         </div>`;
     }
@@ -2115,11 +2133,11 @@
       box.innerHTML = `
         <div class="banner ${firstOverdue ? 'banner-red' : 'banner-amber'}" style="border-radius:16px;">
           <div>
-            <strong>${firstOverdue ? `Atrasado (${fmtDate(firstOverdue.w.date)}): ${esc(firstOverdue.w.title)}` : `Desvio (${fmtDate(firstDev.w.date)}): ${esc(firstDev.a.issues[0] || firstDev.w.title)}`}</strong>
-            ${(overdue.length + deviations.length) > 1 ? `<span class="mono" style="margin-left:6px;">(+${overdue.length + deviations.length - 1} na agenda)</span>` : ''}
+            <strong>${firstOverdue ? `Atrasado: ${esc(firstOverdue.w.title)} (${fmtDate(firstOverdue.w.date)})` : `Desvio: ${esc(firstDev.a.issues[0] || firstDev.w.title)} (${fmtDate(firstDev.w.date)})`}</strong>
+            ${(overdue.length + deviations.length) > 1 ? `<span class="mono" style="margin-left:6px;">(+${overdue.length + deviations.length - 1})</span>` : ''}
           </div>
           <div class="flex-wrap">
-            ${firstOverdue ? `<button class="btn-3d btn-3d-dark btn-3d-sm" onclick="moveWorkoutToToday('${firstOverdue.w.id}', event)">Mover p/ Hoje</button><button class="btn-3d btn-3d-light btn-3d-sm" onclick="markWorkoutSkipped('${firstOverdue.w.id}', event)">Pular</button>` : `<button class="btn-3d btn-3d-light btn-3d-sm" onclick="sendDeviationsToGemini()">Enviar Desvio p/ IA</button>`}
+            ${firstOverdue ? `<button class="btn-3d btn-3d-dark btn-3d-sm" onclick="moveWorkoutToToday('${firstOverdue.w.id}', event)">Mover para hoje</button><button class="btn-3d btn-3d-light btn-3d-sm" onclick="markWorkoutSkipped('${firstOverdue.w.id}', event)">Pular</button>` : `<button class="btn-3d btn-3d-light btn-3d-sm" onclick="sendDeviationsToGemini()">Enviar desvio</button>`}
           </div>
         </div>`;
     }
@@ -2132,11 +2150,11 @@
       const maxBike = Math.max(0, ...done.filter(w => w.sport === 'bike' || w.sport === 'brick').map(w => Number(w.distKm || w.brickBkm) || 0));
       const maxRun  = Math.max(0, ...done.filter(w => w.sport === 'run').map(w => Number(w.distKm) || 0));
       const bars = [
-        { lbl: 'Natação (vs 1.9 km)', val: `${(maxSwim*1000).toFixed(0)} m`, pct: Math.min(100, Math.round((maxSwim / 1.9) * 100)), col: 'var(--swim)' },
-        { lbl: 'Bike (vs 90 km)', val: `${maxBike.toFixed(1)} km`, pct: Math.min(100, Math.round((maxBike / 90) * 100)), col: 'var(--bike)' },
-        { lbl: 'Corrida (vs 21.1 km)', val: `${maxRun.toFixed(1)} km`, pct: Math.min(100, Math.round((maxRun / 21.1) * 100)), col: 'var(--run)' }
+        { lbl: 'Natação · 1,9 km', val: `${(maxSwim*1000).toFixed(0)} m`, pct: Math.min(100, Math.round((maxSwim / 1.9) * 100)), col: 'var(--swim)' },
+        { lbl: 'Bike · 90 km', val: `${maxBike.toFixed(1)} km`, pct: Math.min(100, Math.round((maxBike / 90) * 100)), col: 'var(--bike)' },
+        { lbl: 'Corrida · 21,1 km', val: `${maxRun.toFixed(1)} km`, pct: Math.min(100, Math.round((maxRun / 21.1) * 100)), col: 'var(--run)' }
       ];
-      box.innerHTML = `<div class="card-title">Termômetro 70.3</div><div class="grid-3" style="gap:12px;">` + bars.map(b =>
+      box.innerHTML = `<div class="card-title">Rumo ao 70.3</div><div class="grid-3" style="gap:12px;">` + bars.map(b =>
         `<div class="prog-row"><div class="prog-head"><span style="font-size:12px;font-weight:600;">${b.lbl}</span><strong class="mono">${b.val} (${b.pct}%)</strong></div><div class="prog-track"><div class="prog-fill" style="width:${b.pct}%;background:${b.col};"></div></div></div>`
       ).join('') + `</div>`;
     }
@@ -2159,15 +2177,15 @@
       const meta = [`Tempo alvo: ${w.planMin || '--'} min`, w.targetPace ? `Pace alvo: ${esc(w.targetPace)}` : '', targetMaxHr ? `Teto FC: ${targetMaxHr} bpm` : '', w.distKm ? `Distância: ${w.distKm} km` : ''].filter(Boolean).join(' · ');
       box.innerHTML = `<div class="card stack" style="gap:12px; border-top:4px solid ${m.color};">
         <div class="flex-between" style="flex-wrap:wrap;">
-          <div><div class="kicker mono">Treino de Hoje · ${fmtDate(w.date)}</div><div class="card-title" style="font-size:17px;">${esc(w.title)}</div></div>
+          <div><div class="kicker mono">Hoje · ${fmtDate(w.date)}</div><div class="card-title" style="font-size:17px;">${esc(w.title)}</div></div>
           <span class="badge" style="color:${m.color};">${m.label}</span>
         </div>
         ${secs.map(s => `<div><div class="kicker mono" style="color:${m.color};">${s.label}</div><div style="font-size:13px; line-height:1.5;">${esc(s.text) || '<span style="color:var(--text-muted);">—</span>'}</div></div>`).join('')}
         <div class="mono" style="font-size:11px; color:var(--text-muted);">${meta}</div>
-        ${gatedToday ? `<div class="banner banner-amber" style="font-size:12px;">Aguardando BioCharge da manhã — informe-o no Check-in Matinal; a prontidão do dia sai logo depois.</div>` : ''}
+        ${gatedToday ? `<div class="banner banner-amber" style="font-size:12px;">Falta o BioCharge da manhã.</div>` : ''}
         <div class="flex-between" style="flex-wrap:wrap;">
           <span class="mono" style="font-size:11px;">${done ? 'Registrado' : (w.status === 'planned' ? 'Pendente' : esc(w.status))}</span>
-          <button class="btn-3d btn-3d-dark" onclick="openWorkoutModal('${w.id}')">${done ? 'Ver / Editar treino' : 'Registrar / Concluir treino'}</button>
+          <button class="btn-3d btn-3d-dark" onclick="openWorkoutModal('${w.id}')">${done ? 'Ver treino' : 'Registrar treino'}</button>
         </div>
       </div>`;
     }
@@ -2183,15 +2201,15 @@
       if (gated || !todayEntry || !ev || !doneToday) { box.innerHTML = ''; return; }
       const knee = Number(todayEntry.knee || 0);
       const rec2 = (ev.total >= 75 && knee < 4)
-        ? 'Mantenha a 2ª sessão como planejado.'
+        ? 'A 2ª sessão segue como planejado.'
         : (ev.total >= 50 && knee < 5)
-          ? 'Alivie a 2ª sessão: Z2 leve, reduza a intensidade.'
-          : 'Reduza bastante ou pule a 2ª sessão e priorize a recuperação.';
+          ? 'Alivia a 2ª sessão: Z2 leve.'
+          : 'Corta ou pula a 2ª sessão. Recuperação hoje.';
       box.innerHTML = `
         <div class="card stack" style="gap:12px; border-top:4px solid ${ev.color};">
-          <div class="flex-between"><div><div class="kicker mono">Após o 1º treino de hoje</div><div class="card-title">Prontidão reavaliada pós-treino</div></div><span class="badge ${ev.badgeCls}">${ev.status}</span></div>
+          <div class="flex-between"><div><div class="kicker mono">Depois do 1º treino</div><div class="card-title">Prontidão atualizada</div></div><span class="badge ${ev.badgeCls}">${ev.status}</span></div>
           <div style="display:flex;align-items:center;gap:14px;">${renderReadinessGaugeSVG(ev.total, ev.color, 92)}<div style="font-size:12px;color:var(--text-secondary);">${esc(rec2)}</div></div>
-          <div class="mono" style="font-size:11px; color:var(--text-muted);">Recalculada com o BioCharge da manhã (${todayEntry.biocharge}) e o ATL atual (${computePMC().current.atl}), já incluindo o treino entregue hoje.</div>
+          <div class="mono" style="font-size:11px; color:var(--text-muted);">Com o BioCharge da manhã e a carga de hoje.</div>
         </div>`;
     }
 
@@ -2219,11 +2237,11 @@
         if (gated) {
           // v5 — porta da manhã: sem BioCharge, nenhum número de hoje.
           rdBox.innerHTML = `
-          <div class="flex-between"><div><div class="kicker mono">${fmtDate(today)}</div><div class="card-title">Prontidão Detalhada</div></div><span class="badge">Aguardando BioCharge</span></div>
-          <div style="font-size:13px; line-height:1.5; color:var(--text-secondary);">Informe o <strong>BioCharge da manhã</strong> no Check-in Matinal — o score de hoje aparece assim que você salvar.</div>`;
+          <div class="flex-between"><div><div class="kicker mono">${fmtDate(today)}</div><div class="card-title">Prontidão</div></div><span class="badge">Aguardando BioCharge</span></div>
+          <div style="font-size:13px; line-height:1.5; color:var(--text-secondary);">Falta o <strong>BioCharge da manhã</strong>. Coloca na aba Manhã que a prontidão aparece.</div>`;
         } else if (todayEntry && ev) {
           rdBox.innerHTML = `
-          <div class="flex-between"><div><div class="kicker mono">${fmtDate(todayEntry.date)}</div><div class="card-title">Prontidão Detalhada</div></div><span class="badge ${ev.badgeCls}">${ev.status}</span></div>
+          <div class="flex-between"><div><div class="kicker mono">${fmtDate(todayEntry.date)}</div><div class="card-title">Prontidão</div></div><span class="badge ${ev.badgeCls}">${ev.status}</span></div>
           <div style="display:flex;align-items:center;gap:14px;">${renderReadinessGaugeSVG(ev.total, ev.color, 92)}<div style="font-size:12px;color:var(--text-secondary);">${esc(ev.rec)}</div></div>
           <div class="grid-4" style="gap:8px;">
             <div class="micro-pill"><span class="kicker mono">VFC</span><strong class="mono">${todayEntry.hrv} ms</strong></div>
@@ -2330,7 +2348,7 @@
       if (!file) return;
       persistConnectionInputs(); // v4: chave digitada mas não salva também vale
       const statusBox = document.getElementById('zepp-import-status'), key = (state.config.geminiKey || '').trim();
-      if (!key) { fileInput.value = ''; statusBox.className = 'banner banner-amber'; statusBox.textContent = 'Configure a chave Gemini na aba Conexões.'; statusBox.classList.remove('hidden'); return; }
+      if (!key) { fileInput.value = ''; statusBox.className = 'banner banner-amber'; statusBox.textContent = 'Coloca a chave do Gemini em Conexões.'; statusBox.classList.remove('hidden'); return; }
       statusBox.className = 'banner banner-blue'; statusBox.textContent = 'Lendo print do Zepp...'; statusBox.classList.remove('hidden');
       let base64Data = null;
       try {
@@ -2376,7 +2394,7 @@
         } else {
           statusBox.className = 'banner banner-amber'; statusBox.textContent = 'Dados extraídos! Preencha VFC e FCR para salvar o dia.';
         }
-        toast('Print do Zepp lido!', 'ok');
+        toast('Print lido.', 'ok');
       } catch (err) {
         statusBox.className = 'banner banner-red'; statusBox.textContent = `Erro: ${err.message}`;
       } finally { base64Data = null; fileInput.value = ''; }
@@ -2418,7 +2436,7 @@
       const st = document.getElementById('rd-save-status');
       if (st) st.textContent = 'Salvo às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       rdFormDirty = false;
-      if (!opts.silent) { renderAll(); toast('Prontidão salva!', 'ok'); }
+      if (!opts.silent) { renderAll(); toast('Salvo.', 'ok'); }
     }
 
     function getFormReadinessObject() {
@@ -2483,16 +2501,26 @@
       if (obj.date === localISO() && !hasBioCharge(obj)) {
         document.getElementById('rd-live-badge').textContent = 'Aguardando BioCharge'; document.getElementById('rd-live-badge').className = 'badge';
         document.getElementById('rd-live-gauge').innerHTML = '';
-        document.getElementById('rd-live-rec').textContent = 'Informe o BioCharge da manhã no campo BioCharge acima — o score de hoje aparece assim que você preencher.';
+        document.getElementById('rd-live-rec').textContent = 'Falta o BioCharge da manhã. Preenche o campo acima.';
         document.getElementById('rd-live-alerts').innerHTML = '';
         document.getElementById('rd-pillars-box').innerHTML = '';
+        const pw = document.getElementById('rd-pillars-wrap'); if (pw) pw.style.display = 'none';
         return;
       }
       document.getElementById('rd-live-badge').textContent = ev.status; document.getElementById('rd-live-badge').className = 'badge ' + ev.badgeCls;
       document.getElementById('rd-live-gauge').innerHTML = renderReadinessGaugeSVG(ev.total, ev.color, 112);
       document.getElementById('rd-live-rec').textContent = ev.rec;
       document.getElementById('rd-live-alerts').innerHTML = ev.alerts.map(a => `<div class="banner ${a.level==='red'?'banner-red':'banner-amber'}">${esc(a.text)}</div>`).join('');
-      document.getElementById('rd-pillars-box').innerHTML = ev.pillars.map(p => `<div class="prog-row"><div class="prog-head"><span style="font-size:11px;">${p.name}</span><strong class="mono" style="font-size:11px;">${p.score}/100</strong></div><div class="prog-track"><div class="prog-fill" style="width:${p.score}%;background:${p.col};"></div></div></div>`).join('');
+      const pw2 = document.getElementById('rd-pillars-wrap'); if (pw2) pw2.style.display = '';
+      // v8 — uma só cor por estado (verde/âmbar/vermelho), sem arco-íris de pilares.
+      document.getElementById('rd-pillars-box').innerHTML = ev.pillars.map(p => `<div class="prog-row"><div class="prog-head"><span style="font-size:11px;">${p.name}</span><strong class="mono" style="font-size:11px;">${p.score}/100</strong></div><div class="prog-track"><div class="prog-fill" style="width:${p.score}%;background:${p.score >= 75 ? '#059669' : p.score >= 50 ? '#D97706' : '#DC2626'};"></div></div></div>`).join('');
+    }
+
+    function togglePillarsBox() {
+      const box = document.getElementById('rd-pillars-box'), btn = document.getElementById('rd-pillars-toggle');
+      if (!box) return;
+      const hidden = box.classList.toggle('hidden');
+      if (btn) btn.textContent = hidden ? 'Ver detalhes' : 'Esconder';
     }
 
     async function saveReadinessEntry(e) {
@@ -2601,7 +2629,7 @@
       w.updatedAt = Date.now(); saveState(); pushWorkoutToFirebase(w); renderAll(); toast(`Movido para ${fmtDate(w.date)}`, 'ok');
     }
 
-    function moveWorkoutToToday(id, ev) { if (ev) ev.stopPropagation(); const w = state.workouts.find(x => x.id === id); if (!w) return; w.date = localISO(); w.week = getWeekFromDate(w.date); w.updatedAt = Date.now(); saveState(); pushWorkoutToFirebase(w); renderAll(); toast('Movido para hoje!', 'ok'); }
+    function moveWorkoutToToday(id, ev) { if (ev) ev.stopPropagation(); const w = state.workouts.find(x => x.id === id); if (!w) return; w.date = localISO(); w.week = getWeekFromDate(w.date); w.updatedAt = Date.now(); saveState(); pushWorkoutToFirebase(w); renderAll(); toast('Movido para hoje.', 'ok'); }
     function markWorkoutSkipped(id, ev) { if (ev) ev.stopPropagation(); const w = state.workouts.find(x => x.id === id); if (!w) return; w.status = 'skipped'; w.updatedAt = Date.now(); saveState(); pushWorkoutToFirebase(w); renderAll(); }
     function setWorkoutDeviationReason(id, r, ev) { if (ev) ev.stopPropagation(); const w = state.workouts.find(x => x.id === id); if (!w) return; w.deviationReason = w.deviationReason === r ? '' : r; w.updatedAt = Date.now(); saveState(); pushWorkoutToFirebase(w); renderAll(); }
     function applyCorrectiveForWorkout(id, ev) {
@@ -2610,14 +2638,14 @@
       if (!next) return;
       next.planMin = Math.max(25, Math.round((next.planMin || 45) * 0.85));
       next.desc = `[Ajuste pós desvio ${fmtDate(w?.date)}] ` + (next.desc || '');
-      next.updatedAt = Date.now(); saveState(); pushWorkoutToFirebase(next); renderAll(); toast('Próximo treino ajustado!', 'ok');
+      next.updatedAt = Date.now(); saveState(); pushWorkoutToFirebase(next); renderAll(); toast('Próximo treino ajustado.', 'ok');
     }
 
     function sendDeviationsToGemini() {
       const issuesList = state.workouts.map(w => ({ w, a: auditWorkout(w) })).filter(x => x.a.level === 'bad' || x.a.level === 'warn');
       if (!issuesList.length) { copyAllForGemini(); return; }
       copyTextFallback(`# DESVIOS 70.3\n` + issuesList.map(({w,a}) => `- [${w.date}] (${w.id}) ${w.title}: ${a.issues.join('; ')} ${w.deviationReason?'['+w.deviationReason+']':''}`).join('\n'));
-      toast('Desvios copiados!', 'ok');
+      toast('Desvios copiados.', 'ok');
     }
 
     function renderCalendar() {
@@ -2627,7 +2655,7 @@
         const m = SPORT_META[w.sport] || SPORT_META.run, a = auditWorkout(w);
         const plan = Number(w.planMin) || 0, real = Number(w.actualMin) || 0;
         let actionBar = '';
-        if (a.code === 'overdue') actionBar = `<div class="audit-action-bar"><button class="btn-3d btn-3d-dark btn-3d-sm" onclick="moveWorkoutToToday('${w.id}', event)">Mover p/ Hoje</button><button class="btn-3d btn-3d-danger btn-3d-sm" onclick="markWorkoutSkipped('${w.id}', event)">Marcar Pulado</button></div>`;
+        if (a.code === 'overdue') actionBar = `<div class="audit-action-bar"><button class="btn-3d btn-3d-dark btn-3d-sm" onclick="moveWorkoutToToday('${w.id}', event)">Mover para hoje</button><button class="btn-3d btn-3d-danger btn-3d-sm" onclick="markWorkoutSkipped('${w.id}', event)">Marcar Pulado</button></div>`;
         else if (a.code === 'deviation') actionBar = `<div class="audit-action-bar">${['Fadiga / Sono','Calor','Joelho','Falta de Base','Sem Tempo'].map(r => `<button type="button" class="reason-chip ${w.deviationReason===r?'active':''}" onclick="setWorkoutDeviationReason('${w.id}','${r}',event)">${r}</button>`).join('')}<button class="btn-3d btn-3d-light btn-3d-sm" onclick="applyCorrectiveForWorkout('${w.id}', event)">Ajustar Próximo</button></div>`;
         return `
           <div class="workout-item ${a.cardCls}" onclick="openWorkoutModal('${w.id}')" style="cursor:pointer;">
@@ -2793,7 +2821,7 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' })); a.download = title.toLowerCase().replace(/[^a-z0-9]+/g,'-') + '.zwo'; a.click();
     }
 
-    function copyCurrentWorkoutSheet() { copyTextFallback(`${document.getElementById('wf-title').value} (${document.getElementById('wf-plan').value}m) — ${document.getElementById('wf-desc').value}`); toast('Ficha copiada!', 'ok'); }
+    function copyCurrentWorkoutSheet() { copyTextFallback(`${document.getElementById('wf-title').value} (${document.getElementById('wf-plan').value}m) — ${document.getElementById('wf-desc').value}`); toast('Ficha copiada.', 'ok'); }
 
     async function saveWorkoutModal(e) {
       e.preventDefault();
@@ -2833,7 +2861,7 @@
       saveState(); closeModal(); renderAll();
       applyPostWorkoutAdaptation(); // v5 — treino entregue: reavalia a 2ª sessão
       pushWorkoutToFirebase(w);
-      toast('Treino salvo!', 'ok');
+      toast('Treino salvo.', 'ok');
     }
 
     async function deleteModalWorkout() {
@@ -2946,7 +2974,7 @@
     }
     // v4 — PDF refeito no espírito do cartão do amigo: um cartão por treino,
     // com AQUECIMENTO / BLOCO PRINCIPAL / DESAQUECIMENTO (splitWorkoutSections),
-    // alvos, nota de prontidão do dia e ☐ Feito (ou o status, se a opção
+    // alvos, nota de prontidão do dia e [ ] Feito (ou o status, se a opção
     // "Incluir status" estiver marcada). A opção "Incluir Zonas" agora vale:
     // mostra a linha de zonas do treino quando marcada.
     function generateWeeklyPDF() {
@@ -2970,7 +2998,7 @@
         </div>`;
       }).join('');
       document.getElementById('weekly-pdf-sheet').innerHTML = `
-        <div class="pdf-header"><div><div class="pdf-title">TRI 70.3 // PLANILHA (${v==='all'?'CICLO':'SEMANA '+v})</div><div class="pdf-sub">Gerado em ${new Date().toLocaleDateString('pt-BR')}</div></div><div class="mono">FC Máx ${state.config.hrMax} · FTP ${state.config.ftp}W</div></div>
+        <div class="pdf-header"><div><div class="pdf-title">TRI 70.3 — ${v==='all'?'CICLO':'SEMANA '+v}</div><div class="pdf-sub">Gerado em ${new Date().toLocaleDateString('pt-BR')}</div></div><div class="mono">FC Máx ${state.config.hrMax} · FTP ${state.config.ftp}W</div></div>
         ${cards || '<div class="pdf-day-card">Sem treinos nesta semana.</div>'}`;
       closeWeeklyPdfModal(); setTimeout(() => window.print(), 150);
     }
@@ -2985,7 +3013,7 @@
     function copyWeeklyReportForGemini() {
       const wk = parseInt(document.getElementById('rep-week-select').value, 10)||1;
       copyTextFallback(`# FECHAMENTO SEMANA ${wk}\n` + state.workouts.filter(w=>w.week===wk).map(w=>`- [${w.date}] (${w.id}) ${w.title} -> ${auditWorkout(w).label} (${w.actualMin||0}/${w.planMin}m)`).join('\n'));
-      toast('Fechamento copiado!', 'ok');
+      toast('Fechamento copiado.', 'ok');
     }
 
     function cleanUrl(u) { return (u||'').trim().replace(/\/+$/,''); }
@@ -2999,7 +3027,7 @@
       setCfgValue('cfg-gem-key', state.config.geminiKey || '');
       setCfgValue('cfg-athlete-notes', state.config.athleteNotes || '');
       setCfgValue('cfg-gem-model', state.config.geminiModel || 'gemini-3.8-flash');
-      document.getElementById('chat-model-title').textContent = `Chat // ${state.config.geminiModel || 'gemini-3.8-flash'}`;
+      document.getElementById('chat-model-title').textContent = 'Conversa';
       const ok = !!cleanUrl(state.config.firebaseUrl);
       document.getElementById('fb-status-badge').textContent = ok ? 'Conectado' : 'Local';
       document.getElementById('fb-status-badge').className = ok ? 'badge badge-green' : 'badge';
@@ -3015,14 +3043,14 @@
       state.config.geminiModel = document.getElementById('cfg-gem-model').value;
       saveState(); updateConnectionsUI(); toast('Salvo!', 'ok');
     }
-    function saveAthleteProfileNotes() { state.config.athleteNotes = document.getElementById('cfg-athlete-notes').value.trim(); saveState(); toast('Regras salvas!', 'ok'); }
+    function saveAthleteProfileNotes() { state.config.athleteNotes = document.getElementById('cfg-athlete-notes').value.trim(); saveState(); toast('Regras salvas.', 'ok'); }
 
     function copyAllForGemini() {
       const pmc = computePMC(), sortedRd = [...state.readiness].sort((a,b)=>b.date.localeCompare(a.date));
       const done = state.workouts.filter(w=>w.status==='completed'||w.status==='partial').sort((a,b)=>a.date.localeCompare(b.date));
       const planned = state.workouts.filter(w=>w.status==='planned').sort((a,b)=>a.date.localeCompare(b.date));
       const md = [
-        `# PACOTE TELEMETRIA // TRI 70.3 (${new Date().toLocaleDateString('pt-BR')})`,
+        `# TRI 70.3 (${new Date().toLocaleDateString('pt-BR')})`,
         `FC Máx: ${state.config.hrMax} bpm · FTP: ${state.config.ftp} W`,
         state.config.athleteNotes ? `Regras Fixas: ${state.config.athleteNotes}` : '',
         `## Prontidão (7d)`,
@@ -3038,7 +3066,7 @@
         `Devolva o JSON com "workouts": [...] para eu aplicar no programa.`
       ].filter(Boolean).join('\n');
       copyTextFallback(md);
-      toast('Pacote copiado! Cole aqui na conversa.', 'ok');
+      toast('Copiado. Cole na conversa.', 'ok');
     }
 
     function openGeminiImportModal() { document.getElementById('gemini-paste-area').value = ''; document.getElementById('gemini-preview-box').classList.add('hidden'); document.getElementById('gemini-import-modal').classList.add('open'); }
@@ -3049,10 +3077,10 @@
       try {
         if (navigator.clipboard?.readText) {
           const txt = await navigator.clipboard.readText();
-          if (txt && (txt.includes('{') || txt.includes('['))) { document.getElementById('gemini-paste-area').value = txt; previewGeminiJson(); if (!silent) toast('Colado!', 'ok'); return; }
+          if (txt && (txt.includes('{') || txt.includes('['))) { document.getElementById('gemini-paste-area').value = txt; previewGeminiJson(); if (!silent) toast('Colado.', 'ok'); return; }
         }
       } catch {}
-      if (!silent) toast('Cole no campo abaixo.');
+      if (!silent) toast('Cole no campo.');
     }
 
     function previewGeminiJson() {
@@ -3094,7 +3122,7 @@
       if (parsed.config) { if (parsed.config.hrMax) state.config.hrMax = Number(parsed.config.hrMax); if (parsed.config.ftp) state.config.ftp = Number(parsed.config.ftp); }
       if (parsed.gear) { state.gear = parsed.gear.map(g => ({ ...g, updatedAt: Date.now() })); if (fbBase) fetch(`${fbBase}/gear.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(state.gear) }).catch(()=>{}); }
       saveState(); renderAll(); closeGeminiImportModal();
-      toast(`Atualização aplicada (${cnt} treino(s))!`, 'ok');
+      toast(`Atualização aplicada (${cnt} treino(s)).`, 'ok');
     }
 
     function applyPastedGeminiJson() {
@@ -3236,7 +3264,7 @@
       persistConnectionInputs(); // v4: ID/chave digitados mas não salvos também valem
       const id = (state.config.intervalsAthleteId || '').trim();
       const key = (state.config.intervalsApiKey || '').trim();
-      if (!id || !key) { if (!silent) toast('Informe ID e API Key do Intervals.icu.', 'err'); return; }
+      if (!id || !key) { if (!silent) toast('Falta o ID e a chave do Intervals.', 'err'); return; }
       const headers = { 'Authorization': 'Basic ' + btoa('API_KEY:' + key) };
       const oldest = localISO(new Date(Date.now() - 42*86400000)), newest = localISO(new Date()), newestEvents = localISO(new Date(Date.now() + 21*86400000)), base = `https://intervals.icu/api/v1/athlete/${encodeURIComponent(id)}`, fb = cleanUrl(state.config.firebaseUrl); // v7: eventos vão até hoje+21d (planejados futuros); activities/wellness ficam até hoje
       try {
@@ -3291,27 +3319,27 @@
           } catch { /* events inválidos: ignora e segue com activities/wellness */ }
         }
         state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); saveState(); renderAll();
-        if (!silent) toast(`Sincronizado (${cnt} treinos · ${matched} casados · ${evMerged.created + evMerged.updated} planejados do Intervals${pruned ? ` · ${pruned} planejado(s) removido(s)` : ''}${deduped ? ` · ${deduped} duplicado(s) unido(s)` : ''})!`, 'ok');
+        if (!silent) toast(`Sincronizado: ${cnt} treinos${pruned ? `, ${pruned} removido(s)` : ''}${deduped ? `, ${deduped} duplicado(s) unido(s)` : ''}.`, 'ok');
       } catch (err) { if (!silent) toast(err.message, 'err'); }
     }
 
     async function pushPlannedToIntervalsIcu() {
       persistConnectionInputs(); // v4: ID/chave digitados mas não salvos também valem
       const id = (state.config.intervalsAthleteId || '').trim(), key = (state.config.intervalsApiKey || '').trim();
-      if (!id || !key) { toast('Informe ID e API Key do Intervals.icu.', 'err'); return; }
+      if (!id || !key) { toast('Falta o ID e a chave do Intervals.', 'err'); return; }
       const wk = parseInt(document.getElementById('dash-week-select')?.value || String(state.calWeek||1), 10), list = state.workouts.filter(w=>w.week===wk && w.status==='planned');
       const cat = { swim:'Swim', bike:'Ride', run:'Run', brick:'Workout', strength:'Workout' };
       let ok = 0;
       for (const w of list) {
         try { const r = await fetch(`https://intervals.icu/api/v1/athlete/${encodeURIComponent(id)}/events`, { method:'POST', headers:{'Authorization':'Basic '+btoa('API_KEY:'+key),'Content-Type':'application/json'}, body:JSON.stringify({ category:'WORKOUT', type:cat[w.sport]||'Workout', start_date_local:`${w.date}T07:00:00`, name:w.title, description:w.desc||'', moving_time:(Number(w.planMin)||45)*60 }) }); if (r.ok) ok++; } catch {}
       }
-      toast(`${ok} treino(s) enviado(s) ao Intervals.icu!`, ok?'ok':'err');
+      toast(`${ok} treino(s) enviado(s) ao Intervals.`, ok?'ok':'err');
     }
 
     async function syncAllWithFirebase(silent = false) {
       persistConnectionInputs(); // v4: URL digitada mas não salva também vale
       const base = cleanUrl(state.config.firebaseUrl);
-      if (!base) { if (!silent) toast('Informe a URL do Firebase.', 'err'); return; }
+      if (!base) { if (!silent) toast('Falta a URL do Firebase.', 'err'); return; }
       try {
         const [r1, r2, r3] = await Promise.all([fetch(`${base}/prontidao.json`), fetch(`${base}/treinos.json`), fetch(`${base}/gear.json`).catch(() => null)]);
         // v4 — newest-wins por updatedAt: um remoto MAIS VELHO nunca apaga
@@ -3321,22 +3349,22 @@
         if (r2.ok) { const d = await r2.json(); if (d) Object.values(d).forEach(w => { if (!w?.id) return; const i = state.workouts.findIndex(x=>x.id===w.id); if (i>=0) { if (newerWins(state.workouts[i], w)) state.workouts[i]=w; } else state.workouts.push(w); }); }
         if (r3 && r3.ok) { const d = await r3.json(); if (d) { const remote = Array.isArray(d) ? d : Object.values(d); remote.forEach(g => { if (!g?.id) return; const i = state.gear.findIndex(x=>x.id===g.id); if (i>=0) { if (newerWins(state.gear[i], g)) state.gear[i]=g; } else state.gear.push(g); }); } }
         dedupeWorkouts();
-        saveState(); renderAll(); if (!silent) toast('Firebase sincronizado!', 'ok');
+        saveState(); renderAll(); if (!silent) toast('Firebase sincronizado.', 'ok');
       } catch { if (!silent) toast('Erro no Firebase.', 'err'); }
     }
 
     async function runAutoSync(manual = false) {
       const hasFb = !!cleanUrl(state.config.firebaseUrl), hasIcu = !!(state.config.intervalsAthleteId && state.config.intervalsApiKey);
-      if (!hasFb && !hasIcu) { if (manual) toast('Configure Firebase ou Intervals.icu.', 'err'); return; }
+      if (!hasFb && !hasIcu) { if (manual) toast('Configure o Firebase ou o Intervals.', 'err'); return; }
       if (hasFb) await syncAllWithFirebase(true);
       if (hasIcu) await syncIntervalsIcu(true);
       applyAutoAdaptationFromReadiness();
       applyPostWorkoutAdaptation(); // v5 — reavalia após o 1º treino do dia
-      if (manual) toast('Tudo sincronizado!', 'ok');
+      if (manual) toast('Tudo sincronizado.', 'ok');
     }
 
     function exportLocalJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download = `tri703-${localISO()}.json`; a.click(); }
-    function importLocalJson(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { state = {...state, ...JSON.parse(ev.target.result)}; backfillTimestamps(); saveState(); renderAll(); toast('Importado!', 'ok'); } catch { toast('JSON inválido', 'err'); } }; r.readAsText(f); }
+    function importLocalJson(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { state = {...state, ...JSON.parse(ev.target.result)}; backfillTimestamps(); saveState(); renderAll(); toast('Importado.', 'ok'); } catch { toast('JSON inválido', 'err'); } }; r.readAsText(f); }
 
     function renderChat() { document.getElementById('chat-messages').innerHTML = state.chat.map(m => `<div class="msg ${m.role}"><div class="msg-role mono">${m.role==='user'?'Você':'API'}</div><div class="msg-bubble">${esc(m.text)}</div></div>`).join(''); }
     function clearChat() { state.chat = [{ role:'model', text:'Chat limpo.' }]; saveState(); renderChat(); }
@@ -3361,8 +3389,8 @@
     async function testGeminiConnection() {
       persistConnectionInputs(); // v4: chave digitada mas não salva também vale
       const key = (state.config.geminiKey || '').trim();
-      if (!key) { toast('Informe a chave Gemini.', 'err'); return; }
-      try { const d = await callGeminiWithFallback(key, [{ role:'user', parts:[{ text:'OK' }] }]); toast(`Conectado (${state.config.geminiModel}): ${(d?.candidates?.[0]?.content?.parts?.[0]?.text||'OK').trim()}`, 'ok'); }
+      if (!key) { toast('Falta a chave do Gemini.', 'err'); return; }
+      try { const d = await callGeminiWithFallback(key, [{ role:'user', parts:[{ text:'OK' }] }]); toast('Conectado.', 'ok'); }
       catch (err) { toast(err.message, 'err'); state.chat.push({ role:'model', text:err.message }); saveState(); renderChat(); }
     }
 
@@ -3385,7 +3413,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
       dedupeWorkouts(); // v3: une na abertura duplicados locais (mesma data+modalidade).
-      document.getElementById('theme-text').textContent = state.config.dark ? 'Modo Claro' : 'Modo Escuro';
+      document.getElementById('theme-text').textContent = state.config.dark ? 'Modo claro' : 'Modo escuro';
       setViewMode(state.config.focusMode !== false);
       renderAll();
       // v4 — autosave da prontidão: qualquer edição nos campos rd-* (exceto
