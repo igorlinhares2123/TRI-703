@@ -1420,31 +1420,6 @@
       { id: 's4-4', week: 4, date: '2027-01-02', sport: 'bike', title: 'Bike // Transição Salvador (X2 Max)', desc: '1h30 em Z2. Início do ciclo completo.', planMin: 90, estTss: 70, zone: 'Z2', status: 'planned', blocks: makeBlocks(15, 75, 10, '12m Z1', '68m Z2', '10m Z1'), comments: [] }
     ];
 
-    const DEFAULT_WORKOUTS = [
-      { id: 's1-1', week: 1, date: '2026-12-07', sport: 'swim', title: 'Natação // Cotovelo Alto & Dorsal', desc: '900m: 200m solto + 8x50m educativo cotovelo alto + 6x50m foco dorsal.', planMin: 40, estTss: 32, zone: 'Técnica Z1-Z2', status: 'planned', blocks: makeBlocks(20, 65, 15, '200m Z1', '8x50m Educ + 6x50m', '100m Solto'), comments: [] },
-      { id: 's1-2', week: 1, date: '2026-12-07', sport: 'strength', title: 'Força em Casa // Tendão & Escápula', desc: 'Wall sit 4x40s + Agachamento excêntrico 3x10 + Ponte glúteo 3x12 + Y-T-W 3x10.', planMin: 25, estTss: 22, zone: 'Isometria', status: 'planned', blocks: makeBlocks(15, 75, 10, 'Mobilidade', 'Wall Sit + Excêntrico', 'Soltura'), comments: [] },
-      { id: 's1-3', week: 1, date: '2026-12-08', sport: 'bike', title: 'Bike MTB // Giro Leve Z2', desc: '55 min em Z2. Subidas com marchas leves e cadência > 85 rpm.', planMin: 55, estTss: 44, zone: 'Z2 (115-134 bpm)', targetMaxHr: 135, status: 'planned', blocks: makeBlocks(15, 70, 15, '10m Z1', '35m Z2 Cadência Alta', '10m Z1'), comments: [] },
-      { id: 's1-4', week: 1, date: '2026-12-09', sport: 'run', title: 'Corrida // Limiar Contínuo', desc: '7.5 km: 10 min leve + 20 min contínuos (4:25-4:35/km) + 5 min solto.', planMin: 35, estTss: 52, zone: 'Z3-Z4', targetPace: '04:30', status: 'planned', blocks: makeBlocks(25, 60, 15, '10m Z1-Z2', '20m Limiar', '5m Solto'), comments: [] },
-      { id: 's1-5', week: 1, date: '2026-12-10', sport: 'swim', title: 'Natação // Blocos 50m/100m', desc: '1000m: 200m aquec + 4x50m perna + 6x100m confortável (pausa 25s).', planMin: 40, estTss: 35, zone: 'Técnica Z2', status: 'planned', blocks: makeBlocks(20, 65, 15, '200m Z1', '6x100m Técnico', '100m Solto'), comments: [] },
-      { id: 's1-6', week: 1, date: '2026-12-11', sport: 'bike', title: 'Bike MTB // Base Aeróbica', desc: '50 min Z2 contínuo mantendo FC controlada.', planMin: 50, estTss: 40, zone: 'Z2', status: 'planned', blocks: makeBlocks(15, 70, 15, '8m Z1', '34m Z2', '8m Z1'), comments: [] },
-      { id: 's1-7', week: 1, date: '2026-12-12', sport: 'run', title: 'Corrida // Base Z2 (72h pós-limiar)', desc: '40 min estritamente leve. Caminhe em subidas se FC disparar.', planMin: 40, estTss: 36, zone: 'Z2', targetMaxHr: 135, status: 'planned', blocks: makeBlocks(15, 75, 10, '6m Z1', '30m Z2 Estrito', '4m Z1'), comments: [] },
-      { id: 's1-8', week: 1, date: '2026-12-13', sport: 'brick', title: 'Brick // MTB Z2 + Transição T2 + Trote', desc: '60 min MTB Z2 + T2 rápida + 15 min trote leve de adaptação.', planMin: 75, estTss: 65, zone: 'Z2 + T2', status: 'planned', blocks: makeBlocks(15, 65, 20, '10m Bike Z1', '50m Bike Z2 + T2', '15m Run Z2'), comments: [] },
-      { id: 's2-1', week: 2, date: '2026-12-14', sport: 'swim', title: 'Natação // Educativos + 50/100m', desc: '1100m: Educativos cotovelo alto + blocos 50m/100m.', planMin: 45, estTss: 38, zone: 'Z2', status: 'planned', blocks: makeBlocks(20, 65, 15, '200m Z1', '700m 50/100m', '200m Z1'), comments: [] },
-      { id: 's2-2', week: 2, date: '2026-12-15', sport: 'bike', title: 'Bike MTB // Cadência em Subidas', desc: '55 min em Z2 mantendo giro leve.', planMin: 55, estTss: 45, zone: 'Z2', status: 'planned', blocks: makeBlocks(15, 70, 15, '10m Z1', '35m Z2', '10m Z1'), comments: [] },
-      { id: 's2-3', week: 2, date: '2026-12-16', sport: 'run', title: 'Corrida // Limiar Contínuo', desc: '8 km: 10 min leve + 22 min contínuos (4:25-4:35/km) + 5 min solto.', planMin: 38, estTss: 56, zone: 'Z3-Z4', status: 'planned', blocks: makeBlocks(25, 60, 15, '10m Z1-Z2', '22m Limiar', '6m Solto'), comments: [] },
-      { id: 's2-4', week: 2, date: '2026-12-17', sport: 'swim', title: 'Natação // Série 8x100m', desc: '1200m: 200m aquec + 8x100m técnico (pausa 25s) + 200m solto.', planMin: 45, estTss: 42, zone: 'Z2', status: 'planned', blocks: makeBlocks(18, 66, 16, '200m Z1', '8x100m', '200m Z1'), comments: [] },
-      { id: 's2-5', week: 2, date: '2026-12-19', sport: 'run', title: 'Corrida // Base Z2 Controlada', desc: '45 min leve controlado.', planMin: 45, estTss: 40, zone: 'Z2', status: 'planned', blocks: makeBlocks(15, 75, 10, '7m Z1', '33m Z2', '5m Z1'), comments: [] },
-      { id: 's2-6', week: 2, date: '2026-12-20', sport: 'bike', title: 'Bike MTB // Longo 1h30 + Gut Training', desc: '1h30 em Z2 com 60g carbo/h.', planMin: 90, estTss: 74, zone: 'Z2 + Gut', status: 'planned', blocks: makeBlocks(12, 78, 10, '10m Z1', '70m Z2 + Carbo', '10m Z1'), comments: [] },
-      { id: 's3-1', week: 3, date: '2026-12-21', sport: 'swim', title: 'Natação // Blocos Sustentáveis', desc: '1300m: Blocos de 100m foco dorsal.', planMin: 50, estTss: 46, zone: 'Z2', status: 'planned', blocks: makeBlocks(15, 70, 15, '200m Z1', '900m 100s', '200m Z1'), comments: [] },
-      { id: 's3-2', week: 3, date: '2026-12-22', sport: 'bike', title: 'Bike MTB // Base Z2', desc: '60 min em Z2.', planMin: 60, estTss: 50, zone: 'Z2', status: 'planned', blocks: makeBlocks(15, 70, 15, '10m Z1', '40m Z2', '10m Z1'), comments: [] },
-      { id: 's3-3', week: 3, date: '2026-12-24', sport: 'swim', title: 'Natação // Alvo 10x100m', desc: '1400m: 200m aquec + 10x100m < 2:00/100m + 200m solto.', planMin: 50, estTss: 52, zone: '< 2:00/100m', status: 'planned', blocks: makeBlocks(15, 70, 15, '200m Z1', '10x100m', '200m Z1'), comments: [] },
-      { id: 's3-4', week: 3, date: '2026-12-26', sport: 'run', title: 'Corrida // Teste Controlado 10 km', desc: 'Avaliação 10 km (executar apenas se joelho estiver sem dor).', planMin: 48, estTss: 72, zone: 'Teste 10 km', status: 'planned', blocks: makeBlocks(15, 75, 10, '10m Aquec', '10 km Teste', '5m Solto'), comments: [] },
-      { id: 's3-5', week: 3, date: '2026-12-27', sport: 'bike', title: 'Bike MTB // Pico de Volume', desc: '1h50 em Z2 com nutrição.', planMin: 110, estTss: 90, zone: 'Z2 + Gut', status: 'planned', blocks: makeBlocks(10, 80, 10, '12m Z1', '86m Z2', '12m Z1'), comments: [] },
-      { id: 's4-1', week: 4, date: '2026-12-28', sport: 'swim', title: 'Natação // Técnico Leve', desc: '1000m técnico leve.', planMin: 40, estTss: 32, zone: 'Z1-Z2', status: 'planned', blocks: makeBlocks(20, 60, 20, '200m Z1', '600m Técnico', '200m Z1'), comments: [] },
-      { id: 's4-2', week: 4, date: '2026-12-29', sport: 'bike', title: 'Bike MTB // Z2 Leve', desc: '50 min Z2 leve.', planMin: 50, estTss: 38, zone: 'Z1-Z2', status: 'planned', blocks: makeBlocks(15, 70, 15, '8m Z1', '34m Z2', '8m Z1'), comments: [] },
-      { id: 's4-3', week: 4, date: '2026-12-30', sport: 'run', title: 'Corrida // Base Z2 Solto', desc: '30 min solto.', planMin: 30, estTss: 26, zone: 'Z2', status: 'planned', blocks: makeBlocks(15, 70, 15, '5m Z1', '20m Z2', '5m Z1'), comments: [] },
-      { id: 's4-4', week: 4, date: '2027-01-02', sport: 'bike', title: 'Bike // Transição Salvador (X2 Max)', desc: '1h30 em Z2. Início do ciclo completo.', planMin: 90, estTss: 70, zone: 'Z2', status: 'planned', blocks: makeBlocks(15, 75, 10, '12m Z1', '68m Z2', '10m Z1'), comments: [] }
-    ];
 
     function localISO(dt = new Date()) {
       const y = dt.getFullYear();
@@ -1851,6 +1826,46 @@
         toast('Treino pausado por saúde.', 'ok');
       }
       saveState(); renderAll();
+    }
+
+    // Adaptação automática do treino de hoje a partir da prontidão.
+    // Usa evaluateReadiness() (lógica já existente) e os mesmos limites de
+    // applyImprevisto('bad_sleep'): -25% de duração, teto FC 132.
+    // Nunca pula o treino sozinha: apenas reduz para recuperação leve Z1-Z2.
+    // Idempotente: adapta no máximo uma vez por dia por treino
+    // (flag w.autoAdaptedDate + marcador "[Auto:" na descrição).
+    function applyAutoAdaptationFromReadiness() {
+      try {
+        if (!state.readiness || !state.readiness.length) return false;
+        const today = localISO();
+        const sorted = [...state.readiness].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        const entry = sorted.find(r => r.date === today) || sorted[sorted.length - 1];
+        if (!entry || !entry.date) return false;
+        const ev = evaluateReadiness(entry);
+        const target = state.workouts.find(w => (w.date || '').split('T')[0] === today && w.status === 'planned')
+          || state.workouts.find(w => w.status === 'planned' && w.date >= today);
+        if (!target) return false;
+        if (target.autoAdaptedDate === today) return false;
+        if (String(target.desc || '').includes('[Auto:')) return false;
+        const knee = Number(entry.knee || 0);
+        const isLow = ev.total < 50 || knee >= 5;
+        const isModerate = ev.total >= 50 && ev.total < 75
+          && (Number(entry.sleepHrs || 0) < 6.5 || (ev.hrvPct || 0) <= -10 || (ev.rhrDelta || 0) >= 3);
+        if (!isLow && !isModerate) return false; // prontidão >= 75: mantém o plano
+        const origMin = Number(target.planMin) || 45;
+        const newMin = Math.max(25, Math.round(origMin * 0.75));
+        const reason = isLow ? `prontidão BAIXA (${ev.total})` : `prontidão MODERADA (${ev.total})`;
+        if (!target.origPlanMin) target.origPlanMin = origMin;
+        target.planMin = newMin;
+        target.targetMaxHr = 132;
+        target.deviationReason = 'Auto: Prontidão';
+        if (Number(target.estTss)) target.estTss = Math.max(5, Math.round(Number(target.estTss) * 0.75));
+        target.desc = `[Auto: ${reason} — treino reduzido -25% para recuperação leve Z1-Z2, teto FC 132] ` + (target.desc || '');
+        target.autoAdaptedDate = today;
+        saveState(); renderAll();
+        toast(`Adaptação automática: ${reason} — treino de hoje reduzido para ${newMin} min em Z1-Z2 leve (teto FC 132).`, 'ok');
+        return true;
+      } catch (e) { return false; }
     }
 
     function renderExpressCheckin() {
@@ -2688,6 +2703,7 @@
       if (!hasFb && !hasIcu) { if (manual) toast('Configure Firebase ou Intervals.icu.', 'err'); return; }
       if (hasFb) await syncAllWithFirebase(true);
       if (hasIcu) await syncIntervalsIcu(true);
+      applyAutoAdaptationFromReadiness();
       if (manual) toast('Tudo sincronizado!', 'ok');
     }
 
@@ -2742,6 +2758,10 @@
       setViewMode(state.config.focusMode !== false);
       renderAll();
       setTimeout(() => { runAutoSync(false); }, 600);
+      // Fallback: sem Intervals/Firebase o runAutoSync retorna cedo, então
+      // aplica a adaptação com os dados locais de prontidão mesmo assim.
+      // Idempotente: se o runAutoSync já adaptou, esta chamada não reaplica.
+      setTimeout(() => { applyAutoAdaptationFromReadiness(); }, 1200);
     });
   </script>
 </body>
