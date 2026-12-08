@@ -471,6 +471,13 @@
     .modal-card-sm { max-width: 480px; }
     .modal-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
     .modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .v3-section { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 6px; }
+    .v3-score { padding: 14px; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--bg-subtle); }
+    .v3-score-num { font-family: monospace; font-size: 34px; font-weight: 800; line-height: 1; min-width: 86px; }
+    .v3-zonebar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--bg-subtle); border: 1px solid var(--border); }
+    .v3-zonebar > div { height: 100%; }
+    .v3-legend { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+    .v3-hint { font-size: 11px; color: var(--text-muted); padding: 6px 8px; border-radius: 8px; background: var(--bg-subtle); border: 1px dashed var(--border); }
 
     .gloss-item { padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-subtle); display: flex; flex-direction: column; gap: 6px; }
     .gloss-section-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
@@ -1111,6 +1118,12 @@
       </div>
       <form class="modal-body" onsubmit="saveWorkoutModal(event)">
         <input type="hidden" id="wf-id" />
+        <div id="m-score-box" class="v3-score" style="display:none;"></div>
+        <div id="m-zones-wrap" style="display:none;">
+          <div class="v3-section">Zonas de FC — tempo em cada zona</div>
+          <div id="m-zones-bar" class="v3-zonebar"></div>
+          <div id="m-zones-legend" class="v3-legend mono"></div>
+        </div>
         <div id="m-blocks-wrap" class="zone-box stack" style="gap:6px;">
           <div class="flex-between"><span class="kicker mono">Blocos</span><div class="flex-wrap"><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="exportCurrentZWO()">.ZWO</button><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="copyCurrentWorkoutSheet()">Copiar Ficha</button></div></div>
           <div id="m-blocks-list" style="display:flex; flex-direction:column; gap:3px; font-size:11px;"></div>
@@ -1170,6 +1183,7 @@
         <div id="fields-bike" class="zone-box stack hidden" style="gap:8px;">
           <div class="grid-3" style="gap:8px;">
             <div><label class="label">Watts Méd</label><input class="input mono" type="number" id="wf-bk-watts" /></div>
+            <div id="wf-bk-nometer" class="v3-hint" style="display:none; grid-column: 1 / -1;">Sem medidor de potência nesta bike — os campos de watts ficam em branco por falta de sensor, não por falha do sync.</div>
             <div><label class="label">NP (W)</label><input class="input mono" type="number" id="wf-bk-np" /></div>
             <div><label class="label">Cad (rpm)</label><input class="input mono" type="number" id="wf-bk-cad" /></div>
             <div><label class="label">E/D (%)</label><input class="input mono" type="text" id="wf-bk-lr" /></div>
@@ -2304,6 +2318,93 @@
     function renderModalComments() { document.getElementById('wf-comments-list').innerHTML = modalCommentsTemp.map(c => `<div style="font-size:11px;"><strong>${esc(c.author)}:</strong> ${esc(c.text)}</div>`).join(''); }
     function addWorkoutComment() { const t = document.getElementById('wf-comment-text').value.trim(); if (!t) return; modalCommentsTemp.push({ author: document.getElementById('wf-comment-author').value, text: t, date: new Date().toLocaleDateString('pt-BR') }); document.getElementById('wf-comment-text').value = ''; renderModalComments(); }
 
+    // v3 — riqueza do registro: quanto mais campos preenchidos (Joelho, PSE, nota...), melhor.
+    function workoutRichness(w) {
+      if (!w) return 0;
+      let s = 0;
+      if (w.pain != null) s += 3;
+      if (w.rpe != null) s += 2;
+      if (w.deviationReason) s += 2;
+      if (Array.isArray(w.comments) && w.comments.length) s += 2;
+      if (w.intervalsId) s += 2;
+      if (w.decoupling != null) s += 1;
+      if (w.cal != null) s += 1;
+      if (w.zones && Object.values(w.zones).some(v => Number(v) > 0)) s += 1;
+      if (w.hrAvg != null) s += 1;
+      return s;
+    }
+    function mergeMissingFields(keep, dup) {
+      ['cal','bikeElev','bikeTemp','bikeCad','decoupling','hrAvg','hrMax','bikeWatts','bikeNP','bikeLR','distKm','actualMin','swimPace','runNGP'].forEach(f => { if ((keep[f] == null || keep[f] === '' || keep[f] === 0) && dup[f] != null && dup[f] !== '') keep[f] = dup[f]; });
+      if (keep.pain == null && dup.pain != null) keep.pain = dup.pain;
+      if (keep.rpe == null && dup.rpe != null) keep.rpe = dup.rpe;
+      if (!keep.deviationReason && dup.deviationReason) keep.deviationReason = dup.deviationReason;
+      if (dup.intervalsId && !keep.intervalsId) keep.intervalsId = dup.intervalsId;
+      if (dup.intervalsEventId && !keep.intervalsEventId) keep.intervalsEventId = dup.intervalsEventId;
+      if (Array.isArray(dup.comments) && dup.comments.length) {
+        keep.comments = [...(keep.comments || []), ...dup.comments.filter(c => !(keep.comments || []).some(k => k.text === c.text))];
+      }
+      const kz = keep.zones || {}, dz = dup.zones || {};
+      if (!Object.values(kz).some(v => Number(v) > 0) && Object.values(dz).some(v => Number(v) > 0)) keep.zones = { ...dz };
+      if (keep.tss == null && dup.tss != null) keep.tss = dup.tss;
+    }
+    // v3 — zonas FC do Intervals: icu_zone_times (segundos por zona) ou objeto z1..z5.
+    function zonesFromIntervals(a, old) {
+      const arr = a.icu_zone_times || a.icu_hr_zone_times || a.hr_zone_times;
+      if (Array.isArray(arr) && arr.length >= 5) {
+        const toMin = v => Math.round(((Number(v) || 0) / 60) * 10) / 10;
+        return { z1: toMin(arr[0]), z2: toMin(arr[1]), z3: toMin(arr[2]), z4: toMin(arr[3]), z5: toMin(arr[4]) };
+      }
+      const obj = a.icu_hr_zones || a.hr_zones;
+      if (obj && typeof obj === 'object' && ['z1','z2','z3','z4','z5'].some(k => obj[k] != null)) {
+        return { z1: Number(obj.z1) || 0, z2: Number(obj.z2) || 0, z3: Number(obj.z3) || 0, z4: Number(obj.z4) || 0, z5: Number(obj.z5) || 0 };
+      }
+      return (old && old.zones) ? { ...old.zones } : { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0 };
+    }
+    // v3 — deduplicação: UM treino executado por data+modalidade. Mantém o registro
+    // mais rico (o do tablet, com Joelho/PSE/nota), funde o que faltar e apaga o
+    // duplicado também no Firebase, para celular e tablet convergirem.
+    function dedupeWorkouts() {
+      const groups = {};
+      state.workouts.forEach(w => { if (w.status !== 'completed' && w.status !== 'partial') return; const k = ((w.date || '').split('T')[0]) + '|' + w.sport; (groups[k] = groups[k] || []).push(w); });
+      const removeIds = new Set(), fb = cleanUrl(state.config.firebaseUrl);
+      for (const k in groups) {
+        const list = groups[k]; if (list.length < 2) continue;
+        const sorted = [...list].sort((a, b) => workoutRichness(b) - workoutRichness(a));
+        const keep = sorted[0];
+        for (const dup of sorted.slice(1)) {
+          mergeMissingFields(keep, dup);
+          removeIds.add(dup.id);
+          if (fb && dup.id) fetch(`${fb}/treinos/${encodeURIComponent(dup.id)}.json`, { method: 'DELETE' }).catch(() => {});
+        }
+      }
+      if (removeIds.size) { state.workouts = state.workouts.filter(w => !removeIds.has(w.id)); saveState(); }
+      return removeIds.size;
+    }
+    const ZONE_COLORS = ['#38BDF8', '#22C55E', '#F59E0B', '#F97316', '#DC2626'];
+    // v3 — resumo do treino feito: nota única com o motivo, e barra de zonas.
+    function renderWorkoutSummary(w) {
+      const box = document.getElementById('m-score-box'), zw = document.getElementById('m-zones-wrap'), nm = document.getElementById('wf-bk-nometer');
+      if (nm) nm.style.display = (w && (w.sport === 'bike' || w.sport === 'brick') && !w.bikeWatts && !w.bikeNP) ? 'block' : 'none';
+      if (!box || !zw) return;
+      if (!w || (w.status !== 'completed' && w.status !== 'partial')) { box.style.display = 'none'; zw.style.display = 'none'; return; }
+      const a = auditWorkout(w), sc = getExecutionScore(w, a);
+      const m = calcWorkoutMetrics(w), tss = Number(w.tss) || m.tss;
+      const why = (a.issues && a.issues.length) ? a.issues.join(' · ') : 'Dentro do alvo — tempo, FC e joelho ok.';
+      const ifTxt = w.ifactor != null ? w.ifactor : (m.ifactor != null ? m.ifactor : '--');
+      box.innerHTML = `<div style="display:flex;align-items:center;gap:14px;"><div class="v3-score-num" style="color:${sc >= 90 ? '#16A34A' : sc >= 70 ? '#D97706' : '#DC2626'};">${sc}<span style="font-size:13px;color:var(--text-muted);">/100</span></div><div style="min-width:0;"><div style="font-weight:800;font-size:14px;">${esc(a.label || 'Treino feito')}</div><div style="font-size:12px;color:var(--text-secondary);">${esc(why)}</div><div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">TSS ${tss} · IF ${ifTxt} · ${Number(w.distKm) || '--'} km em ${Number(w.actualMin) || Number(w.planMin) || '--'} min</div></div></div>`;
+      box.style.display = 'block';
+      const z = w.zones || {}, vals = ['z1','z2','z3','z4','z5'].map(k => Number(z[k]) || 0), total = vals.reduce((s, v) => s + v, 0);
+      const bar = document.getElementById('m-zones-bar'), leg = document.getElementById('m-zones-legend');
+      if (total > 0) {
+        bar.innerHTML = vals.map((v, i) => v > 0 ? `<div title="Z${i + 1}: ${v} min" style="width:${(v / total * 100).toFixed(1)}%;background:${ZONE_COLORS[i]};"></div>` : '').join('');
+        leg.textContent = vals.map((v, i) => `Z${i + 1} ${v}m`).join(' · ');
+      } else {
+        bar.innerHTML = `<div style="padding:8px;font-size:12px;color:var(--text-muted);">Zonas ainda não vieram do Intervals para este treino.</div>`;
+        leg.textContent = '';
+      }
+      zw.style.display = 'block';
+    }
+
     function openWorkoutModal(id) {
       const w = state.workouts.find(x => x.id === id); if (!w) return;
       document.getElementById('m-dot').style.background = (SPORT_META[w.sport] || SPORT_META.run).color;
@@ -2324,6 +2425,7 @@
       document.getElementById('wf-rn-ngp').value = w.runNGP || ''; document.getElementById('wf-rn-cad').value = w.runCad || ''; document.getElementById('wf-rn-stride').value = w.runStride || ''; document.getElementById('wf-rn-gct').value = w.runGCT || ''; document.getElementById('wf-rn-vo').value = w.runVO || ''; document.getElementById('wf-rn-pwr').value = w.runPwr || '';
       document.getElementById('wf-br-t1').value = w.brickT1 || ''; document.getElementById('wf-br-t2').value = w.brickT2 || ''; document.getElementById('wf-br-bkm').value = w.brickBkm || ''; document.getElementById('wf-br-rkm').value = w.brickRkm || '';
       modalCommentsTemp = [...(w.comments||[])]; renderModalComments(); populateGearSelect(w.gearId||''); toggleModalityFields();
+      renderWorkoutSummary(w);
       document.getElementById('wf-del-btn').classList.remove('hidden'); document.getElementById('workout-modal').classList.add('open');
     }
 
@@ -2335,6 +2437,7 @@
       document.getElementById('wf-plan').value = sp==='brick'?75:45; document.getElementById('wf-status').value = 'completed';
       ['wf-amin','wf-target-pace','wf-target-hr','wf-dev-reason','wf-distkm','wf-hravg','wf-hrmax','wf-cal','wf-rpe','wf-pain','wf-decouple','wf-z1','wf-z2','wf-z3','wf-z4','wf-z5','wf-sw-pace','wf-sw-spm','wf-sw-swolf','wf-bk-watts','wf-bk-np','wf-bk-cad','wf-bk-lr','wf-bk-elev','wf-bk-temp','wf-rn-ngp','wf-rn-cad','wf-rn-stride','wf-rn-gct','wf-rn-vo','wf-rn-pwr','wf-br-t1','wf-br-t2','wf-br-bkm','wf-br-rkm'].forEach(i => document.getElementById(i).value = '');
       modalCommentsTemp = []; renderModalComments(); populateGearSelect(''); toggleModalityFields();
+      renderWorkoutSummary(null);
       document.getElementById('wf-del-btn').classList.add('hidden'); document.getElementById('workout-modal').classList.add('open');
     }
 
@@ -2628,6 +2731,71 @@
 
     function mapIntervalsSport(t) { const s = String(t||'').toLowerCase(); if (s.includes('swim')) return 'swim'; if (s.includes('ride')||s.includes('bike')||s.includes('cycl')) return 'bike'; if (s.includes('run')||s.includes('walk')) return 'run'; return 'strength'; }
 
+    // Treinador -> Intervals -> Site: importa treinos PLANEJADOS do Intervals.icu (/events).
+    // Chamado por syncIntervalsIcu() depois de casar as atividades feitas.
+    // - Identifica por intervalsEventId, ou por data+modalidade (+nome quando houver).
+    // - Nunca apaga treinos locais que não estão no Intervals.
+    // - Nunca sobrescreve um treino já executado (completed/partial).
+    // - Retorna { created, updated } para o toast do sync.
+    function mergeIntervalsEvents(events) {
+      let created = 0, updated = 0;
+      if (!Array.isArray(events)) return { created, updated };
+      const WORKOUT_TYPES = ['Ride', 'Run', 'Swim', 'Workout'];
+      for (const ev of events) {
+        if (!ev || ev.id == null) continue;
+        const cat = String(ev.category || '');
+        const type = String(ev.type || '');
+        const isWorkout = cat === 'WORKOUT' || WORKOUT_TYPES.includes(type);
+        if (!isWorkout) continue;
+        const dStr = String(ev.start_date_local || ev.start_date || '').split('T')[0];
+        if (!dStr) continue;
+        const sp = mapIntervalsSport(type || ev.name || '');
+        const mins = ev.moving_time ? Math.max(1, Math.round(Number(ev.moving_time) / 60)) : null;
+        const load = ev.icu_training_load != null ? Math.round(Number(ev.icu_training_load)) : (ev.training_load != null ? Math.round(Number(ev.training_load)) : null);
+        // 1) match por intervalsEventId
+        let idx = state.workouts.findIndex(w => String(w.intervalsEventId || '') === String(ev.id));
+        // 2) match por data+modalidade (+nome, quando houver mais de um na mesma data).
+        // Busca em TODOS os status: se o treino do dia já foi executado, ele é
+        // encontrado aqui e apenas marcado com intervalsEventId — sem criar um
+        // segundo treino 'planned' fantasma no mesmo dia.
+        if (idx < 0) {
+          const sameDay = state.workouts
+            .map((w, i) => ({ w, i }))
+            .filter(({ w }) => w.sport === sp && String(w.date || '').split('T')[0] === dStr);
+          if (sameDay.length) {
+            const isPlanned = ({ w }) => w.status === 'planned';
+            const byName = sameDay.find(({ w }) => isPlanned({ w }) && ev.name && String(w.title || '').trim().toLowerCase() === String(ev.name).trim().toLowerCase());
+            idx = (byName || sameDay.find(isPlanned) || sameDay[0]).i;
+          }
+        }
+        if (idx >= 0) {
+          const w = state.workouts[idx];
+          // Não sobrescreve o executado: mantém o que foi feito no dia.
+          if (w.status === 'completed' || w.status === 'partial') { w.intervalsEventId = ev.id; continue; }
+          w.intervalsEventId = ev.id;
+          if (ev.name) w.title = ev.name;
+          if (ev.description != null) w.desc = ev.description;
+          if (mins) { w.planMin = mins; if (load != null) w.estTss = load; }
+          w.week = getWeekFromDate(dStr);
+          updated++;
+        } else {
+          const nw = {
+            id: 'icu-ev-' + ev.id, intervalsEventId: ev.id,
+            week: getWeekFromDate(dStr), date: dStr, sport: sp,
+            title: ev.name || 'Treino', desc: ev.description || 'Intervals.icu',
+            planMin: mins || 45, estTss: load != null ? load : Math.round((mins || 45) * 0.75),
+            zone: '', status: 'planned',
+            blocks: makeBlocks(15, 70, 15, 'Aquec.', 'Principal', 'Solto'),
+            comments: []
+          };
+          state.workouts.push(nw);
+          created++;
+        }
+      }
+      return { created, updated };
+    }
+
+
     async function syncIntervalsIcu(silent = false) {
       const id = (document.getElementById('cfg-icu-id')?.value || state.config.intervalsAthleteId || '').trim();
       const key = (document.getElementById('cfg-icu-key')?.value || state.config.intervalsApiKey || '').trim();
@@ -2635,7 +2803,7 @@
       const headers = { 'Authorization': 'Basic ' + btoa('API_KEY:' + key) };
       const oldest = localISO(new Date(Date.now() - 42*86400000)), newest = localISO(new Date()), base = `https://intervals.icu/api/v1/athlete/${encodeURIComponent(id)}`, fb = cleanUrl(state.config.firebaseUrl);
       try {
-        const [aRes, wRes] = await Promise.all([fetch(`${base}/activities?oldest=${oldest}&newest=${newest}`, {headers}), fetch(`${base}/wellness?oldest=${oldest}&newest=${newest}`, {headers})]);
+        const [aRes, wRes, eRes] = await Promise.all([fetch(`${base}/activities?oldest=${oldest}&newest=${newest}`, {headers}), fetch(`${base}/wellness?oldest=${oldest}&newest=${newest}`, {headers}), fetch(`${base}/events?oldest=${oldest}&newest=${newest}`, {headers}).catch(() => null)]);
         if (!aRes.ok) throw new Error('Falha Intervals.icu');
         const acts = await aRes.json();
         let cnt = 0, matched = 0;
@@ -2649,10 +2817,16 @@
             if (idx < 0) {
               idx = state.workouts.findIndex(w => w.status==='planned' && w.sport===sp && (w.date||'').split('T')[0]===dStr);
               if (idx < 0) { const t0 = new Date(dStr+'T12:00:00').getTime(); idx = state.workouts.findIndex(w => w.status==='planned' && w.sport===sp && w.date && Math.abs(new Date(w.date.split('T')[0]+'T12:00:00').getTime()-t0)/86400000 <= 1); }
+              // v3: já executado sem intervalsId (ex.: registrado à mão no tablet, com Joelho/PSE/nota).
+              // Casa por data+modalidade e funde nele, em vez de criar um segundo registro.
+              if (idx < 0) {
+                const done = state.workouts.map((w, i) => ({ w, i })).filter(({ w }) => (w.status === 'completed' || w.status === 'partial') && w.sport === sp && (w.date || '').split('T')[0] === dStr);
+                if (done.length) { done.sort((x, y) => workoutRichness(y.w) - workoutRichness(x.w)); idx = done[0].i; }
+              }
               if (idx >= 0) matched++;
             }
             const old = idx >= 0 ? state.workouts[idx] : null;
-            const nw = { ...(old||{}), id: old?old.id:('icu-'+a.id), intervalsId: a.id, week: getWeekFromDate(dStr), date: dStr, sport: sp, title: (old&&!String(old.id||'').startsWith('icu-'))?old.title:(a.name||'Treino'), desc: old?.desc||'Intervals.icu', planMin: old?.planMin||mins, actualMin: mins, distKm, hrAvg: a.average_heartrate?Math.round(a.average_heartrate):(old?.hrAvg||null), hrMax: a.max_heartrate?Math.round(a.max_heartrate):(old?.hrMax||null), bikeWatts: a.icu_average_watts?Math.round(a.icu_average_watts):(old?.bikeWatts||null), bikeNP: a.icu_weighted_avg_watts?Math.round(a.icu_weighted_avg_watts):(old?.bikeNP||null), runCad: sp==='run'&&a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):(old?.runCad||null), status: 'completed', comments: old?.comments||[] };
+            const nw = { ...(old||{}), id: old?old.id:('icu-'+a.id), intervalsId: a.id, week: getWeekFromDate(dStr), date: dStr, sport: sp, title: (old&&!String(old.id||'').startsWith('icu-'))?old.title:(a.name||'Treino'), desc: old?.desc||'Intervals.icu', planMin: old?.planMin||mins, actualMin: mins, distKm, hrAvg: a.average_heartrate?Math.round(a.average_heartrate):(old?.hrAvg||null), hrMax: a.max_heartrate?Math.round(a.max_heartrate):(old?.hrMax||null), cal: a.calories!=null?Math.round(a.calories):(old?.cal??null), decoupling: a.decoupling!=null?Number(Number(a.decoupling).toFixed(1)):(old?.decoupling??null), rpe: old?.rpe!=null?old.rpe:(a.perceived_exertion!=null?Math.round(a.perceived_exertion):null), zones: zonesFromIntervals(a, old), bikeWatts: a.icu_average_watts?Math.round(a.icu_average_watts):(a.average_watts?Math.round(a.average_watts):(old?.bikeWatts||null)), bikeNP: a.icu_weighted_avg_watts?Math.round(a.icu_weighted_avg_watts):(a.weighted_avg_watts?Math.round(a.weighted_avg_watts):(old?.bikeNP||null)), bikeCad: (sp==='bike'||sp==='brick')&&a.average_cadence?Math.round(a.average_cadence):(old?.bikeCad||null), bikeElev: (sp==='bike'||sp==='brick')&&a.total_elevation_gain!=null?Math.round(a.total_elevation_gain):(old?.bikeElev??null), bikeTemp: (sp==='bike'||sp==='brick')&&a.average_temp!=null?Math.round(a.average_temp):(old?.bikeTemp??null), runCad: sp==='run'&&a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):(old?.runCad||null), status: 'completed', comments: old?.comments||[] };
             const c = calcWorkoutMetrics(nw); nw.tss = a.icu_training_load?Math.round(a.icu_training_load):c.tss; nw.ifactor = a.icu_intensity?Number((a.icu_intensity/100).toFixed(2)):c.ifactor; nw.vi = a.icu_variability_index?Number(Number(a.icu_variability_index).toFixed(2)):c.vi; nw.ef = c.ef;
             autoLogGearForWorkout(nw);
             if (idx >= 0) state.workouts[idx] = nw; else state.workouts.push(nw);
@@ -2660,6 +2834,7 @@
             if (fb) fetch(`${fb}/treinos/${encodeURIComponent(nw.id)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(nw) }).catch(()=>{});
           }
         }
+        const deduped = dedupeWorkouts();
         if (wRes.ok) {
           const wells = await wRes.json();
           if (Array.isArray(wells)) wells.forEach(w => {
@@ -2670,8 +2845,12 @@
             if (fb) fetch(`${fb}/prontidao/${encodeURIComponent(m.date)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(m) }).catch(()=>{});
           });
         }
+        let evMerged = { created: 0, updated: 0 };
+        if (eRes && eRes.ok) {
+          try { evMerged = mergeIntervalsEvents(await eRes.json()); } catch { /* events inválidos: ignora e segue com activities/wellness */ }
+        }
         state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); saveState(); renderAll();
-        if (!silent) toast(`Sincronizado (${cnt} treinos · ${matched} casados)!`, 'ok');
+        if (!silent) toast(`Sincronizado (${cnt} treinos · ${matched} casados · ${evMerged.created + evMerged.updated} planejados do Intervals${deduped ? ` · ${deduped} duplicado(s) unido(s)` : ''})!`, 'ok');
       } catch (err) { if (!silent) toast(err.message, 'err'); }
     }
 
@@ -2694,6 +2873,7 @@
         const [r1, r2] = await Promise.all([fetch(`${base}/prontidao.json`), fetch(`${base}/treinos.json`)]);
         if (r1.ok) { const d = await r1.json(); if (d) Object.values(d).forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); if (i>=0) state.readiness[i]=r; else state.readiness.push(r); }); state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); }
         if (r2.ok) { const d = await r2.json(); if (d) Object.values(d).forEach(w => { if (!w?.id) return; const i = state.workouts.findIndex(x=>x.id===w.id); if (i>=0) state.workouts[i]=w; else state.workouts.push(w); }); }
+        dedupeWorkouts();
         saveState(); renderAll(); if (!silent) toast('Firebase sincronizado!', 'ok');
       } catch { if (!silent) toast('Erro no Firebase.', 'err'); }
     }
@@ -2754,6 +2934,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
+      dedupeWorkouts(); // v3: une na abertura duplicados locais (mesma data+modalidade).
       document.getElementById('theme-text').textContent = state.config.dark ? 'Modo Claro' : 'Modo Escuro';
       setViewMode(state.config.focusMode !== false);
       renderAll();
