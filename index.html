@@ -2756,6 +2756,18 @@
       return s;
     }
     function mergeMissingFields(keep, dup) {
+      // v11: se o duplicado é um treino corrigido pela trilha GPX (script v2.3) e o
+      // registro mantido não é, a distância/duração do duplicado vencem — o resumo
+      // do Health Sync e o Intervals inflam a distância (09/12: 16.23 km vs 12.29 km).
+      if (dup.gpxCorrected && !keep.gpxCorrected) {
+        if (dup.distKm != null) keep.distKm = dup.distKm;
+        if (dup.actualMin != null) keep.actualMin = dup.actualMin;
+        if (dup.planMin != null) keep.planMin = dup.planMin;
+        if (dup.hrAvg != null) keep.hrAvg = dup.hrAvg;
+        if (dup.hrMax != null) keep.hrMax = dup.hrMax;
+        if (dup.cal != null) keep.cal = dup.cal;
+        keep.gpxCorrected = true;
+      }
       ['cal','bikeElev','bikeTemp','bikeCad','decoupling','hrAvg','hrMax','bikeWatts','bikeNP','bikeLR','distKm','actualMin','swimPace','runNGP'].forEach(f => { if ((keep[f] == null || keep[f] === '' || keep[f] === 0) && dup[f] != null && dup[f] !== '') keep[f] = dup[f]; });
       if (keep.pain == null && dup.pain != null) keep.pain = dup.pain;
       if (keep.rpe == null && dup.rpe != null) keep.rpe = dup.rpe;
@@ -3345,7 +3357,13 @@
               if (idx >= 0) matched++;
             }
             const old = idx >= 0 ? state.workouts[idx] : null;
-            const nw = { ...(old||{}), id: old?old.id:('icu-'+a.id), intervalsId: a.id, week: getWeekFromDate(dStr), date: dStr, sport: sp, title: (old&&!String(old.id||'').startsWith('icu-'))?old.title:(a.name||'Treino'), desc: old?.desc||'Intervals.icu', planMin: old?.planMin||mins, actualMin: mins, distKm, hrAvg: a.average_heartrate?Math.round(a.average_heartrate):(old?.hrAvg||null), hrMax: a.max_heartrate?Math.round(a.max_heartrate):(old?.hrMax||null), cal: a.calories!=null?Math.round(a.calories):(old?.cal??null), decoupling: a.decoupling!=null?Number(Number(a.decoupling).toFixed(1)):(old?.decoupling??null), rpe: old?.rpe!=null?old.rpe:(a.perceived_exertion!=null?Math.round(a.perceived_exertion):null), zones: zonesFromIntervals(a, old), bikeWatts: a.icu_average_watts?Math.round(a.icu_average_watts):(a.average_watts?Math.round(a.average_watts):(old?.bikeWatts||null)), bikeNP: a.icu_weighted_avg_watts?Math.round(a.icu_weighted_avg_watts):(a.weighted_avg_watts?Math.round(a.weighted_avg_watts):(old?.bikeNP||null)), bikeCad: (sp==='bike'||sp==='brick')&&a.average_cadence?Math.round(a.average_cadence):(old?.bikeCad||null), bikeElev: (sp==='bike'||sp==='brick')&&a.total_elevation_gain!=null?Math.round(a.total_elevation_gain):(old?.bikeElev??null), bikeTemp: (sp==='bike'||sp==='brick')&&a.average_temp!=null?Math.round(a.average_temp):(old?.bikeTemp??null), runCad: sp==='run'&&a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):(old?.runCad||null), status: 'completed', comments: old?.comments||[], updatedAt: Date.now() };
+            // v11: o treino do Health Sync corrigido pela trilha GPX (script v2.3, gpxCorrected)
+            // é a fonte fiel de distância/duração — o Intervals NÃO pode sobrescrevê-los.
+            // A atividade do Intervals veio do próprio Health Sync (.fit) e traz a mesma
+            // distância inflada (09/12: 16.23 km) e um moving_time errado (34 min). O Intervals
+            // só acrescenta o que o Health Sync não tem: zonas, carga (TSS), potência, etc.
+            const hsGpx = old && old.gpxCorrected && old.distKm != null && old.actualMin != null;
+            const nw = { ...(old||{}), id: old?old.id:('icu-'+a.id), intervalsId: a.id, week: getWeekFromDate(dStr), date: dStr, sport: sp, title: (old&&!String(old.id||'').startsWith('icu-'))?old.title:(a.name||'Treino'), desc: old?.desc||'Intervals.icu', planMin: old?.planMin||mins, actualMin: hsGpx ? old.actualMin : mins, distKm: hsGpx ? old.distKm : distKm, hrAvg: hsGpx && old.hrAvg != null ? old.hrAvg : (a.average_heartrate?Math.round(a.average_heartrate):(old?.hrAvg||null)), hrMax: hsGpx && old.hrMax != null ? old.hrMax : (a.max_heartrate?Math.round(a.max_heartrate):(old?.hrMax||null)), cal: hsGpx && old.cal != null ? old.cal : (a.calories!=null?Math.round(a.calories):(old?.cal??null)), decoupling: a.decoupling!=null?Number(Number(a.decoupling).toFixed(1)):(old?.decoupling??null), rpe: old?.rpe!=null?old.rpe:(a.perceived_exertion!=null?Math.round(a.perceived_exertion):null), zones: zonesFromIntervals(a, old), bikeWatts: a.icu_average_watts?Math.round(a.icu_average_watts):(a.average_watts?Math.round(a.average_watts):(old?.bikeWatts||null)), bikeNP: a.icu_weighted_avg_watts?Math.round(a.icu_weighted_avg_watts):(a.weighted_avg_watts?Math.round(a.weighted_avg_watts):(old?.bikeNP||null)), bikeCad: (sp==='bike'||sp==='brick')&&a.average_cadence?Math.round(a.average_cadence):(old?.bikeCad||null), bikeElev: (sp==='bike'||sp==='brick')&&a.total_elevation_gain!=null?Math.round(a.total_elevation_gain):(old?.bikeElev??null), bikeTemp: (sp==='bike'||sp==='brick')&&a.average_temp!=null?Math.round(a.average_temp):(old?.bikeTemp??null), runCad: sp==='run'&&a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):(old?.runCad||null), status: 'completed', comments: old?.comments||[], updatedAt: Date.now() };
             const c = calcWorkoutMetrics(nw); nw.tss = a.icu_training_load?Math.round(a.icu_training_load):c.tss; nw.ifactor = a.icu_intensity?Number((a.icu_intensity/100).toFixed(2)):c.ifactor; nw.vi = a.icu_variability_index?Number(Number(a.icu_variability_index).toFixed(2)):c.vi; nw.ef = c.ef;
             autoLogGearForWorkout(nw);
             if (idx >= 0) state.workouts[idx] = nw; else state.workouts.push(nw);
