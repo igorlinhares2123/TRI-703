@@ -1244,7 +1244,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'tri703_v8';
+    const STORAGE_KEY = 'tri703_v9';
     const LEGACY_STORAGE_PREFIX = 'tri703_';
     const SPORT_META = {
       swim: { label: 'Natação', color: '#0284C7' },
@@ -1533,7 +1533,7 @@
       try {
         let raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) {
-          // v8 — migração única: os dados salvos na chave antiga passam para
+          // v9 — migração única: os dados salvos na chave antiga passam para
           // a nova sem perder nada; a chave antiga é removida depois.
           try {
             for (let i = 0; i < localStorage.length; i++) {
@@ -1641,6 +1641,13 @@
     function esc(s) {
       return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     }
+    // v9 — dado ausente se mostra como '—', nunca como número inventado.
+    function fmtVal(v, unit) { return (v === null || v === undefined || v === '' || (typeof v === 'number' && isNaN(v))) ? '—' : v + unit; }
+    function fmtHM(v) { // v10: horas+minutos para sono, ex. 6.683 -> "6h41min"; null -> "—". Só exibição, o valor guardado continua em horas decimais.
+      if (v === null || v === undefined || v === '' || (typeof v === 'number' && isNaN(v))) return '—';
+      const totalMin = Math.round(Number(v) * 60), h = Math.floor(totalMin / 60), m = totalMin % 60;
+      return h + 'h' + String(m).padStart(2, '0') + 'min';
+    }
 
     function copyTextFallback(str) {
       const ta = document.createElement('textarea');
@@ -1741,11 +1748,14 @@
     let nutHrsManual = false;
 
     function getBaselines(excludeDate = null) {
+      // v9 — só valores REAIS entram na base; sem histórico, base é null
+      // (nunca 60/51 inventados) e o pilar é pulado na avaliação.
       const list = state.readiness.filter(r => r.date !== excludeDate).slice(-28);
-      if (!list.length) return { hrvBase: 60, rhrBase: 51 };
-      const hrvBase = list.reduce((a, r) => a + (Number(r.hrv) || 60), 0) / list.length;
-      const rhrBase = list.reduce((a, r) => a + (Number(r.rhr) || 51), 0) / list.length;
-      return { hrvBase: Number(hrvBase.toFixed(1)), rhrBase: Number(rhrBase.toFixed(1)) };
+      const hrvVals = list.map(r => Number(r.hrv)).filter(v => v > 0);
+      const rhrVals = list.map(r => Number(r.rhr)).filter(v => v > 0);
+      const hrvBase = hrvVals.length ? Number((hrvVals.reduce((a, b) => a + b, 0) / hrvVals.length).toFixed(1)) : null;
+      const rhrBase = rhrVals.length ? Number((rhrVals.reduce((a, b) => a + b, 0) / rhrVals.length).toFixed(1)) : null;
+      return { hrvBase, rhrBase };
     }
 
     // v5 — BioCharge conta no score; a prontidão de HOJE só é entregue
@@ -1761,12 +1771,16 @@
     function isTodayGated() { return !hasBioCharge(todayReadinessEntry()); }
 
     function evaluateReadiness(entry, atlValue = null) {
-      // v4 — entradas antigas/importadas podem vir sem sono profundo/REM ou
-      // subjetivo: coerção para número evita NaN contaminando o score total.
+      // v9 — honestidade de dados: pilar sem dado real é PULADO e os pesos
+      // dos restantes são renormalizados. Nunca inventa 60 (VFC), 51 (FCR),
+      // 90 (eficiência) nem estima profundo/REM (20%/22%). Sem BioCharge
+      // (dias antigos vindos do Intervals), o pilar usa a média dos pilares
+      // PRESENTES como neutro, para o histórico não ser penalizado.
+      const numOrNull = v => { const n = Number(v); return (v === null || v === undefined || v === '' || isNaN(n) || n <= 0) ? null : n; };
       const e = {
-        hrv: Number(entry.hrv) || 0, rhr: Number(entry.rhr) || 0,
-        sleepHrs: Number(entry.sleepHrs) || 0, sleepEff: Number(entry.sleepEff) || 0,
-        sleepDeep: Number(entry.sleepDeep) || 0, sleepRem: Number(entry.sleepRem) || 0,
+        hrv: numOrNull(entry.hrv), rhr: numOrNull(entry.rhr),
+        sleepHrs: numOrNull(entry.sleepHrs), sleepEff: numOrNull(entry.sleepEff),
+        sleepDeep: numOrNull(entry.sleepDeep), sleepRem: numOrNull(entry.sleepRem),
         soreness: Number(entry.soreness) || 3, energy: Number(entry.energy) || 3,
         stress: Number(entry.stress) || 3, mood: Number(entry.mood) || 3,
         knee: Number(entry.knee) || 0,
@@ -1775,31 +1789,50 @@
       const { hrvBase, rhrBase } = getBaselines(entry.date);
       const atl = atlValue !== null ? atlValue : computePMC().current.atl;
       const alerts = [];
-      const hrvPct = hrvBase > 0 ? ((e.hrv - hrvBase) / hrvBase) * 100 : 0;
-      let hrvScore = 85 + hrvPct * 1.4;
-      if (hrvPct <= -10) { hrvScore -= 12; alerts.push({ level: 'red', text: `VFC ${Math.abs(hrvPct).toFixed(0)}% abaixo da base (${hrvBase} ms).` }); }
-      hrvScore = Math.max(15, Math.min(100, Math.round(hrvScore)));
+      let hrvScore = null, hrvPct = null;
+      if (e.hrv !== null && hrvBase !== null) {
+        hrvPct = ((e.hrv - hrvBase) / hrvBase) * 100;
+        hrvScore = 85 + hrvPct * 1.4;
+        if (hrvPct <= -10) { hrvScore -= 12; alerts.push({ level: 'red', text: `VFC ${Math.abs(hrvPct).toFixed(0)}% abaixo da base (${hrvBase} ms).` }); }
+        hrvScore = Math.max(15, Math.min(100, Math.round(hrvScore)));
+      }
 
-      const rhrDelta = Number((e.rhr - rhrBase).toFixed(1));
-      let rhrScore = 90 - Math.max(0, rhrDelta) * 10 + Math.min(0, rhrDelta) * -2;
-      if (rhrDelta >= 3) alerts.push({ level: rhrDelta >= 5 ? 'red' : 'amber', text: `FCR +${rhrDelta} bpm acima da média (${rhrBase} bpm).` });
-      rhrScore = Math.max(15, Math.min(100, Math.round(rhrScore)));
+      let rhrScore = null, rhrDelta = null;
+      if (e.rhr !== null && rhrBase !== null) {
+        rhrDelta = Number((e.rhr - rhrBase).toFixed(1));
+        rhrScore = 90 - Math.max(0, rhrDelta) * 10 + Math.min(0, rhrDelta) * -2;
+        if (rhrDelta >= 3) alerts.push({ level: rhrDelta >= 5 ? 'red' : 'amber', text: `FCR +${rhrDelta} bpm acima da média (${rhrBase} bpm).` });
+        rhrScore = Math.max(15, Math.min(100, Math.round(rhrScore)));
+      }
 
-      const durScore = Math.min(100, Math.round((e.sleepHrs / 7.8) * 100));
-      const effScore = Math.min(100, Math.round((e.sleepEff / 90) * 100));
-      const deepRemPct = e.sleepHrs > 0 ? ((e.sleepDeep + e.sleepRem) / e.sleepHrs) * 100 : 0;
-      const archScore = Math.min(100, Math.round((deepRemPct / 38) * 100));
-      const sleepScore = Math.round(durScore * 0.45 + effScore * 0.30 + archScore * 0.25);
-      if (e.sleepHrs < 6.5) alerts.push({ level: 'amber', text: `Sono curto (${e.sleepHrs}h).` });
+      // Sono: cada componente só entra se houver dado real; os pesos dos
+      // componentes presentes são renormalizados (duração 45%, eficiência
+      // 30%, arquitetura 25%). Sem duração, o pilar inteiro é pulado.
+      let sleepScore = null;
+      if (e.sleepHrs !== null) {
+        const parts = [[Math.min(100, Math.round((e.sleepHrs / 7.8) * 100)), 0.45]];
+        if (e.sleepEff !== null) parts.push([Math.min(100, Math.round((e.sleepEff / 90) * 100)), 0.30]);
+        if (e.sleepDeep !== null || e.sleepRem !== null) {
+          const deepRemPct = (((e.sleepDeep || 0) + (e.sleepRem || 0)) / e.sleepHrs) * 100;
+          parts.push([Math.min(100, Math.round((deepRemPct / 38) * 100)), 0.25]);
+        }
+        const wSum = parts.reduce((a, p) => a + p[1], 0);
+        sleepScore = Math.round(parts.reduce((a, p) => a + p[0] * p[1], 0) / wSum);
+        if (e.sleepHrs < 6.5) alerts.push({ level: 'amber', text: `Sono curto (${fmtHM(e.sleepHrs)}).` });
+      }
 
       // v5 — BioCharge (15%): o valor 0–100 do Zepp vira o pilar. Sem
       // BioCharge registrado (ex.: dias antigos vindos do Intervals, que
-      // não fornece BioCharge), usa a média dos pilares VFC/FCR/Sono como
+      // não fornece BioCharge), usa a média dos pilares PRESENTES como
       // neutro, para o histórico não ser penalizado por falta de dado.
-      const bioScore = e.biocharge === null
-        ? Math.round((hrvScore + rhrScore + sleepScore) / 3)
-        : Math.max(0, Math.min(100, Math.round(e.biocharge)));
-      if (e.biocharge !== null && e.biocharge < 35) alerts.push({ level: 'red', text: `BioCharge baixo (${e.biocharge}) — bateria corporal quase vazia.` });
+      let bioScore = null;
+      if (e.biocharge !== null) {
+        bioScore = Math.max(0, Math.min(100, Math.round(e.biocharge)));
+        if (e.biocharge < 35) alerts.push({ level: 'red', text: `BioCharge baixo (${e.biocharge}) — bateria corporal quase vazia.` });
+      } else {
+        const avail = [hrvScore, rhrScore, sleepScore].filter(s => s !== null);
+        if (avail.length) bioScore = Math.round(avail.reduce((a, b) => a + b, 0) / avail.length);
+      }
 
       const atlScore = atl > 65 ? 55 : atl > 45 ? 75 : 92;
       const subjScore = Math.round(
@@ -1810,14 +1843,19 @@
       if (e.knee >= 4) alerts.push({ level: 'red', text: `Joelho em ${e.knee}/10. Evita impacto hoje.` });
 
       // v5 — pesos: VFC 25% · FCR 10% · Sono 20% · BioCharge 15% · ATL 10% · Subjetivo & Joelho 20%.
-      const total = Math.round(hrvScore * 0.25 + rhrScore * 0.10 + sleepScore * 0.20 + bioScore * 0.15 + atlScore * 0.10 + subjScore * 0.20);
+      // v9 — renormalização: só entram os pilares com dado real; o score é
+      // a média ponderada dos presentes (sem dado não vira zero nem 60).
+      const weighted = [[hrvScore, 0.25], [rhrScore, 0.10], [sleepScore, 0.20], [bioScore, 0.15], [atlScore, 0.10], [subjScore, 0.20]];
+      const present = weighted.filter(p => p[0] !== null);
+      const wSum = present.reduce((a, p) => a + p[1], 0);
+      const total = present.length ? Math.round(present.reduce((a, p) => a + p[0] * p[1], 0) / wSum) : 0;
       let status = 'MODERADA', badgeCls = 'badge-amber', color = '#D97706', rec = 'Dia moderado. Z2 e técnica, sem forçar.';
       if (total >= 75 && e.knee < 4) { status = 'ALTA'; badgeCls = 'badge-green'; color = '#059669'; rec = 'Pode treinar.'; }
       else if (total < 50 || e.knee >= 5) { status = 'BAIXA'; badgeCls = 'badge-red'; color = '#DC2626'; rec = 'Dia de cautela. Recuperação primeiro.'; }
 
       return {
         total, status, badgeCls, color, rec, alerts, hrvBase, rhrBase, bioScore,
-        hrvPct: Number(hrvPct.toFixed(1)), rhrDelta,
+        hrvPct: hrvPct !== null ? Number(hrvPct.toFixed(1)) : null, rhrDelta,
         pillars: [
           { name: 'VFC (25%)', score: hrvScore, col: '#0284C7' },
           { name: 'FCR (10%)', score: rhrScore, col: '#D97706' },
@@ -1972,7 +2010,7 @@
             <div>
               <span class="kicker mono">Prontidão</span>
               <div style="font-size:16px; font-weight:800;">${gated ? 'Aguardando BioCharge' : (ev ? `${ev.status} (${ev.total}/100)` : 'Pronto para treinar')}</div>
-              <div style="font-size:12px; color:var(--text-secondary);">${gated ? 'Falta o BioCharge da manhã.' : (latestRd ? `Sono ${latestRd.sleepHrs}h · VFC ${latestRd.hrv}ms · FCR ${latestRd.rhr}bpm · Joelho ${latestRd.knee}/10` : 'Sem dados de hoje')}</div>
+              <div style="font-size:12px; color:var(--text-secondary);">${gated ? 'Falta o BioCharge da manhã.' : (latestRd ? `Sono ${fmtHM(latestRd.sleepHrs)} · VFC ${fmtVal(latestRd.hrv, ' ms')} · FCR ${fmtVal(latestRd.rhr, ' bpm')} · Joelho ${latestRd.knee ?? '—'}/10` : 'Sem dados de hoje')}</div>
             </div>
           </div>
           <button class="btn-3d btn-3d-light btn-3d-sm" onclick="switchTab('readiness')">Manhã</button>
@@ -2244,10 +2282,10 @@
           <div class="flex-between"><div><div class="kicker mono">${fmtDate(todayEntry.date)}</div><div class="card-title">Prontidão</div></div><span class="badge ${ev.badgeCls}">${ev.status}</span></div>
           <div style="display:flex;align-items:center;gap:14px;">${renderReadinessGaugeSVG(ev.total, ev.color, 92)}<div style="font-size:12px;color:var(--text-secondary);">${esc(ev.rec)}</div></div>
           <div class="grid-4" style="gap:8px;">
-            <div class="micro-pill"><span class="kicker mono">VFC</span><strong class="mono">${todayEntry.hrv} ms</strong></div>
-            <div class="micro-pill"><span class="kicker mono">FCR</span><strong class="mono">${todayEntry.rhr} bpm</strong></div>
-            <div class="micro-pill"><span class="kicker mono">Sono</span><strong class="mono">${todayEntry.sleepHrs}h</strong></div>
-            <div class="micro-pill"><span class="kicker mono">Joelho</span><strong class="mono">${todayEntry.knee}/10</strong></div>
+            <div class="micro-pill"><span class="kicker mono">VFC</span><strong class="mono">${fmtVal(todayEntry.hrv, ' ms')}</strong></div>
+            <div class="micro-pill"><span class="kicker mono">FCR</span><strong class="mono">${fmtVal(todayEntry.rhr, ' bpm')}</strong></div>
+            <div class="micro-pill"><span class="kicker mono">Sono</span><strong class="mono">${fmtHM(todayEntry.sleepHrs)}</strong></div>
+            <div class="micro-pill"><span class="kicker mono">Joelho</span><strong class="mono">${todayEntry.knee ?? '—'}/10</strong></div>
           </div>`;
         }
       }
@@ -2443,15 +2481,15 @@
       return {
         date: document.getElementById('rd-date').value || localISO(),
         updatedAt: Date.now(),
-        hrv: Number(document.getElementById('rd-hrv').value) || 60,
-        rhr: Number(document.getElementById('rd-rhr').value) || 51,
+        hrv: document.getElementById('rd-hrv').value !== '' ? Number(document.getElementById('rd-hrv').value) : null,
+        rhr: document.getElementById('rd-rhr').value !== '' ? Number(document.getElementById('rd-rhr').value) : null,
         biocharge: document.getElementById('rd-biocharge').value !== '' ? Number(document.getElementById('rd-biocharge').value) : null,
         respRate: document.getElementById('rd-resp').value !== '' ? Number(document.getElementById('rd-resp').value) : null,
         steps: document.getElementById('rd-steps').value !== '' ? parseInt(document.getElementById('rd-steps').value, 10) : null,
-        sleepHrs: Number(document.getElementById('rd-sleep-hrs').value) || 7.5,
-        sleepEff: Number(document.getElementById('rd-sleep-eff').value) || 90,
-        sleepDeep: Number(document.getElementById('rd-sleep-deep').value) || 1.5,
-        sleepRem: Number(document.getElementById('rd-sleep-rem').value) || 1.7,
+        sleepHrs: document.getElementById('rd-sleep-hrs').value !== '' ? Number(document.getElementById('rd-sleep-hrs').value) : null,
+        sleepEff: document.getElementById('rd-sleep-eff').value !== '' ? Number(document.getElementById('rd-sleep-eff').value) : null,
+        sleepDeep: document.getElementById('rd-sleep-deep').value !== '' ? Number(document.getElementById('rd-sleep-deep').value) : null,
+        sleepRem: document.getElementById('rd-sleep-rem').value !== '' ? Number(document.getElementById('rd-sleep-rem').value) : null,
         soreness: rdFormSubj.soreness, energy: rdFormSubj.energy, stress: rdFormSubj.stress, mood: rdFormSubj.mood,
         knee: Number(document.getElementById('rd-knee').value) || 0,
         note: document.getElementById('rd-note').value.trim(), isDemo: false
@@ -2461,12 +2499,12 @@
     function loadDateIntoReadinessForm() {
       const d = document.getElementById('rd-date').value, found = state.readiness.find(r => r.date === d);
       if (found) {
-        document.getElementById('rd-hrv').value = found.hrv; document.getElementById('rd-rhr').value = found.rhr;
+        document.getElementById('rd-hrv').value = found.hrv ?? ''; document.getElementById('rd-rhr').value = found.rhr ?? '';
         document.getElementById('rd-biocharge').value = found.biocharge ?? ''; document.getElementById('rd-resp').value = found.respRate ?? '';
-        document.getElementById('rd-steps').value = found.steps ?? ''; document.getElementById('rd-sleep-hrs').value = found.sleepHrs;
-        document.getElementById('rd-sleep-eff').value = found.sleepEff; document.getElementById('rd-sleep-deep').value = found.sleepDeep;
-        document.getElementById('rd-sleep-rem').value = found.sleepRem; document.getElementById('rd-knee').value = found.knee;
-        document.getElementById('rd-knee-val').textContent = found.knee; document.getElementById('rd-note').value = found.note || '';
+        document.getElementById('rd-steps').value = found.steps ?? ''; document.getElementById('rd-sleep-hrs').value = found.sleepHrs ?? '';
+        document.getElementById('rd-sleep-eff').value = found.sleepEff ?? ''; document.getElementById('rd-sleep-deep').value = found.sleepDeep ?? '';
+        document.getElementById('rd-sleep-rem').value = found.sleepRem ?? ''; document.getElementById('rd-knee').value = found.knee ?? 0;
+        document.getElementById('rd-knee-val').textContent = found.knee ?? 0; document.getElementById('rd-note').value = found.note || '';
         rdFormSubj = { soreness: found.soreness, energy: found.energy, stress: found.stress, mood: found.mood };
         initSegmentedControls();
       } else {
@@ -2488,14 +2526,19 @@
 
     function updateLiveReadinessPreview() {
       const obj = getFormReadinessObject(), ev = evaluateReadiness(obj);
-      document.getElementById('rd-hrv-base').textContent = `Base: ${ev.hrvBase}`;
-      document.getElementById('rd-hrv-delta').textContent = `${ev.hrvPct>=0?'+':''}${ev.hrvPct}%`;
-      document.getElementById('rd-rhr-base').textContent = `Base: ${ev.rhrBase}`;
-      document.getElementById('rd-rhr-delta').textContent = `${ev.rhrDelta>=0?'+':''}${ev.rhrDelta} bpm`;
-      const tot = Math.max(1, obj.sleepHrs), pDeep = Math.min(100, Math.round((obj.sleepDeep/tot)*100)), pRem = Math.min(100-pDeep, Math.round((obj.sleepRem/tot)*100)), pLight = Math.max(0, 100-pDeep-pRem);
-      document.getElementById('rd-sleep-summary').textContent = `${obj.sleepHrs}h · ${obj.sleepEff}%`;
+      // v9 — base/delta ausentes mostram '—' / 'sem dado', nunca número inventado.
+      document.getElementById('rd-hrv-base').textContent = `Base: ${ev.hrvBase != null ? ev.hrvBase + ' ms' : '—'}`;
+      document.getElementById('rd-hrv-delta').textContent = ev.hrvPct != null ? `${ev.hrvPct>=0?'+':''}${ev.hrvPct}%` : 'sem dado';
+      document.getElementById('rd-rhr-base').textContent = `Base: ${ev.rhrBase != null ? ev.rhrBase + ' bpm' : '—'}`;
+      document.getElementById('rd-rhr-delta').textContent = ev.rhrDelta != null ? `${ev.rhrDelta>=0?'+':''}${ev.rhrDelta} bpm` : 'sem dado';
+      const tot = obj.sleepHrs || 0, hasArch = obj.sleepDeep != null || obj.sleepRem != null;
+      const pDeep = tot > 0 && obj.sleepDeep != null ? Math.min(100, Math.round((obj.sleepDeep/tot)*100)) : 0;
+      const pRem = tot > 0 && obj.sleepRem != null ? Math.min(100-pDeep, Math.round((obj.sleepRem/tot)*100)) : 0;
+      const pLight = tot > 0 && hasArch ? Math.max(0, 100-pDeep-pRem) : 0;
+      document.getElementById('rd-sleep-summary').textContent = `${fmtHM(obj.sleepHrs)} · ${fmtVal(obj.sleepEff, '%')}`;
       document.getElementById('rd-sleep-bar').innerHTML = `<div style="width:${pDeep}%;background:var(--deep-sleep);"></div><div style="width:${pRem}%;background:var(--rem-sleep);"></div><div style="width:${pLight}%;background:var(--light-sleep);"></div>`;
-      document.getElementById('rd-sleep-legend').innerHTML = `<span>Prof ${pDeep}%</span><span>REM ${pRem}%</span><span>Leve ${pLight}%</span>`;
+      const lightH = (obj.sleepDeep != null && obj.sleepRem != null) ? Math.max(0, tot - obj.sleepDeep - obj.sleepRem) : null; // v10: leve em h/min só quando as duas parciais são reais
+      document.getElementById('rd-sleep-legend').innerHTML = tot > 0 ? `<span>Prof ${hasArch && obj.sleepDeep != null ? pDeep + '% · ' + fmtHM(obj.sleepDeep) : '—'}</span><span>REM ${hasArch && obj.sleepRem != null ? pRem + '% · ' + fmtHM(obj.sleepRem) : '—'}</span><span>Leve ${lightH != null ? pLight + '% · ' + fmtHM(lightH) : '—'}</span>` : '<span>sem dados de sono</span>';
       // v5 — porta da manhã no preview: sem BioCharge no dia de hoje, o
       // cartão de score não entrega número (dias passados mostram normal).
       if (obj.date === localISO() && !hasBioCharge(obj)) {
@@ -2513,7 +2556,10 @@
       document.getElementById('rd-live-alerts').innerHTML = ev.alerts.map(a => `<div class="banner ${a.level==='red'?'banner-red':'banner-amber'}">${esc(a.text)}</div>`).join('');
       const pw2 = document.getElementById('rd-pillars-wrap'); if (pw2) pw2.style.display = '';
       // v8 — uma só cor por estado (verde/âmbar/vermelho), sem arco-íris de pilares.
-      document.getElementById('rd-pillars-box').innerHTML = ev.pillars.map(p => `<div class="prog-row"><div class="prog-head"><span style="font-size:11px;">${p.name}</span><strong class="mono" style="font-size:11px;">${p.score}/100</strong></div><div class="prog-track"><div class="prog-fill" style="width:${p.score}%;background:${p.score >= 75 ? '#059669' : p.score >= 50 ? '#D97706' : '#DC2626'};"></div></div></div>`).join('');
+      // v9 — pilar sem dado mostra 'sem dado', sem barra inventada.
+      document.getElementById('rd-pillars-box').innerHTML = ev.pillars.map(p => p.score === null
+        ? `<div class="prog-row"><div class="prog-head"><span style="font-size:11px;">${p.name}</span><strong class="mono" style="font-size:11px;">sem dado</strong></div></div>`
+        : `<div class="prog-row"><div class="prog-head"><span style="font-size:11px;">${p.name}</span><strong class="mono" style="font-size:11px;">${p.score}/100</strong></div><div class="prog-track"><div class="prog-fill" style="width:${p.score}%;background:${p.score >= 75 ? '#059669' : p.score >= 50 ? '#D97706' : '#DC2626'};"></div></div></div>`).join('');
     }
 
     function togglePillarsBox() {
@@ -2558,26 +2604,34 @@
     function renderHRVChart() {
       const box = document.getElementById('svg-hrv-chart'), list = [...state.readiness].sort((a,b) => a.date.localeCompare(b.date)).slice(-14);
       if (!list.length) return;
-      const { hrvBase } = getBaselines(); document.getElementById('chart-hrv-meta').textContent = `Base: ${hrvBase} ms`;
+      const { hrvBase } = getBaselines();
+      document.getElementById('chart-hrv-meta').textContent = `Base: ${hrvBase != null ? hrvBase + ' ms' : '—'}`;
+      // v9 — só pontos com VFC real entram no gráfico; sem nenhum, mostra 'sem dados'.
+      const pts = list.filter(r => Number(r.hrv) > 0);
+      if (!pts.length) { box.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">Sem dados de VFC.</div>'; return; }
       const W = 480, H = 150, padL = 32, padR = 12, padT = 12, padB = 22, cw = W - padL - padR, ch = H - padT - padB;
-      const vals = list.map(r => r.hrv), minV = Math.min(...vals, hrvBase*0.85) - 4, maxV = Math.max(...vals, hrvBase*1.15) + 4;
-      const yOf = v => padT + ch * (1 - (v - minV) / (maxV - minV)), xOf = i => list.length > 1 ? padL + (i/(list.length-1))*cw : padL + cw/2;
-      let svg = `<line x1="${padL}" y1="${yOf(hrvBase)}" x2="${W-padR}" y2="${yOf(hrvBase)}" stroke="#059669" stroke-dasharray="3,3"/>`;
-      if (list.length > 1) svg += `<polyline fill="none" stroke="#0284C7" stroke-width="2.2" points="${list.map((r,i)=>`${xOf(i)},${yOf(r.hrv)}`).join(' ')}"/>`;
-      list.forEach((r,i) => { svg += `<circle cx="${xOf(i)}" cy="${yOf(r.hrv)}" r="3.5" fill="${r.hrv<hrvBase*0.9?'#DC2626':'#059669'}"/>`; if (i%2===0 || i===list.length-1) svg += `<text x="${xOf(i)}" y="${H-5}" font-size="9" fill="#64748B" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`; });
+      const vals = pts.map(r => r.hrv), lo = hrvBase != null ? Math.min(...vals, hrvBase * 0.85) : Math.min(...vals), hi = hrvBase != null ? Math.max(...vals, hrvBase * 1.15) : Math.max(...vals), minV = lo - 4, maxV = hi + 4;
+      const yOf = v => padT + ch * (1 - (v - minV) / (maxV - minV)), xOf = i => pts.length > 1 ? padL + (i/(pts.length-1))*cw : padL + cw/2;
+      let svg = hrvBase != null ? `<line x1="${padL}" y1="${yOf(hrvBase)}" x2="${W-padR}" y2="${yOf(hrvBase)}" stroke="#059669" stroke-dasharray="3,3"/>` : '';
+      if (pts.length > 1) svg += `<polyline fill="none" stroke="#0284C7" stroke-width="2.2" points="${pts.map((r,i)=>`${xOf(i)},${yOf(r.hrv)}`).join(' ')}"/>`;
+      pts.forEach((r,i) => { svg += `<circle cx="${xOf(i)}" cy="${yOf(r.hrv)}" r="3.5" fill="${hrvBase != null && r.hrv < hrvBase*0.9 ? '#DC2626' : '#059669'}"/>`; if (i%2===0 || i===pts.length-1) svg += `<text x="${xOf(i)}" y="${H-5}" font-size="9" fill="#64748B" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`; });
       box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${svg}</svg>`;
     }
 
     function renderRHRChart() {
       const box = document.getElementById('svg-rhr-chart'), list = [...state.readiness].sort((a,b) => a.date.localeCompare(b.date)).slice(-14);
       if (!list.length) return;
-      const { rhrBase } = getBaselines(); document.getElementById('chart-rhr-meta').textContent = `Base: ${rhrBase} bpm`;
+      const { rhrBase } = getBaselines();
+      document.getElementById('chart-rhr-meta').textContent = `Base: ${rhrBase != null ? rhrBase + ' bpm' : '—'}`;
+      // v9 — só pontos com FCR real entram no gráfico; sem nenhum, mostra 'sem dados'.
+      const pts = list.filter(r => Number(r.rhr) > 0);
+      if (!pts.length) { box.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">Sem dados de FCR.</div>'; return; }
       const W = 480, H = 150, padL = 32, padR = 12, padT = 12, padB = 22, cw = W - padL - padR, ch = H - padT - padB;
-      const vals = list.map(r => r.rhr), minV = Math.min(...vals, rhrBase-3) - 2, maxV = Math.max(...vals, rhrBase+5) + 2;
-      const yOf = v => padT + ch * (1 - (v - minV) / (maxV - minV)), xOf = i => list.length > 1 ? padL + (i/(list.length-1))*cw : padL + cw/2;
-      let svg = `<line x1="${padL}" y1="${yOf(rhrBase)}" x2="${W-padR}" y2="${yOf(rhrBase)}" stroke="#64748B" stroke-dasharray="3,3"/>`;
-      if (list.length > 1) svg += `<polyline fill="none" stroke="#D97706" stroke-width="2.2" points="${list.map((r,i)=>`${xOf(i)},${yOf(r.rhr)}`).join(' ')}"/>`;
-      list.forEach((r,i) => { svg += `<circle cx="${xOf(i)}" cy="${yOf(r.rhr)}" r="3.5" fill="${r.rhr-rhrBase>=3?'#DC2626':'#059669'}"/>`; if (i%2===0 || i===list.length-1) svg += `<text x="${xOf(i)}" y="${H-5}" font-size="9" fill="#64748B" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`; });
+      const vals = pts.map(r => r.rhr), lo = rhrBase != null ? Math.min(...vals, rhrBase - 3) : Math.min(...vals), hi = rhrBase != null ? Math.max(...vals, rhrBase + 5) : Math.max(...vals), minV = lo - 2, maxV = hi + 2;
+      const yOf = v => padT + ch * (1 - (v - minV) / (maxV - minV)), xOf = i => pts.length > 1 ? padL + (i/(pts.length-1))*cw : padL + cw/2;
+      let svg = rhrBase != null ? `<line x1="${padL}" y1="${yOf(rhrBase)}" x2="${W-padR}" y2="${yOf(rhrBase)}" stroke="#64748B" stroke-dasharray="3,3"/>` : '';
+      if (pts.length > 1) svg += `<polyline fill="none" stroke="#D97706" stroke-width="2.2" points="${pts.map((r,i)=>`${xOf(i)},${yOf(r.rhr)}`).join(' ')}"/>`;
+      pts.forEach((r,i) => { svg += `<circle cx="${xOf(i)}" cy="${yOf(r.rhr)}" r="3.5" fill="${rhrBase != null && r.rhr - rhrBase >= 3 ? '#DC2626' : '#059669'}"/>`; if (i%2===0 || i===pts.length-1) svg += `<text x="${xOf(i)}" y="${H-5}" font-size="9" fill="#64748B" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`; });
       box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${svg}</svg>`;
     }
 
@@ -2594,16 +2648,16 @@
       const tbody = document.getElementById('readiness-tbody'), list = [...state.readiness].sort((a,b) => b.date.localeCompare(a.date));
       document.getElementById('rd-table-count').textContent = `${list.length} dias`;
       tbody.innerHTML = list.map(r => {
-        const ev = evaluateReadiness(r), tot = Number(r.sleepHrs)||0, restPct = tot>0 ? Math.round(((Number(r.sleepDeep)||0)+(Number(r.sleepRem)||0))/tot*100) : 0;
+        const ev = evaluateReadiness(r), tot = Number(r.sleepHrs)||0, hasArch = r.sleepDeep != null || r.sleepRem != null, restPct = tot>0 && hasArch ? Math.round(((Number(r.sleepDeep)||0)+(Number(r.sleepRem)||0))/tot*100) : null, lightH = (r.sleepDeep != null && r.sleepRem != null) ? Math.max(0, tot - r.sleepDeep - r.sleepRem) : null; // v10: leve em h/min só com as duas parciais reais
         const gatedRow = r.date === localISO() && !hasBioCharge(r); // v5 — hoje sem BioCharge não mostra score
         return `<tr>
           <td class="mono"><strong>${fmtDate(r.date)}</strong></td>
           <td class="mono text-right">${gatedRow ? '<span class="badge">Aguardando BioCharge</span>' : `<span class="badge ${ev.badgeCls}">${ev.total}/100</span>`}</td>
-          <td class="mono text-right">${r.hrv} ms<span class="sub-cell">${ev.hrvPct>=0?'+':''}${ev.hrvPct}%</span></td>
-          <td class="mono text-right">${r.rhr} bpm<span class="sub-cell">${ev.rhrDelta>=0?'+':''}${ev.rhrDelta}</span></td>
+          <td class="mono text-right">${r.hrv != null ? `${r.hrv} ms<span class="sub-cell">${ev.hrvPct != null ? (ev.hrvPct>=0?'+':'') + ev.hrvPct + '%' : 'sem dado'}</span>` : '—'}</td>
+          <td class="mono text-right">${r.rhr != null ? `${r.rhr} bpm<span class="sub-cell">${ev.rhrDelta != null ? (ev.rhrDelta>=0?'+':'') + ev.rhrDelta : 'sem dado'}</span>` : '—'}</td>
           <td class="mono text-right">${r.biocharge ?? '--'}</td>
-          <td class="mono text-right">${tot.toFixed(1)}h<span class="sub-cell">Efic ${r.sleepEff}%</span></td>
-          <td class="mono text-right">${(r.sleepDeep||0).toFixed(1)}/${(r.sleepRem||0).toFixed(1)}h<span class="sub-cell">${restPct}%</span></td>
+          <td class="mono text-right">${r.sleepHrs != null ? `${fmtHM(r.sleepHrs)}<span class="sub-cell">Efic ${r.sleepEff != null ? r.sleepEff + '%' : '—'}</span>` : '—'}</td>
+          <td class="mono text-right">${hasArch ? `${fmtHM(r.sleepDeep)} / ${fmtHM(r.sleepRem)}<span class="sub-cell">${lightH != null ? 'Leve ' + fmtHM(lightH) + ' · ' : ''}${restPct != null ? restPct + '%' : '—'}</span>` : '—'}</td>
           <td class="mono text-right">${r.respRate != null ? r.respRate + ' rpm' : '--'}</td>
           <td class="mono text-right">${r.steps != null ? Number(r.steps).toLocaleString('pt-BR') : '--'}</td>
           <td class="mono text-right"><span class="pill-metric ${r.knee>=4?'pill-bad':r.knee>=2?'pill-warn':'pill-good'}">${r.knee}/10</span></td>
@@ -2987,7 +3041,7 @@
         const secs = splitWorkoutSections(w);
         const { targetMaxHr } = inferWorkoutTargets(w);
         const rd = rdByDate[(w.date||'').split('T')[0]];
-        const rdNote = rd ? (() => { if (rd.date === localISO() && !hasBioCharge(rd)) return 'Prontidão: aguardando BioCharge da manhã.'; const ev = evaluateReadiness(rd); return `Prontidão ${ev.total}/100 (${ev.status}) · Sono ${rd.sleepHrs}h · VFC ${rd.hrv}ms · Joelho ${rd.knee}/10`; })() : '';
+        const rdNote = rd ? (() => { if (rd.date === localISO() && !hasBioCharge(rd)) return 'Prontidão: aguardando BioCharge da manhã.'; const ev = evaluateReadiness(rd); return `Prontidão ${ev.total}/100 (${ev.status}) · Sono ${fmtHM(rd.sleepHrs)} · VFC ${fmtVal(rd.hrv, ' ms')} · Joelho ${rd.knee ?? '—'}/10`; })() : '';
         const meta = [`${w.planMin||0} min`, w.targetPace ? `Pace ${esc(w.targetPace)}` : '', targetMaxHr ? `FC ≤ ${targetMaxHr} bpm` : '', w.distKm ? `${w.distKm} km` : ''].filter(Boolean).join(' · ');
         return `<div class="pdf-day-card">
           <div class="pdf-day-head"><div><div class="pdf-day-date">${fmtDate(w.date)} · ${sp.label}</div><div class="pdf-day-title">${esc(w.title)}</div></div><div class="pdf-day-meta">${meta}</div></div>
@@ -3054,7 +3108,7 @@
         `FC Máx: ${state.config.hrMax} bpm · FTP: ${state.config.ftp} W`,
         state.config.athleteNotes ? `Regras Fixas: ${state.config.athleteNotes}` : '',
         `## Prontidão (7d)`,
-        ...sortedRd.slice(0,7).map(r => { const ev = evaluateReadiness(r); return `- [${r.date}] Score ${ev.total}/100 (${ev.status}) | VFC ${r.hrv}ms (${ev.hrvPct}%) | FCR ${r.rhr}bpm (${ev.rhrDelta}) | Sono ${r.sleepHrs}h (${r.sleepEff}%) | Joelho ${r.knee}/10`; }),
+        ...sortedRd.slice(0,7).map(r => { const ev = evaluateReadiness(r); return `- [${r.date}] Score ${ev.total}/100 (${ev.status}) | VFC ${fmtVal(r.hrv, 'ms')} (${ev.hrvPct != null ? ev.hrvPct + '%' : 'sem dado'}) | FCR ${fmtVal(r.rhr, 'bpm')} (${ev.rhrDelta != null ? ev.rhrDelta : 'sem dado'}) | Sono ${fmtHM(r.sleepHrs)} (${fmtVal(r.sleepEff, '%')}) | Joelho ${r.knee ?? '—'}/10`; }),
         `## PMC & Peaks`,
         `CTL ${pmc.current.ctl} · ATL ${pmc.current.atl} · TSB ${pmc.current.tsb} · Ramp ${pmc.rampRate}/sem`,
         `Peaks Bike: ${state.peaks.bike.p5}/${state.peaks.bike.p20}/${state.peaks.bike.p60}W | Peaks Run: ${fmtPace(state.peaks.run.r1k)}/${fmtPace(state.peaks.run.r5k)}/${fmtPace(state.peaks.run.r10k)}`,
@@ -3304,8 +3358,9 @@
           const wells = await wRes.json();
           if (Array.isArray(wells)) wells.forEach(w => {
             if (!w?.id || (w.hrv==null && w.restingHR==null && w.sleepSecs==null)) return;
-            const idx = state.readiness.findIndex(r=>r.date===w.id), old = idx>=0?state.readiness[idx]:null, hrs = w.sleepSecs?Number((w.sleepSecs/3600).toFixed(1)):(old?.sleepHrs??7.5);
-            const m = { date:w.id, updatedAt: Date.now(), hrv:w.hrv!=null?Math.round(w.hrv):(old?.hrv??60), rhr:w.restingHR!=null?Math.round(w.restingHR):(old?.rhr??51), biocharge:old?.biocharge??null, sleepHrs:hrs, sleepEff:w.sleepScore!=null?Math.round(w.sleepScore):(old?.sleepEff??90), sleepDeep:old?.sleepDeep??Number((hrs*0.2).toFixed(1)), sleepRem:old?.sleepRem??Number((hrs*0.22).toFixed(1)), respRate:old?.respRate??null, steps:old?.steps??null, soreness:old?.soreness??2, energy:old?.energy??4, stress:old?.stress??2, mood:old?.mood??4, knee:old?.knee??0, note:old?.note||'Intervals.icu', isDemo:false }; // v4: nota do usuário não é apagada por 'Intervals.icu'
+            const idx = state.readiness.findIndex(r=>r.date===w.id), old = idx>=0?state.readiness[idx]:null, hrs = w.sleepSecs?Number((w.sleepSecs/3600).toFixed(1)):(old?.sleepHrs??null);
+            // v9 — sem dado real, fica null (nunca 60/51/90 nem profundo/REM estimados); valor real anterior é preservado.
+            const m = { date:w.id, updatedAt: Date.now(), hrv:w.hrv!=null?Math.round(w.hrv):(old?.hrv??null), rhr:w.restingHR!=null?Math.round(w.restingHR):(old?.rhr??null), biocharge:old?.biocharge??null, sleepHrs:hrs, sleepEff:w.sleepScore!=null?Math.round(w.sleepScore):(old?.sleepEff??null), sleepDeep:old?.sleepDeep??null, sleepRem:old?.sleepRem??null, respRate:old?.respRate??null, steps:old?.steps??null, soreness:old?.soreness??2, energy:old?.energy??4, stress:old?.stress??2, mood:old?.mood??4, knee:old?.knee??0, note:old?.note||'Intervals.icu', isDemo:false }; // v4: nota do usuário não é apagada por 'Intervals.icu'
             if (idx>=0) state.readiness[idx]=m; else state.readiness.push(m);
             if (fb) fetch(`${fb}/prontidao/${encodeURIComponent(m.date)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(m) }).catch(()=>{});
           });
