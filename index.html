@@ -6,20 +6,21 @@
   <title>TRI 70.3</title>
   <!-- v5: BioCharge vira pilar do score (15%); prontidão de hoje só sai após o BioCharge da manhã; reavaliação pós-1º treino. -->
   <!-- v8: redesign — nome vira só "TRI 70.3"; textos reescritos em voz de treinador; pilares atrás de "Ver detalhes"; paleta unificada; migração da chave de armazenamento. -->
+  <!-- v12: tema branco + preto (alto contraste, minimalista); treinos em linhas (Aquecimento / Bloco Principal / Desaquecimento); modal modernizado (Previsto · Feito · Notas); PDF por dia; cochilo (napHrs/napDeep/napRem/napKey) soma ao sono total. -->
   <style>
-    /* ==================== V13 CALM DESIGN SYSTEM (v8: menos cor, mais respiro) ==================== */
+    /* ==================== V12 MONO DESIGN SYSTEM (v12: branco + preto, alto contraste) ==================== */
     :root {
-      --bg-app: #EEF2F7;
+      --bg-app: #FFFFFF;
       --bg-card: #FFFFFF;
-      --bg-subtle: #F6F8FB;
-      --bg-hover: #E6ECF4;
-      --border: #DCE3EC;
-      --border-strong: #C4D0DF;
-      --text-primary: #0F172A;
-      --text-secondary: #475569;
-      --text-muted: #64748B;
-      --accent-bg: #0F172A;
-      --accent-shadow: #020617;
+      --bg-subtle: #F7F7F7;
+      --bg-hover: #EFEFEF;
+      --border: #E5E5E5;
+      --border-strong: #0A0A0A;
+      --text-primary: #000000;
+      --text-secondary: #1F1F1F;
+      --text-muted: #595959;
+      --accent-bg: #000000;
+      --accent-shadow: #000000;
       --accent-text: #FFFFFF;
 
       --swim: #0284C7;
@@ -40,21 +41,17 @@
       --radius-sm: 12px;
 
       --shadow-3d-card:
-        0 1px 0 rgba(255, 255, 255, 0.95) inset,
-        0 12px 26px -10px rgba(15, 23, 42, 0.11),
-        0 3px 0 #DCE3EC;
+        0 1px 2px rgba(0, 0, 0, 0.05),
+        0 10px 24px -12px rgba(0, 0, 0, 0.16);
       --shadow-3d-hero:
-        0 1px 0 rgba(255, 255, 255, 0.98) inset,
-        0 20px 38px -14px rgba(15, 23, 42, 0.16),
-        0 5px 0 #CBD5E1;
+        0 1px 2px rgba(0, 0, 0, 0.05),
+        0 16px 32px -16px rgba(0, 0, 0, 0.20);
       --shadow-btn-dark:
-        0 1px 0 rgba(255, 255, 255, 0.24) inset,
-        0 4px 0 #020617,
-        0 10px 18px -6px rgba(15, 23, 42, 0.36);
+        0 2px 0 #000000,
+        0 8px 16px -8px rgba(0, 0, 0, 0.40);
       --shadow-btn-3d:
-        0 1px 0 rgba(255, 255, 255, 0.85) inset,
-        0 3px 0 #CBD5E1,
-        0 7px 14px -6px rgba(15, 23, 42, 0.12);
+        0 1px 2px rgba(0, 0, 0, 0.06),
+        0 6px 14px -8px rgba(0, 0, 0, 0.16);
 
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
@@ -105,8 +102,8 @@
       transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
     }
     .card-hero {
-      background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFD 100%);
-      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      border: 2px solid #0A0A0A;
       border-radius: 22px;
       box-shadow: var(--shadow-3d-hero);
       padding: 26px;
@@ -125,28 +122,28 @@
     .btn-3d:active { transform: translateY(2px); }
 
     .btn-3d-dark {
-      background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
+      background: #000000;
       color: #FFFFFF;
       box-shadow: var(--shadow-btn-dark);
     }
-    .btn-3d-dark:active { box-shadow: 0 1px 0 #020617, 0 2px 6px rgba(15, 23, 42, 0.25); }
+    .btn-3d-dark:active { box-shadow: 0 1px 0 #000000, 0 2px 6px rgba(0, 0, 0, 0.25); }
 
     .btn-3d-blue {
-      background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
+      background: #000000;
       color: #FFFFFF;
       box-shadow: var(--shadow-btn-dark);
     }
-    .btn-3d-blue:active { transform: translateY(2px); box-shadow: 0 1px 0 #020617; }
+    .btn-3d-blue:active { transform: translateY(2px); box-shadow: 0 1px 0 #000000; }
 
     .btn-3d-green {
-      background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
+      background: #000000;
       color: #FFFFFF;
       box-shadow: var(--shadow-btn-dark);
     }
-    .btn-3d-green:active { transform: translateY(2px); box-shadow: 0 1px 0 #020617; }
+    .btn-3d-green:active { transform: translateY(2px); box-shadow: 0 1px 0 #000000; }
 
     .btn-3d-light {
-      background: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%);
+      background: #FFFFFF;
       color: var(--text-primary);
       border: 1px solid var(--border-strong);
       box-shadow: var(--shadow-btn-3d);
@@ -159,11 +156,11 @@
 
     .mode-3d-switch {
       display: inline-flex;
-      background: #E2E8F0;
+      background: #F0F0F0;
       padding: 3px;
       border-radius: 13px;
       gap: 3px;
-      box-shadow: 0 2px 4px rgba(15,23,42,0.08) inset;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08) inset;
     }
     html.dark .mode-3d-switch { background: #18181B; }
     .mode-3d-switch button {
@@ -175,9 +172,9 @@
       transition: all 0.14s ease;
     }
     .mode-3d-switch button.active {
-      background: #FFFFFF;
-      color: #0F172A;
-      box-shadow: 0 2px 6px rgba(15,23,42,0.14), 0 2px 0 #CBD5E1;
+      background: #000000;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
     }
     html.dark .mode-3d-switch button.active { background: #F8FAFC; color: #09090B; }
 
@@ -193,7 +190,7 @@
       padding: 16px;
       background: var(--bg-subtle);
       border: 1px solid var(--border-strong);
-      box-shadow: 0 3px 0 #E2E8F0;
+      box-shadow: 0 3px 0 #0A0A0A;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -208,11 +205,11 @@
       background: #FFFFFF;
       color: var(--text-primary);
       border: 1px solid var(--border-strong);
-      box-shadow: 0 2px 0 #CBD5E1;
+      box-shadow: 0 2px 0 #0A0A0A;
       transition: transform 0.1s;
     }
     .imprevisto-chip:hover { transform: translateY(-1px); }
-    .imprevisto-chip:active { transform: translateY(1px); box-shadow: 0 1px 0 #CBD5E1; }
+    .imprevisto-chip:active { transform: translateY(1px); box-shadow: 0 1px 0 #0A0A0A; }
     .imprevisto-chip.active { background: #0F172A; color: #FFFFFF; border-color: #0F172A; box-shadow: 0 2px 0 #020617; }
 
     /* ==================== LAYOUT SHELL (MOBILE -> TABLET -> DESKTOP) ==================== */
@@ -240,9 +237,9 @@
     .brand-left { display: flex; align-items: center; gap: 10px; }
     .brand-mark {
       width: 32px; height: 32px; border-radius: 10px;
-      background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
+      background: #000000;
       color: #FFFFFF;
-      box-shadow: 0 3px 0 #020617;
+      box-shadow: 0 3px 0 #000000;
       display: flex; align-items: center; justify-content: center;
     }
     .brand-title { font-size: 13px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.1; }
@@ -273,7 +270,7 @@
       color: var(--text-primary);
       font-weight: 700;
       border: 1px solid var(--border-strong);
-      box-shadow: 0 2px 0 #DCE3EC, 0 4px 10px -4px rgba(15,23,42,0.1);
+      box-shadow: 0 2px 0 #0A0A0A, 0 4px 10px -4px rgba(0,0,0,0.12);
     }
 
     .sidebar-footer {
@@ -328,7 +325,7 @@
     .section-head {
       display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
       gap: 12px; padding-bottom: 14px; margin-bottom: 18px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 2px solid #0A0A0A;
     }
     .kicker { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-weight: 700; }
     .page-title { font-size: 20px; font-weight: 800; letter-spacing: -0.025em; margin-top: 2px; }
@@ -356,12 +353,12 @@
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border-radius: 11px; font-size: 12px; font-weight: 700; transition: transform 0.1s ease, box-shadow 0.1s ease; white-space: nowrap; }
     .btn:hover { transform: translateY(-1px); }
     .btn:active { transform: translateY(2px); }
-    .btn-primary { background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%); color: #FFFFFF; box-shadow: 0 3px 0 #020617; }
-    .btn-outline { background: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%); color: var(--text-primary); border: 1px solid var(--border-strong); box-shadow: 0 2px 0 #CBD5E1; }
+    .btn-primary { background: #000000; color: #FFFFFF; box-shadow: 0 3px 0 #000000; }
+    .btn-outline { background: #FFFFFF; color: var(--text-primary); border: 1px solid var(--border-strong); box-shadow: 0 2px 0 #0A0A0A; }
     .btn-danger { background: #FEF2F2; color: var(--alert); border: 1px solid rgba(220, 38, 38, 0.35); box-shadow: 0 2px 0 rgba(220,38,38,0.2); }
     .btn-sm { padding: 6px 11px; font-size: 11px; border-radius: 9px; }
-    .btn-accent-green { background: linear-gradient(180deg, #10B981 0%, #059669 100%); color: #FFFFFF; box-shadow: 0 3px 0 #047857; }
-    .btn-accent-blue { background: linear-gradient(180deg, #0EA5E9 0%, #0284C7 100%); color: #FFFFFF; box-shadow: 0 3px 0 #0369A1; }
+    .btn-accent-green { background: #000000; color: #FFFFFF; box-shadow: 0 3px 0 #000000; }
+    .btn-accent-blue { background: #000000; color: #FFFFFF; box-shadow: 0 3px 0 #000000; }
 
     .input, .select, .textarea {
       width: 100%; padding: 9px 11px; border-radius: 10px;
@@ -426,17 +423,23 @@
     .zepp-box { padding: 12px; border-radius: 14px; border: 1px dashed var(--border-strong); background: var(--bg-subtle); display: flex; flex-direction: column; gap: 8px; }
 
     .week-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-    .week-tab { padding: 8px 13px; border-radius: 11px; font-size: 12px; font-weight: 600; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text-secondary); box-shadow: 0 2px 0 #DCE3EC; }
+    .week-tab { padding: 8px 13px; border-radius: 11px; font-size: 12px; font-weight: 600; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text-secondary); box-shadow: 0 2px 0 #0A0A0A; }
     .week-tab.active { background: var(--accent-bg); color: var(--accent-text); border-color: var(--accent-bg); box-shadow: 0 2px 0 #020617; }
 
     .workout-item { display: flex; flex-direction: column; gap: 10px; padding: 15px; border-radius: 16px; border: 1px solid var(--border); background: var(--bg-card); box-shadow: var(--shadow-3d-card); }
     .workout-stripe { width: 5px; border-radius: 99px; flex-shrink: 0; }
 
+    /* v12 — sequência do treino em linhas: uma linha por passo, com traço preto. */
+    .step-sec { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #000000; margin-top: 10px; }
+    .step-sec:first-child { margin-top: 0; }
+    .step-line { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; padding: 2px 0; }
+    .step-dash { width: 14px; height: 2px; background: #000000; flex-shrink: 0; margin-top: 9px; }
+
     .audit-ok { border-color: rgba(5, 150, 105, 0.45) !important; }
     .audit-warn { border-color: rgba(217, 119, 6, 0.55) !important; background: linear-gradient(90deg, rgba(217, 119, 6, 0.06) 0%, var(--bg-card) 40%) !important; }
     .audit-bad { border-color: rgba(220, 38, 38, 0.55) !important; background: linear-gradient(90deg, rgba(220, 38, 38, 0.06) 0%, var(--bg-card) 40%) !important; }
     .audit-action-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--border-strong); }
-    .reason-chip { padding: 4px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text-secondary); box-shadow: 0 2px 0 #DCE3EC; }
+    .reason-chip { padding: 4px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text-secondary); box-shadow: 0 2px 0 #0A0A0A; }
     .reason-chip.active { background: var(--accent-bg); color: var(--accent-text); border-color: var(--accent-bg); }
 
     .express-card { background: var(--bg-card); border: 1px solid rgba(2, 132, 199, 0.45); border-left: 5px solid var(--swim); border-radius: 16px; padding: 15px 16px; box-shadow: var(--shadow-3d-card); display: flex; flex-direction: column; gap: 10px; }
@@ -481,6 +484,18 @@
     .v3-legend { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
     .v3-hint { font-size: 11px; color: var(--text-muted); padding: 6px 8px; border-radius: 8px; background: var(--bg-subtle); border: 1px dashed var(--border); }
 
+    /* v12 — modal do treino modernizado: cabeçalho preto, seções com divisor preto, comparativo Previsto · Feito. */
+    .modal-workout .modal-head { background: #000000; color: #FFFFFF; border-bottom: none; padding: 16px 18px; }
+    .modal-workout .modal-head .btn-3d-light { background: #FFFFFF; color: #000000; border-color: #FFFFFF; box-shadow: none; }
+    .modal-workout .modal-body { padding: 18px; gap: 16px; }
+    .m-sec { border-top: 2px solid #000000; padding-top: 12px; }
+    .m-sec-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #000000; margin-bottom: 8px; }
+    .m-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .m-cmp { border: 2px solid #000000; border-radius: 14px; padding: 12px 14px; background: #FFFFFF; }
+    .m-cmp-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #595959; }
+    .m-cmp-val { font-family: var(--font-mono); font-size: 20px; font-weight: 800; letter-spacing: -0.02em; margin-top: 2px; }
+    .m-cmp-sub { font-size: 11px; color: #595959; margin-top: 2px; }
+
     .gloss-item { padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-subtle); display: flex; flex-direction: column; gap: 6px; }
     .gloss-section-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
 
@@ -507,19 +522,22 @@
       html, body { background: #FFFFFF !important; color: #0F172A !important; font-size: 11px !important; }
       .app-shell, .modal-backdrop, .toast-wrap { display: none !important; }
       #weekly-pdf-sheet { display: block !important; width: 100%; color: #0F172A; }
-      .pdf-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0F172A; padding-bottom: 8px; margin-bottom: 12px; }
-      .pdf-title { font-size: 18px; font-weight: 800; }
-      .pdf-sub { font-size: 10px; color: #475569; }
-      .pdf-day-card { border: 1.5px solid #0F172A; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; page-break-inside: avoid; }
-      .pdf-day-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 1px solid #CBD5E1; padding-bottom: 6px; margin-bottom: 8px; }
-      .pdf-day-date { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; }
-      .pdf-day-title { font-size: 14px; font-weight: 800; }
-      .pdf-day-meta { font-size: 10px; font-family: monospace; text-align: right; white-space: nowrap; }
+      .pdf-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #000000; padding-bottom: 8px; margin-bottom: 12px; }
+      .pdf-title { font-size: 20px; font-weight: 800; }
+      .pdf-sub { font-size: 10px; color: #595959; }
+      .pdf-day-card { border: 2px solid #000000; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; page-break-inside: avoid; }
+      .pdf-day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 2px solid #000000; padding-bottom: 8px; margin-bottom: 10px; }
+      .pdf-day-title { font-size: 16px; font-weight: 800; }
+      .pdf-day-date { font-size: 10px; font-weight: 700; font-family: monospace; color: #000000; white-space: nowrap; }
+      .pdf-wk-title { font-size: 15px; font-weight: 800; line-height: 1.25; }
+      .pdf-wk-meta { font-size: 12px; font-weight: 800; font-family: monospace; text-align: right; white-space: nowrap; }
+      .pdf-wk-sport { font-size: 10px; font-weight: 700; color: #000000; margin: 2px 0 4px; }
       .pdf-sec { display: flex; gap: 8px; font-size: 11px; padding: 2px 0; }
-      .pdf-sec-lbl { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; min-width: 118px; flex-shrink: 0; padding-top: 1px; }
-      .pdf-rd { font-size: 10px; color: #475569; border-top: 1px dashed #CBD5E1; margin-top: 6px; padding-top: 6px; }
-      .pdf-status { font-size: 11px; font-weight: 700; margin-top: 6px; }
-      .pdf-check { display: inline-block; width: 12px; height: 12px; border: 1.5px solid #0F172A; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+      .pdf-sec-lbl { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #000000; min-width: 92px; flex-shrink: 0; padding-top: 1px; }
+      .pdf-step { font-size: 11px; line-height: 1.45; padding: 1px 0 1px 16px; position: relative; }
+      .pdf-step::before { content: "—"; position: absolute; left: 0; top: 1px; font-weight: 800; }
+      .pdf-status { font-size: 11px; font-weight: 700; margin-top: 8px; }
+      .pdf-check { display: inline-block; width: 14px; height: 14px; border: 2px solid #000000; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
     }
   </style>
 </head>
@@ -1126,7 +1144,7 @@
   </div>
 
   <div class="modal-backdrop" id="workout-modal">
-    <div class="modal-card">
+    <div class="modal-card modal-workout">
       <div class="modal-head">
         <div style="display:flex; align-items:center; gap:8px;"><span class="dot" id="m-dot"></span><strong id="m-title" style="font-size:14px;">Treino</strong></div>
         <button class="btn-3d btn-3d-light btn-3d-sm" onclick="closeModal()">Fechar</button>
@@ -1143,6 +1161,7 @@
           <div class="flex-between"><span class="kicker mono">Blocos</span><div class="flex-wrap"><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="exportCurrentZWO()">.ZWO</button><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="copyCurrentWorkoutSheet()">Copiar ficha</button></div></div>
           <div id="m-blocks-list" style="display:flex; flex-direction:column; gap:3px; font-size:11px;"></div>
         </div>
+        <div class="m-sec"><div class="m-sec-lbl">Treino</div>
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
           <div><label class="label">Data</label><input class="input mono" type="date" id="wf-date" required onchange="document.getElementById('wf-week').value=getWeekFromDate(this.value)" /></div>
           <div><label class="label">Modalidade</label><select class="select" id="wf-sport" onchange="toggleModalityFields()"><option value="swim">Natação</option><option value="bike">Bike</option><option value="run">Corrida</option><option value="brick">Brick</option><option value="strength">Força</option></select></div>
@@ -1150,6 +1169,16 @@
         </div>
         <div><label class="label">Título</label><input class="input" type="text" id="wf-title" required /></div>
         <div><label class="label">Prescrição</label><textarea class="textarea" rows="2" id="wf-desc"></textarea></div>
+        </div>
+        <div class="m-sec"><div class="m-sec-lbl">Previsto · Feito</div>
+        <div id="m-compare" class="m-compare">
+          <div class="m-cmp"><div class="m-cmp-lbl">Previsto</div><div class="m-cmp-val" id="m-cmp-plan">—</div><div class="m-cmp-sub" id="m-cmp-plan-sub"></div></div>
+          <div class="m-cmp"><div class="m-cmp-lbl">Feito</div><div class="m-cmp-val" id="m-cmp-done">—</div><div class="m-cmp-sub" id="m-cmp-done-sub"></div></div>
+        </div>
+        <div id="m-steps-wrap" class="zone-box stack" style="gap:6px;">
+          <div class="kicker mono">Sequência</div>
+          <div id="m-steps-list" style="display:flex; flex-direction:column;"></div>
+        </div>
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
           <div><label class="label">Planejado</label><input class="input mono" type="number" id="wf-plan" /></div>
           <div><label class="label">Status</label><select class="select" id="wf-status"><option value="planned">Pendente</option><option value="completed">Concluído</option><option value="partial">Parcial</option><option value="skipped">Pulado</option></select></div>
@@ -1165,6 +1194,7 @@
               <option value="Viagem">Viagem</option><option value="Doente / Resfriado">Doente / Resfriado</option><option value="Dia Sem Treino">Dia Sem Treino</option>
             </select>
           </div>
+        </div>
         </div>
         <div class="zone-box stack" style="gap:8px;">
           <div class="kicker mono">Dados do treino</div>
@@ -1225,7 +1255,7 @@
           </div>
         </div>
 
-        <div class="zone-box stack" style="gap:8px;">
+        <div class="zone-box stack m-sec" style="gap:8px;">
           <div class="kicker mono">Notas</div>
           <div id="wf-comments-list" class="stack" style="gap:5px; max-height:100px; overflow-y:auto;"></div>
           <div style="display:flex; gap:6px;">
@@ -1649,6 +1679,33 @@
       return h + 'h' + String(m).padStart(2, '0') + 'min';
     }
 
+    // v12 — cochilo: o Firebase traz napHrs/napDeep/napRem (horas decimais)
+    // e napKey (idempotência, escrito pelo script). O sono total do dia é
+    // noite + cochilo; sem cochilo, nada muda.
+    function napOrNull(v) { const n = Number(v); return (v === null || v === undefined || v === '' || isNaN(n) || n <= 0) ? null : n; }
+    function totalSleepHrs(entry) {
+      if (!entry) return null;
+      const night = napOrNull(entry.sleepHrs), nap = napOrNull(entry.napHrs);
+      if (night === null && nap === null) return null;
+      return Math.round(((night || 0) + (nap || 0)) * 100) / 100;
+    }
+    function totalSleepDeep(entry) {
+      if (!entry) return null;
+      const d = napOrNull(entry.sleepDeep), n = napOrNull(entry.napDeep);
+      if (d === null && n === null) return null;
+      return Math.round(((d || 0) + (n || 0)) * 100) / 100;
+    }
+    function totalSleepRem(entry) {
+      if (!entry) return null;
+      const d = napOrNull(entry.sleepRem), n = napOrNull(entry.napRem);
+      if (d === null && n === null) return null;
+      return Math.round(((d || 0) + (n || 0)) * 100) / 100;
+    }
+    function napLabel(entry) {
+      const n = napOrNull(entry && entry.napHrs);
+      return n === null ? '' : 'Cochilo ' + fmtHM(n);
+    }
+
     function copyTextFallback(str) {
       const ta = document.createElement('textarea');
       ta.value = str; ta.style.position = 'fixed'; ta.style.opacity = '0';
@@ -1684,6 +1741,22 @@
     // v4 — divide a prescrição de um treino em AQUECIMENTO / BLOCO PRINCIPAL /
     // DESAQUECIMENTO, SÓ com o que o plano já diz (blocks.name+target, ou o
     // desc dividido por '+'). Não inventa distância, pace ou recuperação.
+    // v12 — divide por '+' ou ';' só no nível superior (ignora o separador
+    // dentro de parênteses, ex.: "4x (2 min forte + 1 min leve)" fica
+    // inteiro, sem quebrar o passo no meio).
+    function splitTopLevel(text, seps) {
+      const out = [];
+      let cur = '', depth = 0;
+      for (const ch of String(text || '')) {
+        if (ch === '(') depth++;
+        else if (ch === ')') depth = Math.max(0, depth - 1);
+        if (depth === 0 && seps.indexOf(ch) >= 0) { out.push(cur); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur);
+      return out.map(s => s.trim()).filter(Boolean);
+    }
+
     function splitWorkoutSections(w) {
       const secs = [
         { key: 'warm', label: 'AQUECIMENTO', text: '' },
@@ -1703,11 +1776,35 @@
         });
         return secs;
       }
-      const parts = String(w.desc || '').split('+').map(p => p.trim()).filter(Boolean);
+      const parts = splitTopLevel(w.desc, '+');
       if (parts.length >= 3) { secs.forEach((s, i) => { s.text = parts[i] || ''; }); }
       else if (parts.length === 2) { secs[0].text = parts[0]; secs[1].text = parts[1]; }
       else if (parts.length === 1) { secs[1].text = parts[0]; }
       return secs;
+    }
+
+    // v12 — sequência do treino em LINHAS: divide cada seção (Aquecimento /
+    // Bloco Principal / Desaquecimento) em passos curtos ('+' ou ';'), um
+    // por linha, sem parágrafo longo. Não inventa nada: só separa o que o
+    // plano já diz.
+    function splitSteps(text) {
+      return splitTopLevel(text, '+;');
+    }
+    function renderWorkoutStepsHTML(w, maxLines) {
+      const secs = splitWorkoutSections(w);
+      let html = '', count = 0;
+      for (const s of secs) {
+        const steps = splitSteps(s.text);
+        if (!steps.length) continue;
+        html += `<div class="step-sec">${esc(s.label)}</div>`;
+        for (const st of steps) {
+          if (maxLines != null && count >= maxLines) break;
+          count++;
+          html += `<div class="step-line"><span class="step-dash"></span><span>${esc(st)}</span></div>`;
+        }
+        if (maxLines != null && count >= maxLines) break;
+      }
+      return html || '<div style="color:var(--text-muted);">—</div>';
     }
 
     // v4 — empurra UMA entidade para o Firebase (PUT silencioso). Centraliza
@@ -1786,6 +1883,11 @@
         knee: Number(entry.knee) || 0,
         biocharge: entry.biocharge === null || entry.biocharge === undefined || entry.biocharge === '' ? null : Math.max(0, Math.min(100, Number(entry.biocharge)))
       };
+      // v12 — sono total = noite + cochilo (napHrs/napDeep/napRem vindos do
+      // Firebase). Sem cochilo, os valores são os da noite, sem mudança.
+      e.sleepHrs = totalSleepHrs(entry);
+      e.sleepDeep = totalSleepDeep(entry);
+      e.sleepRem = totalSleepRem(entry);
       const { hrvBase, rhrBase } = getBaselines(entry.date);
       const atl = atlValue !== null ? atlValue : computePMC().current.atl;
       const alerts = [];
@@ -1871,7 +1973,7 @@
       const r = 42, cx = 55, cy = 55, circ = 2 * Math.PI * r, arc = circ * 0.75;
       const offset = arc * (1 - Math.max(0, Math.min(100, score)) / 100);
       return `<svg viewBox="0 0 110 110" width="${size}" height="${size}" style="display:block;">
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#E2E8F0" stroke-width="9" stroke-dasharray="${arc} ${circ}" stroke-linecap="round" transform="rotate(135 ${cx} ${cy})"/>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#E5E5E5" stroke-width="9" stroke-dasharray="${arc} ${circ}" stroke-linecap="round" transform="rotate(135 ${cx} ${cy})"/>
         <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="9" stroke-dasharray="${arc} ${circ}" stroke-dashoffset="${offset}" stroke-linecap="round" transform="rotate(135 ${cx} ${cy})"/>
         <text x="${cx}" y="${cy+5}" text-anchor="middle" font-family="monospace" font-size="26" font-weight="800" fill="currentColor">${score}</text>
       </svg>`;
@@ -1998,7 +2100,7 @@
               <button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openWorkoutModal('${next.id}')">Registrar</button>
             </div>
             <div style="font-size:18px; font-weight:800; letter-spacing:-0.015em;">${esc(next.title)}</div>
-            <div style="font-size:13px; color:var(--text-secondary);">${esc(next.desc)}</div>
+            <div style="font-size:13px; color:var(--text-secondary);">${renderWorkoutStepsHTML(next, 3)}</div>
             <div style="font-size:12px; font-weight:700; color:var(--text-primary);">Foco do dia: ${esc(rule)}</div>
           </div>`
         : `<div class="banner banner-green">Nada pendente hoje.</div>`;
@@ -2010,7 +2112,7 @@
             <div>
               <span class="kicker mono">Prontidão</span>
               <div style="font-size:16px; font-weight:800;">${gated ? 'Aguardando BioCharge' : (ev ? `${ev.status} (${ev.total}/100)` : 'Pronto para treinar')}</div>
-              <div style="font-size:12px; color:var(--text-secondary);">${gated ? 'Falta o BioCharge da manhã.' : (latestRd ? `Sono ${fmtHM(latestRd.sleepHrs)} · VFC ${fmtVal(latestRd.hrv, ' ms')} · FCR ${fmtVal(latestRd.rhr, ' bpm')} · Joelho ${latestRd.knee ?? '—'}/10` : 'Sem dados de hoje')}</div>
+              <div style="font-size:12px; color:var(--text-secondary);">${gated ? 'Falta o BioCharge da manhã.' : (latestRd ? `Sono ${fmtHM(totalSleepHrs(latestRd))}${napLabel(latestRd) ? ' · ' + napLabel(latestRd) : ''} · VFC ${fmtVal(latestRd.hrv, ' ms')} · FCR ${fmtVal(latestRd.rhr, ' bpm')} · Joelho ${latestRd.knee ?? '—'}/10` : 'Sem dados de hoje')}</div>
             </div>
           </div>
           <button class="btn-3d btn-3d-light btn-3d-sm" onclick="switchTab('readiness')">Manhã</button>
@@ -2067,8 +2169,9 @@
         if (String(target.desc || '').includes('[Auto:')) return false;
         const knee = Number(entry.knee || 0);
         const isLow = ev.total < 50 || knee >= 5;
+        const totSleep = totalSleepHrs(entry);
         const isModerate = ev.total >= 50 && ev.total < 75
-          && (Number(entry.sleepHrs || 0) < 6.5 || (ev.hrvPct || 0) <= -10 || (ev.rhrDelta || 0) >= 3);
+          && ((totSleep !== null ? totSleep : 0) < 6.5 || (ev.hrvPct || 0) <= -10 || (ev.rhrDelta || 0) >= 3);
         if (!isLow && !isModerate) return false; // prontidão >= 75: mantém o plano
         const origMin = Number(target.planMin) || 45;
         const newMin = Math.max(25, Math.round(origMin * 0.75));
@@ -2208,7 +2311,6 @@
         || state.workouts.filter(x => x.status === 'planned').sort((a, b) => (a.date || '').localeCompare(b.date || ''))[0];
       if (!w) { box.innerHTML = ''; return; }
       const m = SPORT_META[w.sport] || SPORT_META.run;
-      const secs = splitWorkoutSections(w);
       const { targetMaxHr } = inferWorkoutTargets(w);
       const done = w.status === 'completed' || w.status === 'partial';
       const gatedToday = (w.date || '').split('T')[0] === today && isTodayGated();
@@ -2218,7 +2320,7 @@
           <div><div class="kicker mono">Hoje · ${fmtDate(w.date)}</div><div class="card-title" style="font-size:17px;">${esc(w.title)}</div></div>
           <span class="badge" style="color:${m.color};">${m.label}</span>
         </div>
-        ${secs.map(s => `<div><div class="kicker mono" style="color:${m.color};">${s.label}</div><div style="font-size:13px; line-height:1.5;">${esc(s.text) || '<span style="color:var(--text-muted);">—</span>'}</div></div>`).join('')}
+        ${renderWorkoutStepsHTML(w)}
         <div class="mono" style="font-size:11px; color:var(--text-muted);">${meta}</div>
         ${gatedToday ? `<div class="banner banner-amber" style="font-size:12px;">Falta o BioCharge da manhã.</div>` : ''}
         <div class="flex-between" style="flex-wrap:wrap;">
@@ -2284,7 +2386,7 @@
           <div class="grid-4" style="gap:8px;">
             <div class="micro-pill"><span class="kicker mono">VFC</span><strong class="mono">${fmtVal(todayEntry.hrv, ' ms')}</strong></div>
             <div class="micro-pill"><span class="kicker mono">FCR</span><strong class="mono">${fmtVal(todayEntry.rhr, ' bpm')}</strong></div>
-            <div class="micro-pill"><span class="kicker mono">Sono</span><strong class="mono">${fmtHM(todayEntry.sleepHrs)}</strong></div>
+            <div class="micro-pill"><span class="kicker mono">Sono</span><strong class="mono">${fmtHM(totalSleepHrs(todayEntry))}</strong>${napLabel(todayEntry) ? `<span class="mono" style="font-size:10px;">${napLabel(todayEntry)}</span>` : ''}</div>
             <div class="micro-pill"><span class="kicker mono">Joelho</span><strong class="mono">${todayEntry.knee ?? '—'}/10</strong></div>
           </div>`;
         }
@@ -2298,7 +2400,7 @@
       const nBox = document.getElementById('next-workout-box');
       if (nBox && next) {
         const m = SPORT_META[next.sport] || SPORT_META.run;
-        nBox.innerHTML = `<div style="height:5px;background:${m.color};"></div><div style="padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;flex:1;"><div><span class="badge" style="color:${m.color};">${m.label} · ${fmtDate(next.date)}</span><div style="font-size:16px;font-weight:800;margin-top:6px;">${esc(next.title)}</div><div style="font-size:12px;color:var(--text-secondary);">${esc(next.desc)}</div><div style="margin-top:8px;">${renderBlocksBar(next, false)}</div></div><div class="flex-between" style="padding-top:8px;border-top:1px solid var(--border);"><span class="mono" style="font-size:11px;">${next.planMin} min</span><button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openWorkoutModal('${next.id}')">Abrir</button></div></div>`;
+        nBox.innerHTML = `<div style="height:5px;background:${m.color};"></div><div style="padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;flex:1;"><div><span class="badge" style="color:${m.color};">${m.label} · ${fmtDate(next.date)}</span><div style="font-size:16px;font-weight:800;margin-top:6px;">${esc(next.title)}</div><div style="font-size:12px;color:var(--text-secondary);">${renderWorkoutStepsHTML(next, 2)}</div><div style="margin-top:8px;">${renderBlocksBar(next, false)}</div></div><div class="flex-between" style="padding-top:8px;border-top:1px solid var(--border);"><span class="mono" style="font-size:11px;">${next.planMin} min</span><button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openWorkoutModal('${next.id}')">Abrir</button></div></div>`;
       }
 
       const wk = parseInt(document.getElementById('dash-week-select')?.value || '1', 10);
@@ -2492,7 +2594,11 @@
         sleepRem: document.getElementById('rd-sleep-rem').value !== '' ? Number(document.getElementById('rd-sleep-rem').value) : null,
         soreness: rdFormSubj.soreness, energy: rdFormSubj.energy, stress: rdFormSubj.stress, mood: rdFormSubj.mood,
         knee: Number(document.getElementById('rd-knee').value) || 0,
-        note: document.getElementById('rd-note').value.trim(), isDemo: false
+        note: document.getElementById('rd-note').value.trim(), isDemo: false,
+        // v12 — cochilo (napHrs/napDeep/napRem/napKey) vem do Firebase via
+        // script; o formulário não tem campo para ele, então ele é
+        // preservado do registro do dia para não ser apagado ao salvar.
+        ...(() => { const cur = state.readiness.find(r => r.date === (document.getElementById('rd-date').value || localISO())) || {}; return { napHrs: cur.napHrs ?? null, napDeep: cur.napDeep ?? null, napRem: cur.napRem ?? null, napKey: cur.napKey ?? null }; })()
       };
     }
 
@@ -2531,14 +2637,14 @@
       document.getElementById('rd-hrv-delta').textContent = ev.hrvPct != null ? `${ev.hrvPct>=0?'+':''}${ev.hrvPct}%` : 'sem dado';
       document.getElementById('rd-rhr-base').textContent = `Base: ${ev.rhrBase != null ? ev.rhrBase + ' bpm' : '—'}`;
       document.getElementById('rd-rhr-delta').textContent = ev.rhrDelta != null ? `${ev.rhrDelta>=0?'+':''}${ev.rhrDelta} bpm` : 'sem dado';
-      const tot = obj.sleepHrs || 0, hasArch = obj.sleepDeep != null || obj.sleepRem != null;
-      const pDeep = tot > 0 && obj.sleepDeep != null ? Math.min(100, Math.round((obj.sleepDeep/tot)*100)) : 0;
-      const pRem = tot > 0 && obj.sleepRem != null ? Math.min(100-pDeep, Math.round((obj.sleepRem/tot)*100)) : 0;
+      const tot = totalSleepHrs(obj) || 0, deepTot = totalSleepDeep(obj), remTot = totalSleepRem(obj), hasArch = deepTot != null || remTot != null;
+      const pDeep = tot > 0 && deepTot != null ? Math.min(100, Math.round((deepTot/tot)*100)) : 0;
+      const pRem = tot > 0 && remTot != null ? Math.min(100-pDeep, Math.round((remTot/tot)*100)) : 0;
       const pLight = tot > 0 && hasArch ? Math.max(0, 100-pDeep-pRem) : 0;
-      document.getElementById('rd-sleep-summary').textContent = `${fmtHM(obj.sleepHrs)} · ${fmtVal(obj.sleepEff, '%')}`;
+      document.getElementById('rd-sleep-summary').textContent = `${fmtHM(totalSleepHrs(obj))}${napLabel(obj) ? ' · ' + napLabel(obj) : ''} · ${fmtVal(obj.sleepEff, '%')}`;
       document.getElementById('rd-sleep-bar').innerHTML = `<div style="width:${pDeep}%;background:var(--deep-sleep);"></div><div style="width:${pRem}%;background:var(--rem-sleep);"></div><div style="width:${pLight}%;background:var(--light-sleep);"></div>`;
-      const lightH = (obj.sleepDeep != null && obj.sleepRem != null) ? Math.max(0, tot - obj.sleepDeep - obj.sleepRem) : null; // v10: leve em h/min só quando as duas parciais são reais
-      document.getElementById('rd-sleep-legend').innerHTML = tot > 0 ? `<span>Prof ${hasArch && obj.sleepDeep != null ? pDeep + '% · ' + fmtHM(obj.sleepDeep) : '—'}</span><span>REM ${hasArch && obj.sleepRem != null ? pRem + '% · ' + fmtHM(obj.sleepRem) : '—'}</span><span>Leve ${lightH != null ? pLight + '% · ' + fmtHM(lightH) : '—'}</span>` : '<span>sem dados de sono</span>';
+      const lightH = (deepTot != null && remTot != null) ? Math.max(0, tot - deepTot - remTot) : null; // v10: leve em h/min só quando as duas parciais são reais
+      document.getElementById('rd-sleep-legend').innerHTML = tot > 0 ? `<span>Prof ${hasArch && deepTot != null ? pDeep + '% · ' + fmtHM(deepTot) : '—'}</span><span>REM ${hasArch && remTot != null ? pRem + '% · ' + fmtHM(remTot) : '—'}</span><span>Leve ${lightH != null ? pLight + '% · ' + fmtHM(lightH) : '—'}</span>` : '<span>sem dados de sono</span>';
       // v5 — porta da manhã no preview: sem BioCharge no dia de hoje, o
       // cartão de score não entrega número (dias passados mostram normal).
       if (obj.date === localISO() && !hasBioCharge(obj)) {
@@ -2614,7 +2720,7 @@
       const yOf = v => padT + ch * (1 - (v - minV) / (maxV - minV)), xOf = i => pts.length > 1 ? padL + (i/(pts.length-1))*cw : padL + cw/2;
       let svg = hrvBase != null ? `<line x1="${padL}" y1="${yOf(hrvBase)}" x2="${W-padR}" y2="${yOf(hrvBase)}" stroke="#059669" stroke-dasharray="3,3"/>` : '';
       if (pts.length > 1) svg += `<polyline fill="none" stroke="#0284C7" stroke-width="2.2" points="${pts.map((r,i)=>`${xOf(i)},${yOf(r.hrv)}`).join(' ')}"/>`;
-      pts.forEach((r,i) => { svg += `<circle cx="${xOf(i)}" cy="${yOf(r.hrv)}" r="3.5" fill="${hrvBase != null && r.hrv < hrvBase*0.9 ? '#DC2626' : '#059669'}"/>`; if (i%2===0 || i===pts.length-1) svg += `<text x="${xOf(i)}" y="${H-5}" font-size="9" fill="#64748B" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`; });
+      pts.forEach((r,i) => { svg += `<circle cx="${xOf(i)}" cy="${yOf(r.hrv)}" r="3.5" fill="${hrvBase != null && r.hrv < hrvBase*0.9 ? '#DC2626' : '#059669'}"/>`; if (i%2===0 || i===pts.length-1) svg += `<text x="${xOf(i)}" y="${H-5}" font-size="9" fill="#595959" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`; });
       box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${svg}</svg>`;
     }
 
@@ -2629,9 +2735,9 @@
       const W = 480, H = 150, padL = 32, padR = 12, padT = 12, padB = 22, cw = W - padL - padR, ch = H - padT - padB;
       const vals = pts.map(r => r.rhr), lo = rhrBase != null ? Math.min(...vals, rhrBase - 3) : Math.min(...vals), hi = rhrBase != null ? Math.max(...vals, rhrBase + 5) : Math.max(...vals), minV = lo - 2, maxV = hi + 2;
       const yOf = v => padT + ch * (1 - (v - minV) / (maxV - minV)), xOf = i => pts.length > 1 ? padL + (i/(pts.length-1))*cw : padL + cw/2;
-      let svg = rhrBase != null ? `<line x1="${padL}" y1="${yOf(rhrBase)}" x2="${W-padR}" y2="${yOf(rhrBase)}" stroke="#64748B" stroke-dasharray="3,3"/>` : '';
+      let svg = rhrBase != null ? `<line x1="${padL}" y1="${yOf(rhrBase)}" x2="${W-padR}" y2="${yOf(rhrBase)}" stroke="#595959" stroke-dasharray="3,3"/>` : '';
       if (pts.length > 1) svg += `<polyline fill="none" stroke="#D97706" stroke-width="2.2" points="${pts.map((r,i)=>`${xOf(i)},${yOf(r.rhr)}`).join(' ')}"/>`;
-      pts.forEach((r,i) => { svg += `<circle cx="${xOf(i)}" cy="${yOf(r.rhr)}" r="3.5" fill="${rhrBase != null && r.rhr - rhrBase >= 3 ? '#DC2626' : '#059669'}"/>`; if (i%2===0 || i===pts.length-1) svg += `<text x="${xOf(i)}" y="${H-5}" font-size="9" fill="#64748B" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`; });
+      pts.forEach((r,i) => { svg += `<circle cx="${xOf(i)}" cy="${yOf(r.rhr)}" r="3.5" fill="${rhrBase != null && r.rhr - rhrBase >= 3 ? '#DC2626' : '#059669'}"/>`; if (i%2===0 || i===pts.length-1) svg += `<text x="${xOf(i)}" y="${H-5}" font-size="9" fill="#595959" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`; });
       box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${svg}</svg>`;
     }
 
@@ -2640,7 +2746,7 @@
       if (!list.length) return;
       const W = 760, H = 140, padL = 32, padR = 12, padT = 12, padB = 22, cw = W - padL - padR, ch = H - padT - padB, bw = Math.min(26, (cw/list.length)*0.55);
       let svg = '';
-      list.forEach((r,i) => { const ev = evaluateReadiness(r), cx = padL + ((i+0.5)/list.length)*cw, h = (ev.total/100)*ch; svg += `<rect x="${cx-bw/2}" y="${padT+ch-h}" width="${bw}" height="${h}" rx="5" fill="${ev.color}"/>`; svg += `<text x="${cx}" y="${H-5}" font-size="9" fill="#64748B" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`; });
+      list.forEach((r,i) => { const ev = evaluateReadiness(r), cx = padL + ((i+0.5)/list.length)*cw, h = (ev.total/100)*ch; svg += `<rect x="${cx-bw/2}" y="${padT+ch-h}" width="${bw}" height="${h}" rx="5" fill="${ev.color}"/>`; svg += `<text x="${cx}" y="${H-5}" font-size="9" fill="#595959" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`; });
       box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${svg}</svg>`;
     }
 
@@ -2648,7 +2754,7 @@
       const tbody = document.getElementById('readiness-tbody'), list = [...state.readiness].sort((a,b) => b.date.localeCompare(a.date));
       document.getElementById('rd-table-count').textContent = `${list.length} dias`;
       tbody.innerHTML = list.map(r => {
-        const ev = evaluateReadiness(r), tot = Number(r.sleepHrs)||0, hasArch = r.sleepDeep != null || r.sleepRem != null, restPct = tot>0 && hasArch ? Math.round(((Number(r.sleepDeep)||0)+(Number(r.sleepRem)||0))/tot*100) : null, lightH = (r.sleepDeep != null && r.sleepRem != null) ? Math.max(0, tot - r.sleepDeep - r.sleepRem) : null; // v10: leve em h/min só com as duas parciais reais
+        const ev = evaluateReadiness(r), tot = totalSleepHrs(r) || 0, deepTot = totalSleepDeep(r), remTot = totalSleepRem(r), hasArch = deepTot != null || remTot != null, restPct = tot>0 && hasArch ? Math.round((((deepTot||0)+(remTot||0)))/tot*100) : null, lightH = (deepTot != null && remTot != null) ? Math.max(0, tot - deepTot - remTot) : null; // v10: leve em h/min só com as duas parciais reais
         const gatedRow = r.date === localISO() && !hasBioCharge(r); // v5 — hoje sem BioCharge não mostra score
         return `<tr>
           <td class="mono"><strong>${fmtDate(r.date)}</strong></td>
@@ -2656,8 +2762,8 @@
           <td class="mono text-right">${r.hrv != null ? `${r.hrv} ms<span class="sub-cell">${ev.hrvPct != null ? (ev.hrvPct>=0?'+':'') + ev.hrvPct + '%' : 'sem dado'}</span>` : '—'}</td>
           <td class="mono text-right">${r.rhr != null ? `${r.rhr} bpm<span class="sub-cell">${ev.rhrDelta != null ? (ev.rhrDelta>=0?'+':'') + ev.rhrDelta : 'sem dado'}</span>` : '—'}</td>
           <td class="mono text-right">${r.biocharge ?? '--'}</td>
-          <td class="mono text-right">${r.sleepHrs != null ? `${fmtHM(r.sleepHrs)}<span class="sub-cell">Efic ${r.sleepEff != null ? r.sleepEff + '%' : '—'}</span>` : '—'}</td>
-          <td class="mono text-right">${hasArch ? `${fmtHM(r.sleepDeep)} / ${fmtHM(r.sleepRem)}<span class="sub-cell">${lightH != null ? 'Leve ' + fmtHM(lightH) + ' · ' : ''}${restPct != null ? restPct + '%' : '—'}</span>` : '—'}</td>
+          <td class="mono text-right">${tot > 0 ? `${fmtHM(tot)}<span class="sub-cell">Efic ${r.sleepEff != null ? r.sleepEff + '%' : '—'}${napLabel(r) ? ' · ' + napLabel(r) : ''}</span>` : '—'}</td>
+          <td class="mono text-right">${hasArch ? `${fmtHM(deepTot)} / ${fmtHM(remTot)}<span class="sub-cell">${lightH != null ? 'Leve ' + fmtHM(lightH) + ' · ' : ''}${restPct != null ? restPct + '%' : '—'}</span>` : '—'}</td>
           <td class="mono text-right">${r.respRate != null ? r.respRate + ' rpm' : '--'}</td>
           <td class="mono text-right">${r.steps != null ? Number(r.steps).toLocaleString('pt-BR') : '--'}</td>
           <td class="mono text-right"><span class="pill-metric ${r.knee>=4?'pill-bad':r.knee>=2?'pill-warn':'pill-good'}">${r.knee}/10</span></td>
@@ -2719,7 +2825,7 @@
                 <div>
                   <div class="flex-wrap"><strong class="mono">${fmtDate(w.date)}</strong><span style="font-weight:700;color:${m.color};font-size:12px;">${m.label}</span><span class="badge ${a.badgeCls}">${a.label}</span>${a.score!=null&&a.code!=='planned'?`<span class="score-pill ${a.score>=85?'pill-good':a.score>=60?'pill-warn':'pill-bad'}">${a.score}/100</span>`:''}${w.deviationReason?`<span class="badge badge-amber">${esc(w.deviationReason)}</span>`:''}</div>
                   <div style="font-size:14px;font-weight:800;margin-top:2px;">${esc(w.title)}</div>
-                  <div style="font-size:12px;color:var(--text-secondary);">${esc(w.desc)}</div>
+                  <div style="font-size:12px;color:var(--text-secondary);">${renderWorkoutStepsHTML(w, 3)}</div>
                 </div>
               </div>
               <div class="flex-wrap" style="align-items:flex-start;"><button class="btn-3d btn-3d-light btn-3d-sm mono" onclick="quickMoveDay('${w.id}',-1,event)">-1d</button><button class="btn-3d btn-3d-light btn-3d-sm mono" onclick="quickMoveDay('${w.id}',1,event)">+1d</button></div>
@@ -2864,6 +2970,18 @@
       document.getElementById('wf-br-t1').value = w.brickT1 || ''; document.getElementById('wf-br-t2').value = w.brickT2 || ''; document.getElementById('wf-br-bkm').value = w.brickBkm || ''; document.getElementById('wf-br-rkm').value = w.brickRkm || '';
       modalCommentsTemp = [...(w.comments||[])]; renderModalComments(); populateGearSelect(w.gearId||''); toggleModalityFields();
       renderWorkoutSummary(w);
+      // v12 — comparativo Previsto · Feito e sequência em linhas no modal.
+      const cmpPlan = document.getElementById('m-cmp-plan'), cmpPlanSub = document.getElementById('m-cmp-plan-sub'), cmpDone = document.getElementById('m-cmp-done'), cmpDoneSub = document.getElementById('m-cmp-done-sub');
+      if (cmpPlan) {
+        cmpPlan.textContent = Number(w.planMin) ? Number(w.planMin) + ' min' : '—';
+        cmpPlanSub.textContent = [w.distKm ? w.distKm + ' km' : '', w.targetPace ? 'Pace ' + w.targetPace : '', w.zone || ''].filter(Boolean).join(' · ');
+      }
+      if (cmpDone) {
+        const done = w.status === 'completed' || w.status === 'partial';
+        cmpDone.textContent = done && Number(w.actualMin) ? Number(w.actualMin) + ' min' : '—';
+        cmpDoneSub.textContent = done ? [w.distKm ? w.distKm + ' km' : '', w.hrAvg ? 'FC ' + w.hrAvg : '', w.cal ? w.cal + ' kcal' : ''].filter(Boolean).join(' · ') || 'Registrado' : 'Ainda não feito';
+      }
+      document.getElementById('m-steps-list').innerHTML = renderWorkoutStepsHTML(w);
       document.getElementById('wf-del-btn').classList.remove('hidden'); document.getElementById('workout-modal').classList.add('open');
     }
 
@@ -2876,6 +2994,9 @@
       ['wf-amin','wf-target-pace','wf-target-hr','wf-dev-reason','wf-distkm','wf-hravg','wf-hrmax','wf-cal','wf-rpe','wf-pain','wf-decouple','wf-z1','wf-z2','wf-z3','wf-z4','wf-z5','wf-sw-pace','wf-sw-spm','wf-sw-swolf','wf-bk-watts','wf-bk-np','wf-bk-cad','wf-bk-lr','wf-bk-elev','wf-bk-temp','wf-rn-ngp','wf-rn-cad','wf-rn-stride','wf-rn-gct','wf-rn-vo','wf-rn-pwr','wf-br-t1','wf-br-t2','wf-br-bkm','wf-br-rkm'].forEach(i => document.getElementById(i).value = '');
       modalCommentsTemp = []; renderModalComments(); populateGearSelect(''); toggleModalityFields();
       renderWorkoutSummary(null);
+      document.getElementById('m-cmp-plan').textContent = '—'; document.getElementById('m-cmp-plan-sub').textContent = '';
+      document.getElementById('m-cmp-done').textContent = '—'; document.getElementById('m-cmp-done-sub').textContent = 'Ainda não feito';
+      document.getElementById('m-steps-list').innerHTML = '<div style="color:var(--text-muted);">—</div>';
       document.getElementById('wf-del-btn').classList.add('hidden'); document.getElementById('workout-modal').classList.add('open');
     }
 
@@ -2947,7 +3068,7 @@
       let svg = `<line x1="${padL}" y1="${yOf(0)}" x2="${W-padR}" y2="${yOf(0)}" stroke="#94A3B8" stroke-dasharray="3,3"/>`;
       svg += `<polyline fill="none" stroke="#0284C7" stroke-width="2.2" points="${days.map((d,i)=>`${xOf(i)},${yOf(d.ctl)}`).join(' ')}"/>`;
       svg += `<polyline fill="none" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="4,3" points="${days.map((d,i)=>`${xOf(i)},${yOf(d.atl)}`).join(' ')}"/>`;
-      days.forEach((d,i) => { const x = xOf(i); if (i%7===0||i===days.length-1) svg += `<text x="${x}" y="${H-6}" font-size="9" fill="#64748B" text-anchor="middle" font-family="monospace">${fmtDate(d.date)}</text>`; svg += `<circle cx="${x}" cy="${yOf(d.ctl)}" r="6" fill="transparent" onclick="document.getElementById('pmc-readout').textContent='${fmtDate(d.date)} · CTL ${d.ctl} · ATL ${d.atl} · TSB ${d.tsb}'"/>`; });
+      days.forEach((d,i) => { const x = xOf(i); if (i%7===0||i===days.length-1) svg += `<text x="${x}" y="${H-6}" font-size="9" fill="#595959" text-anchor="middle" font-family="monospace">${fmtDate(d.date)}</text>`; svg += `<circle cx="${x}" cy="${yOf(d.ctl)}" r="6" fill="transparent" onclick="document.getElementById('pmc-readout').textContent='${fmtDate(d.date)} · CTL ${d.ctl} · ATL ${d.atl} · TSB ${d.tsb}'"/>`; });
       box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${svg}</svg>`;
     }
 
@@ -3038,29 +3159,41 @@
       const m = list.reduce((a,w)=>a+(Number(w.planMin)||0),0);
       document.getElementById('pdf-preview-info').textContent = `${list.length} treinos · ${Math.floor(m/60)}h ${m%60}m planejados.`;
     }
-    // v4 — PDF refeito no espírito do cartão do amigo: um cartão por treino,
-    // com AQUECIMENTO / BLOCO PRINCIPAL / DESAQUECIMENTO (splitWorkoutSections),
-    // alvos, nota de prontidão do dia e [ ] Feito (ou o status, se a opção
-    // "Incluir status" estiver marcada). A opção "Incluir Zonas" agora vale:
-    // mostra a linha de zonas do treino quando marcada.
+    // v12 — PDF redesenhado para leitura rápida: um cartão por DIA (não por
+    // treino), nome do dia grande, treino grande com horário/duração em
+    // destaque, sequência em linhas curtas (Aquecimento / Bloco Principal /
+    // Desaquecimento), texto mínimo. A opção "Incluir Zonas" mostra a linha
+    // de zonas do treino quando marcada.
     function generateWeeklyPDF() {
       const v = document.getElementById('pdf-week-select').value, incD = document.getElementById('pdf-inc-done').checked, incZ = document.getElementById('pdf-inc-zones').checked;
       const list = (v==='all'?[...state.workouts]:state.workouts.filter(w=>String(w.week)===String(v))).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
-      const rdByDate = {};
-      state.readiness.forEach(r => { rdByDate[r.date] = r; });
-      const cards = list.map(w => {
-        const sp = SPORT_META[w.sport]||SPORT_META.run, a = auditWorkout(w);
-        const secs = splitWorkoutSections(w);
-        const { targetMaxHr } = inferWorkoutTargets(w);
-        const rd = rdByDate[(w.date||'').split('T')[0]];
-        const rdNote = rd ? (() => { if (rd.date === localISO() && !hasBioCharge(rd)) return 'Prontidão: aguardando BioCharge da manhã.'; const ev = evaluateReadiness(rd); return `Prontidão ${ev.total}/100 (${ev.status}) · Sono ${fmtHM(rd.sleepHrs)} · VFC ${fmtVal(rd.hrv, ' ms')} · Joelho ${rd.knee ?? '—'}/10`; })() : '';
-        const meta = [`${w.planMin||0} min`, w.targetPace ? `Pace ${esc(w.targetPace)}` : '', targetMaxHr ? `FC ≤ ${targetMaxHr} bpm` : '', w.distKm ? `${w.distKm} km` : ''].filter(Boolean).join(' · ');
+      const WEEKDAYS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+      const byDay = {};
+      list.forEach(w => { const d = (w.date||'').split('T')[0]; if (!d) return; (byDay[d] = byDay[d] || []).push(w); });
+      const cards = Object.keys(byDay).sort().map(d => {
+        const dt = new Date(d + 'T12:00:00'), wd = WEEKDAYS[dt.getDay()] || '';
+        const dayMin = byDay[d].reduce((a,w)=>a+(Number(w.planMin)||0),0);
+        const wks = byDay[d].map(w => {
+          const sp = SPORT_META[w.sport]||SPORT_META.run, a = auditWorkout(w);
+          const secs = splitWorkoutSections(w);
+          const { targetMaxHr } = inferWorkoutTargets(w);
+          const meta = [`${w.planMin||0} min`, w.targetPace ? `Pace ${esc(w.targetPace)}` : '', targetMaxHr ? `FC ≤ ${targetMaxHr} bpm` : '', w.distKm ? `${w.distKm} km` : ''].filter(Boolean).join(' · ');
+          const stepsHtml = secs.map(s => {
+            const steps = splitSteps(s.text);
+            if (!steps.length) return '';
+            return `<div class="pdf-sec"><span class="pdf-sec-lbl">${s.label}</span><span>${steps.map(st => `<div class="pdf-step">${esc(st)}</div>`).join('')}</span></div>`;
+          }).join('');
+          return `<div style="margin-bottom:12px;">
+            <div class="flex-between" style="align-items:baseline;"><div class="pdf-wk-title">${esc(w.title)}</div><div class="pdf-wk-meta">${meta}</div></div>
+            <div class="pdf-wk-sport">${sp.label}</div>
+            ${stepsHtml}
+            ${incZ && w.zone ? `<div class="pdf-sec"><span class="pdf-sec-lbl">Zonas</span><span>${esc(w.zone)}</span></div>` : ''}
+            <div class="pdf-status">${incD ? esc(a.label) : '<span class="pdf-check"></span>Feito'}</div>
+          </div>`;
+        }).join('');
         return `<div class="pdf-day-card">
-          <div class="pdf-day-head"><div><div class="pdf-day-date">${fmtDate(w.date)} · ${sp.label}</div><div class="pdf-day-title">${esc(w.title)}</div></div><div class="pdf-day-meta">${meta}</div></div>
-          ${secs.map(s => `<div class="pdf-sec"><span class="pdf-sec-lbl">${s.label}</span><span>${esc(s.text) || '—'}</span></div>`).join('')}
-          ${incZ && w.zone ? `<div class="pdf-sec"><span class="pdf-sec-lbl">Zonas</span><span>${esc(w.zone)}</span></div>` : ''}
-          ${rdNote ? `<div class="pdf-rd">${esc(rdNote)}</div>` : ''}
-          <div class="pdf-status">${incD ? esc(a.label) : '<span class="pdf-check"></span>Feito'}</div>
+          <div class="pdf-day-head"><div class="pdf-day-title">${wd} · ${fmtDate(d)}</div><div class="pdf-day-date">${byDay[d].length} ${byDay[d].length === 1 ? 'treino' : 'treinos'} · ${dayMin} min</div></div>
+          ${wks}
         </div>`;
       }).join('');
       document.getElementById('weekly-pdf-sheet').innerHTML = `
@@ -3120,7 +3253,7 @@
         `FC Máx: ${state.config.hrMax} bpm · FTP: ${state.config.ftp} W`,
         state.config.athleteNotes ? `Regras Fixas: ${state.config.athleteNotes}` : '',
         `## Prontidão (7d)`,
-        ...sortedRd.slice(0,7).map(r => { const ev = evaluateReadiness(r); return `- [${r.date}] Score ${ev.total}/100 (${ev.status}) | VFC ${fmtVal(r.hrv, 'ms')} (${ev.hrvPct != null ? ev.hrvPct + '%' : 'sem dado'}) | FCR ${fmtVal(r.rhr, 'bpm')} (${ev.rhrDelta != null ? ev.rhrDelta : 'sem dado'}) | Sono ${fmtHM(r.sleepHrs)} (${fmtVal(r.sleepEff, '%')}) | Joelho ${r.knee ?? '—'}/10`; }),
+        ...sortedRd.slice(0,7).map(r => { const ev = evaluateReadiness(r); return `- [${r.date}] Score ${ev.total}/100 (${ev.status}) | VFC ${fmtVal(r.hrv, 'ms')} (${ev.hrvPct != null ? ev.hrvPct + '%' : 'sem dado'}) | FCR ${fmtVal(r.rhr, 'bpm')} (${ev.rhrDelta != null ? ev.rhrDelta : 'sem dado'}) | Sono ${fmtHM(totalSleepHrs(r))}${napLabel(r) ? ' · ' + napLabel(r) : ''} (${fmtVal(r.sleepEff, '%')}) | Joelho ${r.knee ?? '—'}/10`; }),
         `## PMC & Peaks`,
         `CTL ${pmc.current.ctl} · ATL ${pmc.current.atl} · TSB ${pmc.current.tsb} · Ramp ${pmc.rampRate}/sem`,
         `Peaks Bike: ${state.peaks.bike.p5}/${state.peaks.bike.p20}/${state.peaks.bike.p60}W | Peaks Run: ${fmtPace(state.peaks.run.r1k)}/${fmtPace(state.peaks.run.r5k)}/${fmtPace(state.peaks.run.r10k)}`,
@@ -3378,7 +3511,7 @@
             if (!w?.id || (w.hrv==null && w.restingHR==null && w.sleepSecs==null)) return;
             const idx = state.readiness.findIndex(r=>r.date===w.id), old = idx>=0?state.readiness[idx]:null, hrs = w.sleepSecs?Number((w.sleepSecs/3600).toFixed(1)):(old?.sleepHrs??null);
             // v9 — sem dado real, fica null (nunca 60/51/90 nem profundo/REM estimados); valor real anterior é preservado.
-            const m = { date:w.id, updatedAt: Date.now(), hrv:w.hrv!=null?Math.round(w.hrv):(old?.hrv??null), rhr:w.restingHR!=null?Math.round(w.restingHR):(old?.rhr??null), biocharge:old?.biocharge??null, sleepHrs:hrs, sleepEff:w.sleepScore!=null?Math.round(w.sleepScore):(old?.sleepEff??null), sleepDeep:old?.sleepDeep??null, sleepRem:old?.sleepRem??null, respRate:old?.respRate??null, steps:old?.steps??null, soreness:old?.soreness??2, energy:old?.energy??4, stress:old?.stress??2, mood:old?.mood??4, knee:old?.knee??0, note:old?.note||'Intervals.icu', isDemo:false }; // v4: nota do usuário não é apagada por 'Intervals.icu'
+            const m = { date:w.id, updatedAt: Date.now(), hrv:w.hrv!=null?Math.round(w.hrv):(old?.hrv??null), rhr:w.restingHR!=null?Math.round(w.restingHR):(old?.rhr??null), biocharge:old?.biocharge??null, sleepHrs:hrs, sleepEff:w.sleepScore!=null?Math.round(w.sleepScore):(old?.sleepEff??null), sleepDeep:old?.sleepDeep??null, sleepRem:old?.sleepRem??null, napHrs:old?.napHrs??null, napDeep:old?.napDeep??null, napRem:old?.napRem??null, napKey:old?.napKey??null, respRate:old?.respRate??null, steps:old?.steps??null, soreness:old?.soreness??2, energy:old?.energy??4, stress:old?.stress??2, mood:old?.mood??4, knee:old?.knee??0, note:old?.note||'Intervals.icu', isDemo:false }; // v4: nota do usuário não é apagada por 'Intervals.icu'
             if (idx>=0) state.readiness[idx]=m; else state.readiness.push(m);
             if (fb) fetch(`${fb}/prontidao/${encodeURIComponent(m.date)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(m) }).catch(()=>{});
           });
