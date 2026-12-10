@@ -9,6 +9,8 @@
   <!-- v12: tema branco + preto (alto contraste, minimalista); treinos em linhas (Aquecimento / Bloco Principal / Desaquecimento); modal modernizado (Previsto · Feito · Notas); PDF por dia; cochilo (napHrs/napDeep/napRem/napKey) soma ao sono total. -->
   <!-- v13: prescrição = desc (todos os passos, título neutro "Prescrição"); PDF com prescrição completa; modal redesenhado. -->
   <!-- v14: Health Sync é autoridade dos valores medidos (generaliza a proteção GPX); força não foca em distância; painel concentrado (anéis Sono/Recuperação/Carga + BioCharge bateria + sparkline VFC). -->
+  <!-- v15: hero "Hoje de relance" no topo do painel (visível no modo Foco, onde o bloco completo — e o painel da v14 — fica escondido); barra de intensidade REAL no modal e no card de Hoje (substitui o genérico 15/70/15); o cartão de prontidão vira detalhe (pilares + alertas + sparkline), sem duplicar o hero. -->
+  <!-- v16: nova fórmula de prontidão (4 pilares independentes, sem duplicar VFC/FCR/sono — só no BioCharge): BioCharge 45% · Subjetivo & Joelho 20% · ATL 15% · Respiração 20%; Respiração vira pilar (vs base); Notas do treino (dicas do treinador); diagramas SVG dos exercícios de força/circuito. -->
   <style>
     /* ==================== V12 MONO DESIGN SYSTEM (v12: branco + preto, alto contraste) ==================== */
     :root {
@@ -416,6 +418,23 @@
     .blocks-mini { display: flex; align-items: flex-end; gap: 2px; height: 14px; width: 120px; }
     .block-seg { border-radius: 3px; }
 
+    /* v15 — hero "Hoje de relance" (primeira coisa do painel) + barra de intensidade real. */
+    .hero15 { display: flex; flex-direction: column; gap: 14px; }
+    .hero15-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .hero15-score { min-width: 104px; }
+    .hero15-num { font-family: var(--font-mono); font-size: 60px; font-weight: 800; letter-spacing: -0.04em; line-height: 0.95; }
+    .hero15-status { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px; }
+    .hero15-rings { display: flex; gap: 12px; flex: 1; justify-content: space-evenly; flex-wrap: wrap; }
+    .hero15-sentence { font-size: 14px; font-weight: 600; line-height: 1.45; }
+    .hero15-sessions { display: flex; flex-direction: column; gap: 8px; }
+    .hero15-session { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-subtle); cursor: pointer; text-align: left; width: 100%; }
+    .hero15-session:hover { background: var(--bg-hover); }
+    .intensity-bar { display: flex; gap: 3px; height: 26px; width: 100%; max-width: 380px; }
+    .intensity-mini { display: flex; gap: 2px; height: 14px; width: 120px; }
+    .intensity-seg { border-radius: 3px; height: 100%; }
+    .intensity-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 10px; color: var(--text-muted); margin-top: 5px; }
+    .intensity-legend .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
     .prog-row { display: flex; flex-direction: column; gap: 5px; }
     .prog-head { display: flex; justify-content: space-between; font-size: 12px; }
     .prog-track { width: 100%; height: 8px; border-radius: 99px; background: var(--bg-subtle); overflow: hidden; border: 1px solid var(--border); }
@@ -436,6 +455,14 @@
     .step-sec:first-child { margin-top: 0; }
     .step-line { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; padding: 2px 0; }
     .step-dash { width: 14px; height: 2px; background: #000000; flex-shrink: 0; margin-top: 9px; }
+    /* v16 — diagrama do exercício ao lado do passo (SVG inline, preto/branco). */
+    .step-diagram { flex-shrink: 0; width: 56px; height: 56px; margin-top: 1px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; }
+    .step-diagram svg { display: block; }
+    .step-text { flex: 1; min-width: 0; }
+    /* v16 — notas do treino (dicas do treinador). */
+    .coach-notes { display: flex; flex-direction: column; gap: 6px; }
+    .coach-note { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 1.45; color: var(--text-primary); }
+    .coach-note::before { content: ''; width: 8px; height: 8px; background: #000000; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
 
     .audit-ok { border-color: rgba(5, 150, 105, 0.45) !important; }
     .audit-warn { border-color: rgba(217, 119, 6, 0.55) !important; background: linear-gradient(90deg, rgba(217, 119, 6, 0.06) 0%, var(--bg-card) 40%) !important; }
@@ -1161,9 +1188,13 @@
         <input type="hidden" id="wf-id" />
         <div id="m-score-box" class="v3-score" style="display:none;"></div>
         <!-- v13 — hierarquia: prescrição primeiro, depois Previsto · Feito, zonas e blocos (fallback), e só então os campos de edição. -->
+        <!-- v15 — barra de intensidade real (estrutura do treino); fica acima da prescrição. -->
+        <div id="m-intensity-wrap" style="margin-bottom:12px;"></div>
         <div id="m-steps-wrap" class="m-presc">
           <div id="m-steps-list" style="display:flex; flex-direction:column;"></div>
         </div>
+        <!-- v16 — Notas do treino (dicas do treinador). -->
+        <div id="m-notes-wrap" style="margin-top:12px;"></div>
         <div class="m-sec"><div class="m-sec-lbl">Previsto · Feito</div>
         <div id="m-compare" class="m-compare">
           <div class="m-cmp"><div class="m-cmp-lbl">Previsto</div><div class="m-cmp-val" id="m-cmp-plan">—</div><div class="m-cmp-sub" id="m-cmp-plan-sub"></div></div>
@@ -1321,7 +1352,7 @@
       biocharge: {
         title: 'BioCharge (Energia Amazfit T-Rex 3 Pro)',
         what: 'Pontuação de 0 a 100 do aplicativo Zepp que combina sono, VFC, estresse e atividade física para estimar sua bateria corporal.',
-        why: 'Dá uma leitura rápida ao acordar sobre quanta reserva energética você tem disponível para encarar um treino longo ou forte.',
+        why: 'É o maior pilar da prontidão (45% do score). Como o BioCharge já embute VFC, FCR e sono, esses sinais não entram de novo no score — só dentro dele, para não contar duas vezes.',
         interp: 'Acima de 75: bateria cheia para treinos-chave. Entre 50 e 74: moderado (Z2). Abaixo de 50: priorize descanso ou treino leve.'
       },
       tss: {
@@ -1435,7 +1466,7 @@
       respiracao: {
         title: 'Frequência Respiratória Noturna (rpm)',
         what: 'Número médio de respirações por minuto durante o sono, medido pelo sensor óptico do relógio.',
-        why: 'É um dos indicadores mais precoces de estresse fisiológico, início de gripe/infecção ou overtraining.',
+        why: 'É um dos indicadores mais precoces de estresse fisiológico, início de gripe/infecção ou overtraining. Por isso é um pilar da prontidão (20% do score).',
         interp: 'Normal em repouso: 12 a 16 rpm. Aumento repentino de +1.5 a +2 rpm acima da sua média merece atenção.'
       },
       aderencia: {
@@ -1857,17 +1888,175 @@
       out.push(cur);
       return out.map(x => x.trim().replace(/\.$/, '')).filter(Boolean);
     }
-    function renderWorkoutStepsHTML(w) {
+    function renderWorkoutStepsHTML(w, withDiagrams = false) {
       const secs = splitWorkoutSections(w);
       let html = '';
       for (const s of secs) {
         if (!s.steps.length) continue;
         html += `<div class="step-sec">${esc(s.label || 'PRESCRIÇÃO')}</div>`;
         for (const st of s.steps) {
-          html += `<div class="step-line"><span class="step-dash"></span><span>${esc(st)}</span></div>`;
+          // v16 — diagrama do exercício ao lado do passo (só quando há
+          // correspondência exata; sem correspondência, nenhum diagrama).
+          const dg = withDiagrams ? exerciseDiagramForStep(st) : '';
+          html += `<div class="step-line"><span class="step-dash"></span>${dg ? `<span class="step-diagram">${dg}</span>` : ''}<span class="step-text">${esc(st)}</span></div>`;
         }
       }
       return html || '<div style="color:var(--text-muted);">—</div>';
+    }
+
+    // v16 — Notas do treino: dicas do treinador, específicas para o treino.
+    // Geradas na hora a partir de modalidade, zona, título e prescrição —
+    // funcionam para treinos do Intervals (não dependem de campo dele).
+    // Voz direta de treinador, sem frase genérica, sem emoji.
+    function getCoachNotes(w) {
+      if (!w) return [];
+      const txt = String(w.title || '') + ' ' + String(w.desc || '') + ' ' + String(w.zone || '');
+      const t = txt.toLowerCase();
+      const is = (...keys) => keys.some(k => t.includes(k));
+      // Corrida de limiar (contínuo, sem picos).
+      if (w.sport === 'run' && (is('limiar', 'threshold', 'z4'))) {
+        return [
+          'Comece controlado, não largue forte: o limiar é contínuo, sem picos.',
+          'Respiração ritmada, 3 passos inspirando e 3 expirando; se faltar ar, você passou do ponto.',
+          'Cadência acima de 170 spm — passo curto e rápido, não alongue a passada.',
+          'Se o joelho reclamar, encurte o passo e baixe 5 bpm; não force a dor.'
+        ];
+      }
+      // Circuito / força com peso corporal.
+      if (w.sport === 'strength' || is('circuito')) {
+        return [
+          'Descanse o tempo cheio entre voltas — o descanso faz parte do treino.',
+          'Joelho alinhado com o pé, sem deixar o joelho cair para dentro.',
+          'Movimento devagar na descida, firme na subida; sem impacto, sem salto.',
+          'Se a forma quebrar antes do fim da volta, pare a série e respire — qualidade antes de quantidade.'
+        ];
+      }
+      // Mobilidade focada em natação.
+      if (is('mobilidade')) {
+        return [
+          'Movimento lento e controlado, sem balanço — o objetivo é amplitude, não velocidade.',
+          'Respire fundo em cada posição e solte o ar devagar; não prenda a respiração.',
+          'Ombro, torácica e tornozelo: pare 5 segundos onde sentir o alongamento maior.',
+          'Se doer de forma aguda, volte um pouco — desconforto leve é normal, dor não.'
+        ];
+      }
+      // Brick (bike + transição + trote).
+      if (w.sport === 'brick') {
+        return [
+          'Na transição, troque rápido e saia trotando devagar — as pernas pesam nos primeiros 2 minutos.',
+          'Cadência alta na bike (acima de 85 rpm) deixa a transição mais fácil.',
+          'No trote, passo curto no começo; o ritmo encaixa sozinho depois de 5 minutos.'
+        ];
+      }
+      // Natação.
+      if (w.sport === 'swim') {
+        return [
+          'Técnica antes de velocidade: alongue a braçada e gire o corpo, não cruze o braço na frente.',
+          'Respire dos dois lados quando der; se cansar, volte para o lado confortável.',
+          'Perna solta, sem chutar forte — a perna equilibra, não empurra.'
+        ];
+      }
+      // Descanso (alongamento, mobilidade, isometria).
+      if (is('descanso', 'alongamento', 'isometria')) {
+        return [
+          'Dia de recuperar: tudo bem devagar, sem forçar nada.',
+          'Isometria com respiração calma — se tremer, é normal, segura mais um pouco.',
+          'Aproveite para dormir cedo hoje; o descanso conta como treino.'
+        ];
+      }
+      // Bike Z2 / corrida Z2 (longa ou leve) e base aeróbica.
+      if (is('z2', 'leve', 'longo', 'longa', 'base', 'giro', 'recupera')) {
+        return [
+          'Ritmo de conversa: se não consegue falar uma frase inteira, está forte demais.',
+          'Cadência alta e leve — bike acima de 85 rpm, corrida acima de 170 spm.',
+          'Hidrate desde o começo, não espere a sede; em treino longo, coma algo a cada 45 minutos.',
+          'Trava Z2: não passe de 135 bpm, mesmo nas subidas — reduza a marcha e segure.'
+        ];
+      }
+      // Corrida (geral, sem ser limiar/Z2).
+      if (w.sport === 'run') {
+        return [
+          'Comece 10 a 15 segundos por km mais devagar que o alvo; o ritmo encaixa no segundo terço.',
+          'Cadência acima de 170 spm e passo curto — o joelho agradece.',
+          'Se a respiração ficar ofegante, baixe o ritmo até conseguir falar.'
+        ];
+      }
+      // Bike (geral).
+      if (w.sport === 'bike') {
+        return [
+          'Cadência acima de 85 rpm; se as pernas pesarem, reduza a marcha em vez de forçar.',
+          'Tronco relaxado, cotovelo levemente flexionado — não trave os ombros.',
+          'Hidrate desde o começo do pedal.'
+        ];
+      }
+      return [
+        'Faça o aquecimento com calma — os primeiros 10 minutos definem o resto.',
+        'Se sentir dor aguda, pare e avalie; desconforto leve é normal, dor não.'
+      ];
+    }
+    function renderCoachNotesHTML(w, max = 0) {
+      const notes = getCoachNotes(w);
+      const list = max > 0 ? notes.slice(0, max) : notes;
+      if (!list.length) return '';
+      return `<div class="coach-notes">` + list.map(n => `<div class="coach-note"><span>${esc(n)}</span></div>`).join('') + `</div>`;
+    }
+
+    // v16 — diagramas SVG dos exercícios (peso corporal). Inline, preto
+    // sobre branco, sem imagem externa, funcionam offline. Cada diagrama
+    // mostra a posição INICIAL (esquerda) e FINAL (direita) do movimento,
+    // com seta entre elas. Boneco de palito simples e legível.
+    const exSvg = inner => `<svg viewBox="0 0 72 64" width="56" height="56" role="img" aria-hidden="true"><g stroke="#111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none">${inner}</g></svg>`;
+    const EX_ARROW = '<path d="M32 30H40M37 27L41 30L37 33"/>';
+    const EX_DIAGRAMS = {
+      squat: exSvg(
+        '<circle cx="18" cy="9" r="4" fill="#111" stroke="none"/><path d="M18 13V32M18 17L13 30M18 17L23 30M18 32L13 56M18 32L23 56M8 56H28"/>' +
+        EX_ARROW +
+        '<circle cx="56" cy="14" r="4" fill="#111" stroke="none"/><path d="M56 18L50 30M54 22L48 34M54 22L60 34M50 30L60 40V56M50 30L55 42L53 56M46 56H66"/>'
+      ),
+      row: exSvg(
+        '<path d="M8 10H28"/><circle cx="18" cy="30" r="4" fill="#111" stroke="none"/><path d="M18 34L24 48M18 34L16 12M18 34L20 12M24 48L20 56M24 48L28 56M8 56H28"/>' +
+        EX_ARROW +
+        '<path d="M44 10H64"/><circle cx="56" cy="20" r="4" fill="#111" stroke="none"/><path d="M56 24L60 44M56 24L52 18L50 10M56 24L60 18L62 10M60 44L56 56M60 44L64 56M44 56H64"/>'
+      ),
+      pushup: exSvg(
+        '<circle cx="10" cy="38" r="4" fill="#111" stroke="none"/><path d="M14 40H30M16 40L14 54M30 40L36 52M6 56H38"/>' +
+        EX_ARROW +
+        '<circle cx="48" cy="48" r="4" fill="#111" stroke="none"/><path d="M52 50H66M54 50L52 56M66 50L70 56M42 56H70"/>'
+      ),
+      bridge: exSvg(
+        '<circle cx="10" cy="44" r="4" fill="#111" stroke="none"/><path d="M14 46H28M28 46L34 54M14 46L12 54M6 56H36"/>' +
+        EX_ARROW +
+        '<circle cx="46" cy="40" r="4" fill="#111" stroke="none"/><path d="M50 42L58 34L66 46M58 34L60 46M66 46L68 54M42 56H70"/>'
+      ),
+      plank: exSvg(
+        '<circle cx="10" cy="40" r="4" fill="#111" stroke="none"/><path d="M14 42H32M16 42L14 54M32 42L36 54M6 56H38"/>' +
+        EX_ARROW +
+        '<circle cx="46" cy="40" r="4" fill="#111" stroke="none"/><path d="M50 42H66M52 42L50 54M66 42L68 54M42 56H70"/>'
+      ),
+      plankTouch: exSvg(
+        '<circle cx="10" cy="40" r="4" fill="#111" stroke="none"/><path d="M14 42H32M16 42L14 54M32 42L36 54M6 56H38"/>' +
+        EX_ARROW +
+        '<circle cx="46" cy="40" r="4" fill="#111" stroke="none"/><path d="M50 42H66M52 42L50 54M66 42L68 54M52 42L60 36M42 56H70"/>'
+      ),
+      stepup: exSvg(
+        '<path d="M6 44H22M22 44V56M6 56H28"/><circle cx="14" cy="12" r="4" fill="#111" stroke="none"/><path d="M14 16V34M14 20L10 30M14 20L18 30M14 34L10 44M14 34L18 44M14 44L14 56"/>' +
+        EX_ARROW +
+        '<path d="M44 44H60M60 44V56M44 56H66"/><circle cx="52" cy="12" r="4" fill="#111" stroke="none"/><path d="M52 16V34M52 20L48 30M52 20L56 30M52 34L48 44M52 34L56 44"/>'
+      )
+    };
+    // v16 — mapeia o texto do passo para o diagrama, por palavra-chave.
+    // Sem correspondência, retorna '' (nunca mostra um diagrama errado).
+    function exerciseDiagramForStep(step) {
+      const s = String(step || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (!s) return '';
+      if (s.includes('prancha') && s.includes('toque')) return EX_DIAGRAMS.plankTouch;
+      if (s.includes('prancha')) return EX_DIAGRAMS.plank;
+      if (s.includes('ponte')) return EX_DIAGRAMS.bridge;
+      if (s.includes('remada')) return EX_DIAGRAMS.row;
+      if (s.includes('flexao')) return EX_DIAGRAMS.pushup;
+      if (s.includes('subida')) return EX_DIAGRAMS.stepup;
+      if (s.includes('agachamento')) return EX_DIAGRAMS.squat;
+      return '';
     }
 
     // v4 — empurra UMA entidade para o Firebase (PUT silencioso). Centraliza
@@ -1910,12 +2099,15 @@
     function getBaselines(excludeDate = null) {
       // v9 — só valores REAIS entram na base; sem histórico, base é null
       // (nunca 60/51 inventados) e o pilar é pulado na avaliação.
+      // v16 — inclui a base de respiração (respBase) para o pilar de Respiração.
       const list = state.readiness.filter(r => r.date !== excludeDate).slice(-28);
       const hrvVals = list.map(r => Number(r.hrv)).filter(v => v > 0);
       const rhrVals = list.map(r => Number(r.rhr)).filter(v => v > 0);
+      const respVals = list.map(r => Number(r.respRate)).filter(v => v > 0);
       const hrvBase = hrvVals.length ? Number((hrvVals.reduce((a, b) => a + b, 0) / hrvVals.length).toFixed(1)) : null;
       const rhrBase = rhrVals.length ? Number((rhrVals.reduce((a, b) => a + b, 0) / rhrVals.length).toFixed(1)) : null;
-      return { hrvBase, rhrBase };
+      const respBase = respVals.length ? Number((respVals.reduce((a, b) => a + b, 0) / respVals.length).toFixed(1)) : null;
+      return { hrvBase, rhrBase, respBase };
     }
 
     // v5 — BioCharge conta no score; a prontidão de HOJE só é entregue
@@ -1941,6 +2133,7 @@
         hrv: numOrNull(entry.hrv), rhr: numOrNull(entry.rhr),
         sleepHrs: numOrNull(entry.sleepHrs), sleepEff: numOrNull(entry.sleepEff),
         sleepDeep: numOrNull(entry.sleepDeep), sleepRem: numOrNull(entry.sleepRem),
+        respRate: numOrNull(entry.respRate),
         soreness: Number(entry.soreness) || 3, energy: Number(entry.energy) || 3,
         stress: Number(entry.stress) || 3, mood: Number(entry.mood) || 3,
         knee: Number(entry.knee) || 0,
@@ -1951,7 +2144,7 @@
       e.sleepHrs = totalSleepHrs(entry);
       e.sleepDeep = totalSleepDeep(entry);
       e.sleepRem = totalSleepRem(entry);
-      const { hrvBase, rhrBase } = getBaselines(entry.date);
+      const { hrvBase, rhrBase, respBase } = getBaselines(entry.date);
       const atl = atlValue !== null ? atlValue : computePMC().current.atl;
       const alerts = [];
       let hrvScore = null, hrvPct = null;
@@ -1986,17 +2179,20 @@
         if (e.sleepHrs < 6.5) alerts.push({ level: 'amber', text: `Sono curto (${fmtHM(e.sleepHrs)}).` });
       }
 
-      // v5 — BioCharge (15%): o valor 0–100 do Zepp vira o pilar. Sem
-      // BioCharge registrado (ex.: dias antigos vindos do Intervals, que
-      // não fornece BioCharge), usa a média dos pilares PRESENTES como
-      // neutro, para o histórico não ser penalizado por falta de dado.
-      let bioScore = null;
-      if (e.biocharge !== null) {
-        bioScore = Math.max(0, Math.min(100, Math.round(e.biocharge)));
-        if (e.biocharge < 35) alerts.push({ level: 'red', text: `BioCharge baixo (${e.biocharge}) — bateria corporal quase vazia.` });
-      } else {
-        const avail = [hrvScore, rhrScore, sleepScore].filter(s => s !== null);
-        if (avail.length) bioScore = Math.round(avail.reduce((a, b) => a + b, 0) / avail.length);
+      // v16 — Respiração (15%): frequência respiratória noturna vs a base
+      // do atleta (média dos últimos 28 dias). É um dos primeiros sinais
+      // de doença/fadiga: subir 2–3 rpm acima da base derruba o pilar.
+      // 100 dentro de ±1 rpm da base; −15 por rpm acima (além de 1);
+      // −8 por rpm abaixo (além de 1). Sem respRate ou sem base, o pilar
+      // é pulado (renormalização v9) — nunca inventa.
+      let respScore = null, respDelta = null;
+      if (e.respRate !== null && respBase !== null) {
+        respDelta = Number((e.respRate - respBase).toFixed(1));
+        if (Math.abs(respDelta) <= 1) respScore = 100;
+        else if (respDelta > 1) respScore = 100 - Math.round((respDelta - 1) * 15);
+        else respScore = 100 - Math.round((Math.abs(respDelta) - 1) * 8);
+        respScore = Math.max(15, Math.min(100, respScore));
+        if (respDelta >= 2) alerts.push({ level: respDelta >= 3 ? 'red' : 'amber', text: `Respiração ${respDelta} rpm acima da base (${respBase} rpm).` });
       }
 
       const atlScore = atl > 65 ? 55 : atl > 45 ? 75 : 92;
@@ -2007,10 +2203,29 @@
       );
       if (e.knee >= 4) alerts.push({ level: 'red', text: `Joelho em ${e.knee}/10. Evita impacto hoje.` });
 
-      // v5 — pesos: VFC 25% · FCR 10% · Sono 20% · BioCharge 15% · ATL 10% · Subjetivo & Joelho 20%.
-      // v9 — renormalização: só entram os pilares com dado real; o score é
+      // v16 — BioCharge (45%): o valor 0–100 do Zepp vira o pilar. É o
+      // ÚNICO pilar que carrega VFC, FCR e sono — eles não entram mais no
+      // score (só dentro do BioCharge), para não contar o mesmo sinal
+      // duas vezes. Sem BioCharge registrado (ex.: dias antigos vindos
+      // do Intervals, que não fornece BioCharge), usa a média dos outros
+      // pilares PRESENTES como neutro, para o histórico não ser
+      // penalizado por falta de dado.
+      let bioScore = null;
+      if (e.biocharge !== null) {
+        bioScore = Math.max(0, Math.min(100, Math.round(e.biocharge)));
+        if (e.biocharge < 35) alerts.push({ level: 'red', text: `BioCharge baixo (${e.biocharge}) — bateria corporal quase vazia.` });
+      } else {
+        const avail = [atlScore, subjScore, respScore].filter(s => s !== null);
+        if (avail.length) bioScore = Math.round(avail.reduce((a, b) => a + b, 0) / avail.length);
+      }
+
+      // v16 — pesos (4 pilares independentes, sem duplicar): BioCharge 45% ·
+      // Subjetivo & Joelho 20% · Fadiga ATL 15% · Respiração 20%. VFC, FCR e
+      // sono NÃO entram no score — vivem só dentro do BioCharge (e seguem
+      // sendo exibidos nos anéis do hero e nas métricas). v9 —
+      // renormalização: só entram os pilares com dado real; o score é
       // a média ponderada dos presentes (sem dado não vira zero nem 60).
-      const weighted = [[hrvScore, 0.25], [rhrScore, 0.10], [sleepScore, 0.20], [bioScore, 0.15], [atlScore, 0.10], [subjScore, 0.20]];
+      const weighted = [[bioScore, 0.45], [subjScore, 0.20], [atlScore, 0.15], [respScore, 0.20]];
       const present = weighted.filter(p => p[0] !== null);
       const wSum = present.reduce((a, p) => a + p[1], 0);
       const total = present.length ? Math.round(present.reduce((a, p) => a + p[0] * p[1], 0) / wSum) : 0;
@@ -2019,15 +2234,16 @@
       else if (total < 50 || e.knee >= 5) { status = 'BAIXA'; badgeCls = 'badge-red'; color = '#DC2626'; rec = 'Dia de cautela. Recuperação primeiro.'; }
 
       return {
-        total, status, badgeCls, color, rec, alerts, hrvBase, rhrBase, bioScore,
-        hrvPct: hrvPct !== null ? Number(hrvPct.toFixed(1)) : null, rhrDelta,
+        total, status, badgeCls, color, rec, alerts, hrvBase, rhrBase, respBase, bioScore,
+        hrvPct: hrvPct !== null ? Number(hrvPct.toFixed(1)) : null, rhrDelta, respDelta,
+        // v16 — scores de EXIBIÇÃO (não entram no score): alimentam os anéis
+        // do hero (Sono / Recuperação / Carga) e os alertas de VFC/FCR/sono.
+        hrvScore, sleepScore, atlScore, respScore,
         pillars: [
-          { name: 'VFC (25%)', score: hrvScore, col: '#0284C7' },
-          { name: 'FCR (10%)', score: rhrScore, col: '#D97706' },
-          { name: 'Sono (20%)', score: sleepScore, col: '#4F46E5' },
-          { name: 'BioCharge (15%)', score: bioScore, col: '#0891B2' },
-          { name: 'Fadiga ATL (10%)', score: atlScore, col: '#7C3AED' },
-          { name: 'Subjetivo & Joelho (20%)', score: subjScore, col: '#059669' }
+          { name: 'BioCharge (45%)', score: bioScore, col: '#0891B2' },
+          { name: 'Subjetivo & Joelho (20%)', score: subjScore, col: '#059669' },
+          { name: 'Fadiga ATL (15%)', score: atlScore, col: '#7C3AED' },
+          { name: 'Respiração (20%)', score: respScore, col: '#0284C7' }
         ]
       };
     }
@@ -2044,11 +2260,12 @@
 
     // v14 — anel pequeno do painel concentrado (Sono / Recuperação / Carga).
     // Reaproveita o arco do medidor de prontidão; sem dado real, mostra "—".
-    function renderMiniRing(value, label, sub, color) {
+    // v15 — size parametrizável: o hero usa anéis maiores (~88px).
+    function renderMiniRing(value, label, sub, color, size = 72) {
       const v = (value == null || isNaN(Number(value))) ? null : Math.max(0, Math.min(100, Math.round(Number(value))));
       const ring = v == null
-        ? `<svg viewBox="0 0 110 110" width="72" height="72" style="display:block;"><circle cx="55" cy="55" r="42" fill="none" stroke="#E5E5E5" stroke-width="9" stroke-dasharray="197.9 263.9" stroke-linecap="round" transform="rotate(135 55 55)"/><text x="55" y="62" text-anchor="middle" font-family="monospace" font-size="22" font-weight="800" fill="#999">—</text></svg>`
-        : renderReadinessGaugeSVG(v, color, 72);
+        ? `<svg viewBox="0 0 110 110" width="${size}" height="${size}" style="display:block;"><circle cx="55" cy="55" r="42" fill="none" stroke="#E5E5E5" stroke-width="9" stroke-dasharray="197.9 263.9" stroke-linecap="round" transform="rotate(135 55 55)"/><text x="55" y="62" text-anchor="middle" font-family="monospace" font-size="22" font-weight="800" fill="#999">—</text></svg>`
+        : renderReadinessGaugeSVG(v, color, size);
       return `<div style="text-align:center;"><div style="display:flex;justify-content:center;">${ring}</div><div style="font-size:11px;font-weight:800;margin-top:2px;">${esc(label)}</div><div class="mono" style="font-size:10px;color:var(--text-muted);">${esc(sub || '')}</div></div>`;
     }
 
@@ -2065,6 +2282,144 @@
       const line = vals.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
       const area = `${line} L${x(vals.length - 1).toFixed(1)},${H - pad} L${x(0).toFixed(1)},${H - pad} Z`;
       return `<div style="margin-top:6px;"><div class="flex-between" style="font-size:11px;"><span style="font-weight:800;">VFC · 14 dias</span><span class="mono" style="color:var(--text-muted);">${min}–${max} ms</span></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:40px;display:block;"><path d="${area}" fill="#000" opacity="0.06"/><path d="${line}" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(vals.length - 1).toFixed(1)}" cy="${y(vals[vals.length - 1]).toFixed(1)}" r="3" fill="#000"/></svg></div>`;
+    }
+
+    // v15 — hero "Hoje de relance": primeira coisa do painel. Fica no
+    // #focus-mission-card, FORA do bloco completo — por isso aparece
+    // também no modo Foco (padrão), onde o painel concentrado da v14 fica
+    // escondido. Número grande + 3 anéis grandes + BioCharge em barra +
+    // frase-resumo + sessões de hoje. Tudo de dados reais; sem dado = "—".
+    function workoutTimeLabel(w) {
+      const m = String(w.date || '').match(/T(\d{2}:\d{2})/);
+      return m ? m[1] : '';
+    }
+    function heroSummarySentence(entry, ev) {
+      if (!entry || !hasBioCharge(entry)) return 'Aguardando BioCharge para fechar a prontidão.';
+      const parts = [];
+      const sleep = totalSleepHrs(entry);
+      if (sleep != null) parts.push(sleep < 6.5 ? `Sono curto (${fmtHM(sleep)})` : `Noite de ${fmtHM(sleep)}`);
+      if (ev) {
+        if (ev.hrvPct != null) parts.push(ev.hrvPct <= -10 ? 'VFC abaixo da base' : ev.hrvPct <= -5 ? 'VFC um pouco abaixo' : 'VFC estável');
+        if (ev.rhrDelta != null && ev.rhrDelta >= 3) parts.push('FCR em alta');
+        // v16 — respiração acima da base é o alerta precoce: se ela está
+        // puxando o score para baixo, a frase diz o motivo.
+        if (ev.respDelta != null && ev.respDelta >= 2) parts.push('Respiração acima da base');
+      }
+      const bc = Number(entry.biocharge);
+      if (!isNaN(bc)) { if (bc < 35) parts.push('BioCharge baixo'); else if (bc >= 70) parts.push('BioCharge alto'); }
+      const rec = !ev ? '' : ev.status === 'ALTA' ? 'Dia bom para treinar forte.' : ev.status === 'BAIXA' ? 'Segure o ritmo hoje.' : 'Dia moderado — sem forçar.';
+      return (parts.length ? parts.join(' · ') + ' — ' : '') + rec;
+    }
+    function renderHeroToday(ev, gated) {
+      const today = localISO();
+      const entry = todayReadinessEntry();
+      // v16 — os 3 anéis são EXIBIÇÃO das métricas brutas (não pilares do
+      // score): Sono e Recuperação vêm dos scores de exibição do
+      // evaluateReadiness; Carga é o strain (100 − ATL score). O número
+      // grande vem da NOVA fórmula (BioCharge 45% · Subjetivo 20% ·
+      // ATL 15% · Respiração 20%).
+      const sleepScore = ev ? ev.sleepScore : null;
+      const hrvScore = ev ? ev.hrvScore : null;
+      const atlScore = ev ? ev.atlScore : null;
+      const atlNow = computePMC().current.atl;
+      const strain = atlScore != null ? 100 - atlScore : null;
+      const bc = entry ? entry.biocharge : null;
+      const bcNum = (bc != null && !isNaN(Number(bc))) ? Math.max(0, Math.min(100, Number(bc))) : null;
+      const score = (!gated && ev) ? ev.total : null;
+      const status = (!gated && ev) ? ev.status : 'Aguardando BioCharge';
+      const statusColor = (!gated && ev) ? ev.color : '#595959';
+      const sessions = state.workouts.filter(w => (w.date || '').split('T')[0] === today && w.status !== 'skipped').sort((a, b) => (a.date || '').localeCompare(b.date || '')).slice(0, 2);
+      const sessHtml = sessions.length ? `<div class="hero15-sessions">` + sessions.map(w => {
+        const m = SPORT_META[w.sport] || SPORT_META.run;
+        const st = w.status === 'completed' ? 'Feito' : w.status === 'partial' ? 'Parcial' : 'Planejado';
+        const t = workoutTimeLabel(w);
+        return `<button type="button" class="hero15-session" onclick="openWorkoutModal('${w.id}')">${t ? `<span class="mono" style="font-size:12px;font-weight:800;">${t}</span>` : ''}<span class="badge" style="color:${m.color};border-color:${m.color};">${m.label}</span><span style="flex:1;min-width:0;text-align:left;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(w.title)}</span><span class="mono" style="font-size:11px;color:var(--text-muted);">${Number(w.actualMin) || Number(w.planMin) || '—'} min</span><span class="badge">${st}</span></button>`;
+      }).join('') + `</div>` : '';
+      return `<div class="hero15">
+        <div class="hero15-top">
+          <div class="hero15-score">
+            <div class="kicker mono">Hoje · ${fmtDate(today)}</div>
+            <div class="hero15-num">${score != null ? score : '—'}</div>
+            <div class="hero15-status" style="color:${statusColor};">${esc(status)}</div>
+          </div>
+          <div class="hero15-rings">
+            ${renderMiniRing(sleepScore, 'Sono', entry ? fmtHM(totalSleepHrs(entry)) + (napLabel(entry) ? ' · ' + napLabel(entry) : '') : 'sem dado', '#000', 88)}
+            ${renderMiniRing(hrvScore, 'Recuperação', entry && entry.hrv != null ? `VFC ${entry.hrv} ms` : 'sem dado', '#000', 88)}
+            ${renderMiniRing(strain, 'Carga', `ATL ${atlNow}`, '#000', 88)}
+          </div>
+        </div>
+        <div>
+          <div class="flex-between" style="font-size:11px;"><span style="font-weight:800;">BioCharge</span><span class="mono">${bcNum != null ? bcNum + '/100' : '—'}</span></div>
+          <div style="height:12px;border:2px solid #000;border-radius:7px;padding:2px;margin-top:4px;"><div style="height:100%;width:${bcNum != null ? bcNum : 0}%;background:#000;border-radius:3px;"></div></div>
+        </div>
+        <div class="hero15-sentence">${esc(heroSummarySentence(entry, ev))}</div>
+        ${sessHtml}
+      </div>`;
+    }
+
+    // v15 — barra de intensidade REAL (substitui o genérico 15/70/15 de
+    // renderBlocksBar no detalhe do treino e no card de Hoje). Deriva os
+    // segmentos da estrutura REAL: com marcadores explícitos no desc
+    // (Aquecimento / Bloco principal / Desaquecimento), usa
+    // splitWorkoutSections com largura proporcional aos minutos estimados
+    // de cada seção (ou larguras iguais se não der para estimar); sem
+    // marcadores, deriva da zona/tipo. Cores no tema branco/preto:
+    // leve #E5E7EB, moderado #9CA3AF, forte #111, descanso #F3F4F6.
+    // renderBlocksBar só volta como fallback quando o desc é genérico
+    // (sem estrutura real). Nunca mostra barra genérica E real juntas.
+    const INTENSITY_COLORS = { leve: '#E5E7EB', moderado: '#9CA3AF', forte: '#111111', descanso: '#F3F4F6' };
+    function intensityLevelForWorkout(w) {
+      const txt = String(w.zone || '') + ' ' + String(w.title || '') + ' ' + String(w.desc || '');
+      if (/limiar|Z4|threshold|teste|FTP/i.test(txt)) return 'forte';
+      if (/Z3|tempo|ritmo/i.test(txt)) return 'moderado';
+      if (/Z2|leve|base|longo|recupera/i.test(txt)) return 'leve';
+      return 'moderado';
+    }
+    function estimateSectionMinutes(steps) {
+      let total = 0;
+      for (const st of steps) {
+        const m = String(st).match(/(\d+(?:[.,]\d+)?)\s*min/gi);
+        if (m) for (const x of m) total += Number(x.replace(/min/i, '').replace(',', '.')) || 0;
+      }
+      return total;
+    }
+    function renderIntensityBar(w, mini = false) {
+      if (!w) return '';
+      if (isGenericDesc(w.desc)) return renderBlocksBar(w, mini); // fallback: sem estrutura real
+      const secs = splitWorkoutSections(w);
+      const hasLabels = secs.some(s => s.label);
+      let segments = [];
+      if (hasLabels) {
+        const withMin = secs.map(s => ({ label: s.label || 'Trecho', steps: s.steps, mins: estimateSectionMinutes(s.steps) }));
+        const totalMin = withMin.reduce((a, s) => a + s.mins, 0);
+        const useEqual = totalMin <= 0;
+        segments = withMin.map(s => {
+          const lvl = s.label === 'AQUECIMENTO' ? 'leve' : s.label === 'DESAQUECIMENTO' ? 'descanso' : s.label ? intensityLevelForWorkout(w) : 'leve';
+          return { label: s.label, level: lvl, width: useEqual ? 100 / withMin.length : (s.mins / totalMin) * 100, title: (s.label || 'Trecho') + (s.steps[0] ? ': ' + s.steps[0] : '') };
+        });
+      } else if (w.sport === 'strength') {
+        // Circuito/força sem marcadores: um segmento único — nunca rotula
+        // exercício como aquecimento/desaquecimento.
+        const isCircuit = /circuito/i.test(String(w.title || '') + ' ' + String(w.desc || ''));
+        segments = [{ label: isCircuit ? 'Circuito' : 'Força', level: 'moderado', width: 100, title: (isCircuit ? 'Circuito' : 'Força') + ' · força' }];
+      } else {
+        // Endurance sem marcadores: estrutura simples da zona/tipo.
+        const lvl = intensityLevelForWorkout(w);
+        segments = [
+          { label: 'Aquecimento', level: 'leve', width: 20, title: 'Aquecimento: leve' },
+          { label: 'Principal', level: lvl, width: 60, title: 'Principal: ' + (lvl === 'forte' ? 'limiar/forte' : lvl === 'leve' ? 'Z2 leve' : 'moderado') },
+          { label: 'Desaquecimento', level: 'descanso', width: 20, title: 'Desaquecimento: leve' }
+        ];
+      }
+      const cls = mini ? 'intensity-mini' : 'intensity-bar';
+      const bar = `<div class="${cls}">` + segments.map(s =>
+        `<div class="intensity-seg" title="${esc(s.title || s.label)}" style="width:${Math.max(4, s.width).toFixed(1)}%;background:${INTENSITY_COLORS[s.level] || INTENSITY_COLORS.moderado};"></div>`
+      ).join('') + `</div>`;
+      if (mini) return bar;
+      const legend = `<div class="intensity-legend">` + segments.map(s =>
+        `<span><span class="sw" style="background:${INTENSITY_COLORS[s.level] || INTENSITY_COLORS.moderado};"></span>${esc(s.label)}</span>`
+      ).join('') + `</div>`;
+      return bar + legend;
     }
 
     function calcWorkoutMetrics(w) {
@@ -2193,18 +2548,13 @@
           </div>`
         : `<div class="banner banner-green">Nada pendente hoje.</div>`;
 
+      // v15 — o hero "Hoje de relance" é a primeira coisa do painel
+      // (número grande + 3 anéis + BioCharge + frase + sessões de hoje).
+      // O banner da missão (próximo treino) e os chips de imprevisto ficam
+      // abaixo, como antes.
       box.innerHTML = `
-        <div class="flex-between" style="flex-wrap:wrap; gap:10px;">
-          <div style="display:flex; align-items:center; gap:12px;">
-            ${!gated && ev ? `<div style="flex-shrink:0;">${renderReadinessGaugeSVG(ev.total, ev.color, 68)}</div>` : ''}
-            <div>
-              <span class="kicker mono">Prontidão</span>
-              <div style="font-size:16px; font-weight:800;">${gated ? 'Aguardando BioCharge' : (ev ? `${ev.status} (${ev.total}/100)` : 'Pronto para treinar')}</div>
-              <div style="font-size:12px; color:var(--text-secondary);">${gated ? 'Falta o BioCharge da manhã.' : (latestRd ? `Sono ${fmtHM(totalSleepHrs(latestRd))}${napLabel(latestRd) ? ' · ' + napLabel(latestRd) : ''} · VFC ${fmtVal(latestRd.hrv, ' ms')} · FCR ${fmtVal(latestRd.rhr, ' bpm')} · Joelho ${latestRd.knee ?? '—'}/10` : 'Sem dados de hoje')}</div>
-            </div>
-          </div>
-          <button class="btn-3d btn-3d-light btn-3d-sm" onclick="switchTab('readiness')">Manhã</button>
-        </div>
+        <div style="display:flex;justify-content:flex-end;"><button class="btn-3d btn-3d-light btn-3d-sm" onclick="switchTab('readiness')">Manhã</button></div>
+        ${renderHeroToday(ev, gated)}
         ${missionHtml}
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
           <span class="kicker mono" style="margin-right:4px;">Imprevisto</span>
@@ -2413,8 +2763,10 @@
           <div><div class="kicker mono">Hoje · ${fmtDate(w.date)}</div><div class="card-title" style="font-size:17px;">${esc(w.title)}</div></div>
           <span class="badge" style="color:${m.color};">${m.label}</span>
         </div>
-        ${renderWorkoutStepsHTML(w)}
+        ${renderWorkoutStepsHTML(w, true)}
+        ${renderIntensityBar(w)}
         <div class="mono" style="font-size:11px; color:var(--text-muted);">${meta}</div>
+        ${(() => { const n = renderCoachNotesHTML(w, 2); return n ? `<div><div class="m-sec-lbl" style="margin-bottom:6px;">Notas do treino</div>${n}</div>` : ''; })()}
         ${gatedToday ? `<div class="banner banner-amber" style="font-size:12px;">Falta o BioCharge da manhã.</div>` : ''}
         <div class="flex-between" style="flex-wrap:wrap;">
           <span class="mono" style="font-size:11px;">${done ? 'Registrado' : (w.status === 'planned' ? 'Pendente' : esc(w.status))}</span>
@@ -2473,24 +2825,17 @@
           <div class="flex-between"><div><div class="kicker mono">${fmtDate(today)}</div><div class="card-title">Prontidão</div></div><span class="badge">Aguardando BioCharge</span></div>
           <div style="font-size:13px; line-height:1.5; color:var(--text-secondary);">Falta o <strong>BioCharge da manhã</strong>. Coloca na aba Manhã que a prontidão aparece.</div>`;
         } else if (todayEntry && ev) {
-          // v14 — painel concentrado (estilo do painel de referência): número
-          // grande de prontidão como destaque, três anéis (Sono, Recuperação,
-          // Carga), BioCharge como bateria e sparkline de VFC (14 dias). Só
-          // reorganiza dados que já existem — nada é inventado.
-          const pillar = n => (ev.pillars || []).find(p => String(p.name || '').indexOf(n) === 0);
-          const sleepP = pillar('Sono'), hrvP = pillar('VFC'), atlP = pillar('Fadiga ATL');
-          const atlNow = computePMC().current.atl;
-          const strain = atlP && atlP.score != null ? 100 - atlP.score : null;
-          const bc = todayEntry.biocharge;
+          // v15 — o hero no topo do painel (renderMissionCard) já traz o
+          // número grande, os 3 anéis e o BioCharge; este cartão vira o
+          // DETALHE (pilares + alertas + sparkline de VFC), sem duplicar.
           rdBox.innerHTML = `
-          <div class="flex-between"><div><div class="kicker mono">${fmtDate(todayEntry.date)}</div><div class="card-title">Prontidão</div></div><span class="badge ${ev.badgeCls}">${ev.status}</span></div>
-          <div style="display:flex;align-items:center;gap:14px;">${renderReadinessGaugeSVG(ev.total, ev.color, 110)}<div style="min-width:0;"><div style="font-size:12px;color:var(--text-secondary);">${esc(ev.rec)}</div><div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:4px;">VFC ${fmtVal(todayEntry.hrv, ' ms')} · FCR ${fmtVal(todayEntry.rhr, ' bpm')} · Joelho ${todayEntry.knee ?? '—'}/10</div></div></div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:4px;">
-            ${renderMiniRing(sleepP ? sleepP.score : null, 'Sono', fmtHM(totalSleepHrs(todayEntry)) + (napLabel(todayEntry) ? ' · ' + napLabel(todayEntry) : ''), '#000')}
-            ${renderMiniRing(hrvP ? hrvP.score : null, 'Recuperação', todayEntry.hrv != null ? `VFC ${todayEntry.hrv} ms` : 'sem dado', '#000')}
-            ${renderMiniRing(strain, 'Carga', `ATL ${atlNow}`, '#000')}
+          <div class="flex-between"><div><div class="kicker mono">${fmtDate(todayEntry.date)}</div><div class="card-title">Detalhes da prontidão</div></div><span class="badge ${ev.badgeCls}">${ev.status} · ${ev.total}</span></div>
+          <div class="stack" style="gap:8px;">
+            ${ev.pillars.map(p => p.score != null
+              ? `<div><div class="flex-between" style="font-size:12px;"><span>${esc(p.name)}</span><strong class="mono">${p.score}</strong></div><div class="prog-track"><div class="prog-fill" style="width:${p.score}%;background:#000;"></div></div></div>`
+              : `<div class="flex-between" style="font-size:12px;"><span>${esc(p.name)}</span><span class="mono" style="color:var(--text-muted);">—</span></div>`).join('')}
           </div>
-          ${bc != null ? `<div style="margin-top:4px;"><div class="flex-between" style="font-size:11px;"><span style="font-weight:800;">BioCharge</span><span class="mono">${bc}/100</span></div><div style="height:12px;border:2px solid #000;border-radius:7px;padding:2px;margin-top:4px;"><div style="height:100%;width:${Math.max(0, Math.min(100, Number(bc)))}%;background:#000;border-radius:3px;"></div></div></div>` : ''}
+          ${ev.alerts && ev.alerts.length ? `<div style="font-size:12px;color:var(--text-secondary);">${ev.alerts.map(a => `<div>• ${esc(a.text)}</div>`).join('')}</div>` : ''}
           ${renderHrvSparklineSVG()}`;
         }
       }
@@ -2503,7 +2848,7 @@
       const nBox = document.getElementById('next-workout-box');
       if (nBox && next) {
         const m = SPORT_META[next.sport] || SPORT_META.run;
-        nBox.innerHTML = `<div style="height:5px;background:${m.color};"></div><div style="padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;flex:1;"><div><span class="badge" style="color:${m.color};">${m.label} · ${fmtDate(next.date)}</span><div style="font-size:16px;font-weight:800;margin-top:6px;">${esc(next.title)}</div><div style="font-size:12px;color:var(--text-secondary);">${renderWorkoutStepsHTML(next)}</div><div style="margin-top:8px;">${renderBlocksBar(next, false)}</div></div><div class="flex-between" style="padding-top:8px;border-top:1px solid var(--border);"><span class="mono" style="font-size:11px;">${next.planMin} min</span><button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openWorkoutModal('${next.id}')">Abrir</button></div></div>`;
+        nBox.innerHTML = `<div style="height:5px;background:${m.color};"></div><div style="padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;flex:1;"><div><span class="badge" style="color:${m.color};">${m.label} · ${fmtDate(next.date)}</span><div style="font-size:16px;font-weight:800;margin-top:6px;">${esc(next.title)}</div><div style="font-size:12px;color:var(--text-secondary);">${renderWorkoutStepsHTML(next)}</div><div style="margin-top:8px;">${renderIntensityBar(next, false)}</div></div><div class="flex-between" style="padding-top:8px;border-top:1px solid var(--border);"><span class="mono" style="font-size:11px;">${next.planMin} min</span><button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openWorkoutModal('${next.id}')">Abrir</button></div></div>`;
       }
 
       const wk = parseInt(document.getElementById('dash-week-select')?.value || '1', 10);
@@ -2933,7 +3278,7 @@
               </div>
               <div class="flex-wrap" style="align-items:flex-start;"><button class="btn-3d btn-3d-light btn-3d-sm mono" onclick="quickMoveDay('${w.id}',-1,event)">-1d</button><button class="btn-3d btn-3d-light btn-3d-sm mono" onclick="quickMoveDay('${w.id}',1,event)">+1d</button></div>
             </div>
-            <div class="flex-between" style="flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border);">${renderBlocksBar(w, true)}<span class="mono" style="font-size:11px;">Plan ${plan}m · Real ${real||'--'}m · TSS ${w.tss||calcWorkoutMetrics(w).tss}</span></div>
+            <div class="flex-between" style="flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border);">${renderIntensityBar(w, true)}<span class="mono" style="font-size:11px;">Plan ${plan}m · Real ${real||'--'}m · TSS ${w.tss||calcWorkoutMetrics(w).tss}</span></div>
             ${actionBar}
           </div>`;
       }).join('');
@@ -3084,8 +3429,14 @@
       const w = state.workouts.find(x => x.id === id); if (!w) return;
       document.getElementById('m-dot').style.background = (SPORT_META[w.sport] || SPORT_META.run).color;
       // v13 — cabeçalho com título + modalidade · data · duração.
+      // v15 — + zona (quando houver) e Carga/TSS (quando houver, senão "—").
       document.getElementById('m-title').textContent = w.title || 'Treino';
-      document.getElementById('m-sub').textContent = `${(SPORT_META[w.sport] || SPORT_META.run).label} · ${fmtDate(w.date)} · ${w.planMin || '—'} min`;
+      const mDur = Number(w.actualMin) || Number(w.planMin) || null;
+      const mTss = Number(w.tss) || calcWorkoutMetrics(w).tss;
+      document.getElementById('m-sub').textContent = `${(SPORT_META[w.sport] || SPORT_META.run).label}${w.zone ? ' · ' + w.zone : ''} · ${fmtDate(w.date)} · ${mDur ? mDur + ' min' : '—'} · Carga ${mTss ? mTss : '—'}`;
+      // v15 — barra de intensidade real (estrutura do treino, não o genérico).
+      const mIw = document.getElementById('m-intensity-wrap');
+      if (mIw) mIw.innerHTML = renderIntensityBar(w);
       // v13 — blocos só como fallback (desc vazio/genérico); com prescrição
       // real, os blocks genéricos não aparecem no modal.
       const bw = document.getElementById('m-blocks-wrap');
@@ -3126,7 +3477,13 @@
         cmpDone.textContent = done && Number(w.actualMin) ? Number(w.actualMin) + ' min' : '—';
         cmpDoneSub.textContent = done ? [distW && w.distKm ? w.distKm + ' km' : '', w.hrAvg ? 'FC ' + w.hrAvg : '', w.hrMax ? 'máx ' + w.hrMax : '', w.cal ? w.cal + ' kcal' : ''].filter(Boolean).join(' · ') || 'Registrado' : 'Ainda não feito';
       }
-      document.getElementById('m-steps-list').innerHTML = renderWorkoutStepsHTML(w);
+      document.getElementById('m-steps-list').innerHTML = renderWorkoutStepsHTML(w, true);
+      // v16 — Notas do treino (dicas do treinador) + diagramas dos exercícios.
+      const mNotes = document.getElementById('m-notes-wrap');
+      if (mNotes) {
+        const notesHtml = renderCoachNotesHTML(w);
+        mNotes.innerHTML = notesHtml ? `<div class="m-sec" style="border-top:2px solid #000000; padding-top:12px;"><div class="m-sec-lbl">Notas do treino</div>${notesHtml}</div>` : '';
+      }
       document.getElementById('wf-del-btn').classList.remove('hidden'); document.getElementById('workout-modal').classList.add('open');
     }
 
@@ -3134,6 +3491,8 @@
       document.getElementById('m-dot').style.background = (SPORT_META[sp]||SPORT_META.run).color;
       document.getElementById('m-title').textContent = 'Novo treino';
       document.getElementById('m-sub').textContent = `${(SPORT_META[sp]||SPORT_META.run).label} · ${fmtDate(localISO())}`;
+      const mIw2 = document.getElementById('m-intensity-wrap');
+      if (mIw2) mIw2.innerHTML = '';
       document.getElementById('m-blocks-wrap').style.display = 'none';
       document.getElementById('wf-id').value = ''; document.getElementById('wf-date').value = localISO();
       document.getElementById('wf-sport').value = sp; document.getElementById('wf-week').value = state.calWeek;
@@ -3145,6 +3504,7 @@
       document.getElementById('m-cmp-plan').textContent = '—'; document.getElementById('m-cmp-plan-sub').textContent = '';
       document.getElementById('m-cmp-done').textContent = '—'; document.getElementById('m-cmp-done-sub').textContent = 'Ainda não feito';
       document.getElementById('m-steps-list').innerHTML = '<div style="color:var(--text-muted);">—</div>';
+      const mNotes2 = document.getElementById('m-notes-wrap'); if (mNotes2) mNotes2.innerHTML = '';
       document.getElementById('wf-del-btn').classList.add('hidden'); document.getElementById('workout-modal').classList.add('open');
     }
 
