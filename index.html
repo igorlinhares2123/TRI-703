@@ -11,6 +11,7 @@
   <!-- v14: Health Sync é autoridade dos valores medidos (generaliza a proteção GPX); força não foca em distância; painel concentrado (anéis Sono/Recuperação/Carga + BioCharge bateria + sparkline VFC). -->
   <!-- v15: hero "Hoje de relance" no topo do painel (visível no modo Foco, onde o bloco completo — e o painel da v14 — fica escondido); barra de intensidade REAL no modal e no card de Hoje (substitui o genérico 15/70/15); o cartão de prontidão vira detalhe (pilares + alertas + sparkline), sem duplicar o hero. -->
   <!-- v16: nova fórmula de prontidão (4 pilares independentes, sem duplicar VFC/FCR/sono — só no BioCharge): BioCharge 45% · Subjetivo & Joelho 20% · ATL 15% · Respiração 20%; Respiração vira pilar (vs base); Notas do treino (dicas do treinador); diagramas SVG dos exercícios de força/circuito. -->
+  <!-- v21: independencia + auto-calibracao. ATL/CTL e BioCharge sao calculados pelo programa; os campos do Zepp viram apenas correcao opcional. Ao salvar um valor correto (BioCharge, Fadiga ou Condicao), o programa registra o erro, reajusta os parametros do modelo (escala/basal do ATL, tau do CTL, pesos/vies do BioCharge) com regularizacao e limites, e usa a formula nova nos proximos dias. Sem correcao, nada precisa ser digitado. -->
   <!-- v20: ATL/CTL pelo modelo TRIMP calibrado na escala do Zepp (carga do dia = 1,61 x TRIMP de Banister dos treinos + atividade fora de treino por passos; ATL EWMA 7d, CTL EWMA 18d); removidos seedBaseline inventado e valor inicial 28 do PMC; campos opcionais Fadiga/Condicao do Zepp no formulario de prontidao funcionam como ancora e nunca sao sobrescritos pelos syncs; formulario preserva napStart/napEnd. -->
   <!-- v18: gráficos VFC/FCR/prontidão com número em cada dia e toque no dia (detalhe com base, sono, treino e prontidão); botão Leitura em VFC, FCR, Sono, Prontidão e Carga/ATL (texto curto por regras, só com evidência nos dados); diagramas de exercício animados em loop (figurinha), toque pausa/retoma. Fórmula, BioCharge gate, dedupe e chave tri703_v9 intactos. -->
   <!-- v19: painel principal redesenhado — prontidão dominante no centro com arco na cor do status, Sono/Recuperação/Carga em cartões compactos com estado, aviso de joelho quando alto; responsivo celular/tablet/PC. Fórmula, BioCharge gate, dedupe e chave tri703_v9 intactos. -->
@@ -863,7 +864,7 @@
                   <div class="zone-box">
                     <div class="flex-between"><label class="label" style="margin:0;">BioCharge <button type="button" class="info-btn" onclick="openGlossaryTerm('biocharge')">?</button></label><span class="mono" style="font-size:10px; color:var(--text-muted);">0-100</span></div>
                     <input class="input mono" style="margin-top:6px; font-weight:800; font-size:14px;" type="number" id="rd-biocharge" min="0" max="100" step="1" placeholder="--" oninput="updateLiveReadinessPreview()" />
-                    <div class="mono" style="font-size:10px; margin-top:4px; color:var(--text-muted);">T-Rex 3 Pro</div>
+                    <div class="mono" style="font-size:10px; margin-top:4px; color:var(--text-muted);">Vazio = programa calcula · preencher corrige e ensina</div>
                   </div>
                 </div>
 
@@ -873,8 +874,8 @@
                 </div>
 
                 <div class="grid-2" style="gap:10px;">
-                  <div class="zone-box"><label class="label">Fadiga Zepp (ATL)</label><input class="input mono" type="number" id="rd-atl-zepp" min="0" max="300" step="1" placeholder="opcional" oninput="updateLiveReadinessPreview()" /><div class="mono" style="font-size:10px; margin-top:4px; color:var(--text-muted);">Âncora do relógio, quando tiver</div></div>
-                  <div class="zone-box"><label class="label">Condição Zepp (CTL)</label><input class="input mono" type="number" id="rd-ctl-zepp" min="0" max="300" step="1" placeholder="opcional" oninput="updateLiveReadinessPreview()" /><div class="mono" style="font-size:10px; margin-top:4px; color:var(--text-muted);">Calibra o modelo de carga</div></div>
+                  <div class="zone-box"><label class="label">Corrigir fadiga (ATL)</label><input class="input mono" type="number" id="rd-atl-zepp" min="0" max="300" step="1" placeholder="opcional" oninput="updateLiveReadinessPreview()" /><div class="mono" style="font-size:10px; margin-top:4px; color:var(--text-muted);">Só se o programa errar</div></div>
+                  <div class="zone-box"><label class="label">Corrigir condição (CTL)</label><input class="input mono" type="number" id="rd-ctl-zepp" min="0" max="300" step="1" placeholder="opcional" oninput="updateLiveReadinessPreview()" /><div class="mono" style="font-size:10px; margin-top:4px; color:var(--text-muted);">Ele aprende com a correção</div></div>
                 </div>
 
                 <div class="zone-box stack" style="gap:10px;">
@@ -1629,6 +1630,7 @@
       readiness: [],
       gear: [],
       seedBaseline: [],
+      calibration: null,
       peaks: { bike: { p5: 245, p20: 210, p60: 185 }, run: { r1k: 215, r5k: 251, r10k: 295 } },
       config: {
         hrMax: 192, ftp: 200, firebaseUrl: '', intervalsAthleteId: '', intervalsApiKey: '',
@@ -1677,6 +1679,7 @@
           state.gear = Array.isArray(p.gear) ? p.gear : [...DEFAULT_GEAR];
           state.seedBaseline = []; // v20: linha de base inventada removida
           if (p.peaks) state.peaks = p.peaks;
+          if (p.calibration) state.calibration = p.calibration;
           state.config = { ...state.config, ...(p.config || {}) };
           if (p.chat?.length) state.chat = p.chat;
         } else {
@@ -1692,6 +1695,7 @@
         state.seedBaseline = [];
       }
       backfillTimestamps();
+      try { learnFromHistory(); } catch {} // v21: calibra com o historico ja salvo
       if (state.config.dark) document.documentElement.classList.add('dark');
     }
 
@@ -2181,7 +2185,7 @@
       return state.readiness.find(r => r.date === t) || null;
     }
     // v5 — porta da manhã: true enquanto o BioCharge de hoje não foi informado.
-    function isTodayGated() { return !hasBioCharge(todayReadinessEntry()); }
+    function isTodayGated() { return false; } // v21: BioCharge proprio, sem espera manual
 
     function evaluateReadiness(entry, atlValue = null) {
       // v9 — honestidade de dados: pilar sem dado real é PULADO e os pesos
@@ -2271,13 +2275,21 @@
       // do Intervals, que não fornece BioCharge), usa a média dos outros
       // pilares PRESENTES como neutro, para o histórico não ser
       // penalizado por falta de dado.
-      let bioScore = null;
+      let bioScore = null, bioEstimated = false;
       if (e.biocharge !== null) {
         bioScore = Math.max(0, Math.min(100, Math.round(e.biocharge)));
         if (e.biocharge < 35) alerts.push({ level: 'red', text: `BioCharge baixo (${e.biocharge}) — bateria corporal quase vazia.` });
       } else {
-        const avail = [atlScore, subjScore, respScore].filter(s => s !== null);
-        if (avail.length) bioScore = Math.round(avail.reduce((a, b) => a + b, 0) / avail.length);
+        // v21 — BioCharge proprio: estimado de sono/VFC/FCR/respiracao/
+        // carga da vespera. Valor manual salvo por cima corrige e ensina.
+        const pmcDays = computePMC().days;
+        const idx = pmcDays.findIndex(d => d.date === entry.date);
+        const est = estimateBioCharge(entry, idx > 0 ? pmcDays[idx - 1].atl : atl);
+        if (est != null) { bioScore = est; bioEstimated = true; }
+        else {
+          const avail = [atlScore, subjScore, respScore].filter(s => s !== null);
+          if (avail.length) bioScore = Math.round(avail.reduce((a, b) => a + b, 0) / avail.length);
+        }
       }
 
       // v16 — pesos (4 pilares independentes, sem duplicar): BioCharge 45% ·
@@ -2295,7 +2307,7 @@
       else if (total < 50 || e.knee >= 5) { status = 'BAIXA'; badgeCls = 'badge-red'; color = '#DC2626'; rec = 'Dia de cautela. Recuperação primeiro.'; }
 
       return {
-        total, status, badgeCls, color, rec, alerts, hrvBase, rhrBase, respBase, bioScore,
+        total, status, badgeCls, color, rec, alerts, hrvBase, rhrBase, respBase, bioScore, bioEstimated,
         hrvPct: hrvPct !== null ? Number(hrvPct.toFixed(1)) : null, rhrDelta, respDelta,
         // v16 — scores de EXIBIÇÃO (não entram no score): alimentam as
         // métricas e os alertas de VFC/FCR/sono.
@@ -2355,7 +2367,7 @@
       return m ? m[1] : '';
     }
     function heroSummarySentence(entry, ev) {
-      if (!entry || !hasBioCharge(entry)) return 'Aguardando BioCharge para fechar a prontidão.';
+      if (!entry) return 'Sem dados de hoje ainda. Sincroniza para fechar a prontidão.';
       const parts = [];
       const sleep = totalSleepHrs(entry);
       if (sleep != null) parts.push(sleep < 6.5 ? `Sono curto (${fmtHM(sleep)})` : `Noite de ${fmtHM(sleep)}`);
@@ -2401,7 +2413,9 @@
       // Subjetivo & Joelho 20% · ATL 15% · Respiração 20%).
       const atlNow = computePMC().current.atl;
       const bc = entry ? entry.biocharge : null;
-      const bcNum = (bc != null && !isNaN(Number(bc))) ? Math.max(0, Math.min(100, Number(bc))) : null;
+      const bcManual = (bc != null && !isNaN(Number(bc))) ? Math.max(0, Math.min(100, Number(bc))) : null;
+      const bcNum = bcManual != null ? bcManual : (ev && ev.bioScore != null ? ev.bioScore : null);
+      const bcEstimated = bcManual == null && bcNum != null;
       const score = (!gated && ev) ? ev.total : null;
       const statusColor = (!gated && ev) ? ev.color : '#595959';
       const knee = entry && entry.knee != null && !isNaN(Number(entry.knee)) ? Number(entry.knee) : null;
@@ -2452,7 +2466,7 @@
                 <div class="hero19-num">${score != null ? score : '—'}</div>
                 ${score != null
                   ? `<div class="hero19-status" style="color:${statusColor};border-color:${statusColor};background:${statusColor}14;">${esc(ev.status)}</div>`
-                  : `<div class="hero19-awaiting">Aguardando BioCharge</div>`}
+                  : `<div class="hero19-awaiting">Sem dados de hoje</div>`}
               </div>
             </div>
             ${kneeHtml}
@@ -2464,7 +2478,7 @@
               ${renderHeroMetricCard('Carga', atlLabel, atlState[0], atlState[1], 'ATL')}
             </div>
             <div>
-              <div class="hero19-bio-head"><span style="font-weight:800;">BioCharge</span><span class="mono">${bcNum != null ? bcNum + '/100' : '—'}</span></div>
+              <div class="hero19-bio-head"><span style="font-weight:800;">BioCharge${bcEstimated ? ' <span class="mono" style="font-size:10px; color:var(--text-muted);">calculado</span>' : ''}</span><span class="mono">${bcNum != null ? bcNum + '/100' : '—'}</span></div>
               <div class="hero19-bio-track"><div class="hero19-bio-fill" style="width:${bcNum != null ? bcNum : 0}%;"></div></div>
             </div>
             <div class="hero19-sentence">${esc(heroSummarySentence(entry, ev))}</div>
@@ -2569,7 +2583,181 @@
     // ancoras do Zepp (atlZepp/ctlZepp do registro de prontidao)
     // quando existirem. Sono/VFC/BioCharge NAO entram aqui: sao
     // recuperacao e ja estao nos outros pilares da prontidao.
-    const LOAD_SCALE = 1.61;
+
+    // ===== v21 — auto-calibracao (ATL/CTL e BioCharge proprios) =====
+    // O programa calcula sozinho. Valor manual salvo = correcao: vira
+    // amostra de treino e os parametros sao reajustados na hora, com
+    // limites e regularizacao para uma correcao isolada nao quebrar o
+    // modelo. As amostras ficam em state.calibration (localStorage).
+    const CAL_DEFAULTS = () => ({ atlScale: 1.61, atlBasal: 10, ctlTau: 18, bioBias: -12, // escala observada do Zepp dele (manhas 48-63)
+      bioWeights: { sleep: 0.38, hrv: 0.22, rhr: 0.15, resp: 0.10, load: 0.15 },
+      samples: { atl: [], bio: [] }, updatedAt: null });
+    function cal() {
+      if (!state.calibration || typeof state.calibration !== 'object') state.calibration = CAL_DEFAULTS();
+      const c = state.calibration, d = CAL_DEFAULTS();
+      for (const k of ['atlScale','atlBasal','ctlTau']) if (!(Number(c[k]) >= 0) || isNaN(Number(c[k]))) c[k] = d[k];
+      if (isNaN(Number(c.bioBias))) c.bioBias = d.bioBias;
+      if (!c.bioWeights) c.bioWeights = d.bioWeights;
+      if (!c.samples) c.samples = { atl: [], bio: [] };
+      return c;
+    }
+    function dailyLoadComponents() {
+      // Componentes crus por dia: TRIMP dos treinos e parcela de passos.
+      const trimpByDay = {}, stepsByDay = {}, doneByDay = {};
+      state.workouts.forEach(w => {
+        if (w.status === 'completed' || w.status === 'partial') {
+          const d = (w.date || '').split('T')[0]; if (!d) return;
+          trimpByDay[d] = (trimpByDay[d] || 0) + workoutTrimp(w); doneByDay[d] = true;
+        }
+      });
+      state.readiness.forEach(r => {
+        if (!r || r.isDemo || !r.date) return;
+        if (!doneByDay[r.date] && Number(r.steps) > 0)
+          stepsByDay[r.date] = Math.min(20, Math.max(0, (Number(r.steps) - 3000) / 700));
+      });
+      return { trimpByDay, stepsByDay, doneByDay };
+    }
+    function simulatePMC(scale, basal, ctlTau, anchors) {
+      const { trimpByDay, stepsByDay, doneByDay } = dailyLoadComponents();
+      const end = new Date(); let ctl = 0, atl = 0; const out = {};
+      for (let i = 89; i >= 0; i--) {
+        const iso = localISO(new Date(end.getTime() - i * 86400000));
+        let load;
+        if (doneByDay[iso]) load = scale * (trimpByDay[iso] || 0);
+        else if (iso in stepsByDay) load = stepsByDay[iso] * (basal / 10);
+        else load = basal;
+        ctl += (load - ctl) / ctlTau; atl += (load - atl) / 7;
+        out[iso] = { atl, ctl, load };
+        const a = anchors && anchors[iso];
+        if (a) { if (a.atl != null) atl = a.atl; if (a.ctl != null) ctl = a.ctl; }
+      }
+      return out;
+    }
+    function refitLoadModel() {
+      const c = cal(); const samples = c.samples.atl || [];
+      if (!samples.length) return false;
+      const anchors = {}; samples.forEach(x => { anchors[x.date] = { atl: x.atl, ctl: x.ctl }; });
+      let best = null;
+      for (let scale = 0.9; scale <= 2.401; scale += 0.02)
+        for (let basal = 0; basal <= 24; basal += 2)
+          for (const tau of [12, 14, 16, 18, 21, 24, 28]) {
+            const sim = simulatePMC(scale, basal, tau, anchors);
+            let err = 0, n = 0;
+            samples.forEach(x => { const d = sim[x.date]; if (!d) return;
+              if (x.atl != null) { err += (d.atl - x.atl) ** 2; n++; }
+              if (x.ctl != null) { err += (d.ctl - x.ctl) ** 2; n++; } });
+            if (!n) continue;
+            // Regularizacao: prefere parametros perto dos atuais.
+            err = err / n + 2.0 * (scale - 1.61) ** 2 + 0.01 * (basal - 10) ** 2 + 0.002 * (tau - 18) ** 2;
+            if (!best || err < best.err) best = { err, scale, basal, tau };
+          }
+      if (!best) return false;
+      c.atlScale = Number(best.scale.toFixed(2)); c.atlBasal = best.basal; c.ctlTau = best.tau;
+      c.updatedAt = Date.now(); return true;
+    }
+    function bioFeatures(entry, atlPrev) {
+      const num = v => { const n = Number(v); return (v == null || v === '' || isNaN(n) || n <= 0) ? null : n; };
+      const { hrvBase, rhrBase, respBase } = getBaselines(entry.date);
+      const f = {};
+      const sleepHrs = totalSleepHrs(entry);
+      if (sleepHrs != null) {
+        const parts = [[Math.min(100, (sleepHrs / 8.5) * 100), 0.45]];
+        const eff = num(entry.sleepEff); if (eff != null) parts.push([Math.min(100, (eff / 90) * 100), 0.30]);
+        const deep = totalSleepDeep(entry), rem = totalSleepRem(entry);
+        if (deep != null || rem != null) parts.push([Math.min(100, ((((deep || 0) + (rem || 0)) / sleepHrs) * 100) / 38 * 100), 0.25]);
+        const ws = parts.reduce((a, p) => a + p[1], 0);
+        f.sleep = parts.reduce((a, p) => a + p[0] * p[1], 0) / ws;
+      }
+      const hrv = num(entry.hrv);
+      if (hrv != null && hrvBase) f.hrv = Math.max(10, Math.min(100, 85 + ((hrv - hrvBase) / hrvBase) * 100 * 1.4));
+      const rhr = num(entry.rhr);
+      if (rhr != null && rhrBase) { const d = rhr - rhrBase; f.rhr = Math.max(10, Math.min(100, 90 - Math.max(0, d) * 10 + Math.min(0, d) * 2)); }
+      const resp = num(entry.respRate);
+      if (resp != null && respBase) { const d = Math.abs(resp - respBase); f.resp = Math.max(10, Math.min(100, d <= 1 ? 100 : 100 - (d - 1) * 13)); }
+      if (atlPrev != null && !isNaN(atlPrev)) f.load = Math.max(10, Math.min(100, 100 - Math.max(0, atlPrev - 25) * 1.2));
+      return f;
+    }
+    function estimateBioCharge(entry, atlPrev) {
+      if (!entry) return null;
+      const f = bioFeatures(entry, atlPrev);
+      if (f.sleep == null && f.hrv == null) return null; // sem sinal de recuperacao, nao inventa
+      const c = cal(); let sum = 0, ws = 0;
+      for (const k of Object.keys(c.bioWeights)) if (f[k] != null) { sum += f[k] * c.bioWeights[k]; ws += c.bioWeights[k]; }
+      if (!ws) return null;
+      return Math.max(0, Math.min(100, Math.round(sum / ws + c.bioBias)));
+    }
+    function refitBioModel() {
+      const c = cal(); const samples = (c.samples.bio || []).filter(x => x.features && Object.keys(x.features).length >= 2);
+      if (!samples.length) return false;
+      const keys = ['sleep','hrv','rhr','resp','load'], def = CAL_DEFAULTS().bioWeights;
+      let w = { ...c.bioWeights }, bias = c.bioBias;
+      for (let iter = 0; iter < 300; iter++) {
+        const grad = {}; keys.forEach(k => grad[k] = 0); let gBias = 0;
+        samples.forEach(x => {
+          let sum = 0, ws = 0;
+          keys.forEach(k => { if (x.features[k] != null) { sum += x.features[k] * w[k]; ws += w[k]; } });
+          if (!ws) return;
+          const pred = sum / ws + bias, err = (pred - x.target) / 100;
+          keys.forEach(k => { if (x.features[k] != null) grad[k] += err * (x.features[k] - sum / ws) / 100 / ws; });
+          gBias += err;
+        });
+        const lr = 0.6 / samples.length;
+        keys.forEach(k => { w[k] -= lr * (grad[k] + 0.8 * (w[k] - def[k])); w[k] = Math.max(0.02, Math.min(0.7, w[k])); });
+        bias -= (lr * 8) * (gBias + 0.02 * bias); bias = Math.max(-25, Math.min(25, bias));
+      }
+      const tot = keys.reduce((a, k) => a + w[k], 0);
+      keys.forEach(k => w[k] = Number((w[k] / tot).toFixed(3)));
+      // Vies resolvido direto dos residuos, com encolhimento quando ha
+      // poucas amostras (n/(n+2)) para nao perseguir um dia isolado.
+      let resid = 0, rn = 0;
+      samples.forEach(x => { let sum = 0, ws = 0;
+        keys.forEach(k => { if (x.features[k] != null) { sum += x.features[k] * w[k]; ws += w[k]; } });
+        if (ws) { resid += x.target - sum / ws; rn++; } });
+      if (rn) bias = Math.max(-30, Math.min(30, (resid / rn) * (rn / (rn + 1))));
+      c.bioWeights = w; c.bioBias = Number(bias.toFixed(1)); c.updatedAt = Date.now(); return true;
+    }
+    // Chamado ao salvar: valor manual = correcao que ensina o modelo.
+    function learnFromCorrection(entry) {
+      if (!entry || entry.isDemo) return [];
+      const c = cal(); const learned = [];
+      if (entry.atlZepp != null || entry.ctlZepp != null) {
+        c.samples.atl = (c.samples.atl || []).filter(x => x.date !== entry.date);
+        c.samples.atl.push({ date: entry.date, atl: entry.atlZepp != null ? Number(entry.atlZepp) : null, ctl: entry.ctlZepp != null ? Number(entry.ctlZepp) : null });
+        if (refitLoadModel()) learned.push('carga');
+      }
+      if (entry.biocharge != null && entry.biocharge !== '') {
+        const pmc = computePMC();
+        const idx = pmc.days.findIndex(d => d.date === entry.date);
+        const atlPrev = idx > 0 ? pmc.days[idx - 1].atl : (idx === 0 ? pmc.days[0].atl : null);
+        const features = bioFeatures(entry, atlPrev);
+        if (Object.keys(features).length >= 2) {
+          c.samples.bio = (c.samples.bio || []).filter(x => x.date !== entry.date);
+          c.samples.bio.push({ date: entry.date, features, target: Number(entry.biocharge) });
+          if (refitBioModel()) learned.push('BioCharge');
+        }
+      }
+      if (learned.length) saveState();
+      return learned;
+    }
+    // Aprende tambem do historico ja salvo (BioCharge/ancoras antigos).
+    function learnFromHistory() {
+      const c = cal(); let changed = false;
+      const pmc = computePMC();
+      state.readiness.forEach(r => {
+        if (!r || r.isDemo || !r.date) return;
+        if ((r.atlZepp != null || r.ctlZepp != null) && !(c.samples.atl || []).some(x => x.date === r.date)) {
+          c.samples.atl.push({ date: r.date, atl: r.atlZepp != null ? Number(r.atlZepp) : null, ctl: r.ctlZepp != null ? Number(r.ctlZepp) : null }); changed = true;
+        }
+        if (r.biocharge != null && r.biocharge !== '' && !(c.samples.bio || []).some(x => x.date === r.date)) {
+          const idx = pmc.days.findIndex(d => d.date === r.date);
+          const features = bioFeatures(r, idx > 0 ? pmc.days[idx - 1].atl : null);
+          if (Object.keys(features).length >= 2) { c.samples.bio.push({ date: r.date, features, target: Number(r.biocharge) }); changed = true; }
+        }
+      });
+      if (changed) { refitLoadModel(); refitBioModel(); saveState(); }
+    }
+
+    const LOAD_SCALE = 1.61; // referencia inicial; o valor vivo vem de cal().atlScale
     function workoutTrimp(w) {
       const mins = Number(w.actualMin) || Number(w.planMin) || 0;
       if (!(mins > 0)) return 0;
@@ -2591,7 +2779,7 @@
         if (w.status === 'completed' || w.status === 'partial') {
           const d = (w.date || '').split('T')[0];
           if (!d) return;
-          loadByDay[d] = (loadByDay[d] || 0) + LOAD_SCALE * workoutTrimp(w);
+          loadByDay[d] = (loadByDay[d] || 0) + cal().atlScale * workoutTrimp(w);
           doneByDay[d] = true;
         }
       });
@@ -2602,7 +2790,7 @@
         // Atividade fora de treino: so em dia sem treino registrado,
         // para nao contar duas vezes os passos do proprio treino.
         if (!doneByDay[r.date] && Number(r.steps) > 0) {
-          loadByDay[r.date] = (loadByDay[r.date] || 0) + Math.min(20, Math.max(0, (Number(r.steps) - 3000) / 700));
+          loadByDay[r.date] = (loadByDay[r.date] || 0) + Math.min(20, Math.max(0, (Number(r.steps) - 3000) / 700)) * (cal().atlBasal / 10);
         }
       });
       const end = new Date(), days = [];
@@ -2610,8 +2798,8 @@
       for (let i = 89; i >= 0; i--) {
         const dt = new Date(end.getTime() - i * 86400000), iso = localISO(dt);
         let load = loadByDay[iso] || 0;
-        if (!doneByDay[iso] && !(iso in loadByDay)) load = 10; // dia comum sem registro: atividade basal calibrada
-        ctl += (load - ctl) / 18; atl += (load - atl) / 7;
+        if (!doneByDay[iso] && !(iso in loadByDay)) load = cal().atlBasal; // dia comum sem registro: atividade basal calibrada
+        ctl += (load - ctl) / cal().ctlTau; atl += (load - atl) / 7;
         const anchor = anchorByDay[iso];
         if (anchor) {
           if (anchor.atlZepp != null && !isNaN(Number(anchor.atlZepp))) atl = Number(anchor.atlZepp);
@@ -2755,7 +2943,7 @@
         const sorted = [...state.readiness].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
         // v5 — porta da manhã: sem o BioCharge de hoje, não adapta nada.
         const entry = sorted.find(r => r.date === today);
-        if (!entry || !entry.date || !hasBioCharge(entry)) return false;
+        if (!entry || !entry.date) return false;
         const ev = evaluateReadiness(entry);
         const target = state.workouts.find(w => (w.date || '').split('T')[0] === today && w.status === 'planned')
           || state.workouts.find(w => w.status === 'planned' && w.date >= today);
@@ -2794,7 +2982,7 @@
       try {
         const today = localISO();
         const entry = state.readiness.find(r => r.date === today);
-        if (!entry || !hasBioCharge(entry)) return false;
+        if (!entry) return false;
         const doneToday = state.workouts.some(w => (w.date || '').split('T')[0] === today && (w.status === 'completed' || w.status === 'partial'));
         if (!doneToday) return false;
         const ev = evaluateReadiness(entry); // ATL ao vivo, já com o treino de hoje
@@ -2979,7 +3167,7 @@
         if (gated) {
           // v5 — porta da manhã: sem BioCharge, nenhum número de hoje.
           rdBox.innerHTML = `
-          <div class="flex-between"><div><div class="kicker mono">${fmtDate(today)}</div><div class="card-title">Prontidão</div></div><span class="badge">Aguardando BioCharge</span></div>
+          <div class="flex-between"><div><div class="kicker mono">${fmtDate(today)}</div><div class="card-title">Prontidão</div></div><span class="badge">Sem dados de hoje</span></div>
           <div style="font-size:13px; line-height:1.5; color:var(--text-secondary);">Falta o <strong>BioCharge da manhã</strong>. Coloca na aba Manhã que a prontidão aparece.</div>`;
         } else if (todayEntry && ev) {
           // v15 — o hero no topo do painel (renderMissionCard) já traz a
@@ -3254,7 +3442,7 @@
       document.getElementById('rd-sleep-legend').innerHTML = tot > 0 ? `<span>Prof ${hasArch && deepTot != null ? pDeep + '% · ' + fmtHM(deepTot) : '—'}</span><span>REM ${hasArch && remTot != null ? pRem + '% · ' + fmtHM(remTot) : '—'}</span><span>Leve ${lightH != null ? pLight + '% · ' + fmtHM(lightH) : '—'}</span>` : '<span>sem dados de sono</span>';
       // v5 — porta da manhã no preview: sem BioCharge no dia de hoje, o
       // cartão de score não entrega número (dias passados mostram normal).
-      if (obj.date === localISO() && !hasBioCharge(obj)) {
+      if (false) { // v21: sem gate de BioCharge
         document.getElementById('rd-live-badge').textContent = 'Aguardando BioCharge'; document.getElementById('rd-live-badge').className = 'badge';
         document.getElementById('rd-live-gauge').innerHTML = '';
         document.getElementById('rd-live-rec').textContent = 'Falta o BioCharge da manhã. Preenche o campo acima.';
@@ -3284,7 +3472,14 @@
 
     async function saveReadinessEntry(e) {
       e.preventDefault();
-      await persistReadinessEntry(getFormReadinessObject());
+      const entry = getFormReadinessObject();
+      const learned = learnFromCorrection(entry); // v21: correcao ensina o modelo
+      await persistReadinessEntry(entry);
+      if (learned.length) {
+        const st = document.getElementById('rd-save-status');
+        if (st) st.textContent = 'Salvo. Modelo de ' + learned.join(' e ') + ' recalibrado com a sua correção.';
+        toast('Modelo recalibrado: ' + learned.join(', '), 'ok');
+      }
     }
 
     function clearDemoReadiness() {
@@ -3322,7 +3517,7 @@
       const entry = state.readiness.find(r => r.date === date) || null;
       const bases = getBaselines(date);
       const sleep = entry ? totalSleepHrs(entry) : null;
-      const gated = date === localISO() && !hasBioCharge(entry);
+      const gated = false; // v21
       const ev = entry && !gated ? evaluateReadiness(entry) : null;
       const done = workoutsOnDate(date).filter(w => w.status === 'completed' || w.status === 'partial');
       const planned = workoutsOnDate(date).filter(w => w.status === 'planned');
@@ -3449,8 +3644,8 @@
         lines.push(leituraAcao(ctx, cur.atl > 65 ? 'medio' : 'ok'));
       } else {
         lines.push('Prontidão junta BioCharge, como você está e o joelho, carga e respiração. VFC, FCR e sono já estão dentro do BioCharge.');
-        if (!e || (e.date === localISO() && !hasBioCharge(e))) {
-          lines.push('Aguardando BioCharge da manhã para fechar o número.');
+        if (!e) {
+          lines.push('Sem registro de hoje ainda.');
           if (ctx.sleep != null) lines.push('Sono da noite: ' + fmtHM(ctx.sleep) + '.');
           if (ctx.knee != null && ctx.knee >= 4) lines.push('Joelho em ' + ctx.knee + '/10. Evita impacto hoje.');
         } else {
@@ -3533,7 +3728,7 @@
     }
 
     function renderReadinessHistoryChart() {
-      const box = document.getElementById('svg-readiness-chart'), list = [...state.readiness].sort((a,b) => a.date.localeCompare(b.date)).slice(-14).filter(r => !(r.date === localISO() && !hasBioCharge(r))); // v5 — hoje sem BioCharge não entra no gráfico
+      const box = document.getElementById('svg-readiness-chart'), list = [...state.readiness].sort((a,b) => a.date.localeCompare(b.date)).slice(-14).filter(r => true); // v5 — hoje sem BioCharge não entra no gráfico
       if (!list.length) return;
       // v18 — número em cada barra e toque no dia abre o detalhe.
       const W = 760, H = 155, padL = 32, padR = 12, padT = 24, padB = 22, cw = W - padL - padR, ch = H - padT - padB, bw = Math.min(26, (cw/list.length)*0.55);
@@ -3553,10 +3748,10 @@
       document.getElementById('rd-table-count').textContent = `${list.length} dias`;
       tbody.innerHTML = list.map(r => {
         const ev = evaluateReadiness(r), tot = totalSleepHrs(r) || 0, deepTot = totalSleepDeep(r), remTot = totalSleepRem(r), hasArch = deepTot != null || remTot != null, restPct = tot>0 && hasArch ? Math.round((((deepTot||0)+(remTot||0)))/tot*100) : null, lightH = (deepTot != null && remTot != null) ? Math.max(0, tot - deepTot - remTot) : null; // v10: leve em h/min só com as duas parciais reais
-        const gatedRow = r.date === localISO() && !hasBioCharge(r); // v5 — hoje sem BioCharge não mostra score
+        const gatedRow = false; // v21: score sempre calculado
         return `<tr>
           <td class="mono"><strong>${fmtDate(r.date)}</strong></td>
-          <td class="mono text-right">${gatedRow ? '<span class="badge">Aguardando BioCharge</span>' : `<span class="badge ${ev.badgeCls}">${ev.total}/100</span>`}</td>
+          <td class="mono text-right">${gatedRow ? '<span class="badge">Sem dados de hoje</span>' : `<span class="badge ${ev.badgeCls}">${ev.total}/100</span>`}</td>
           <td class="mono text-right">${r.hrv != null ? `${r.hrv} ms<span class="sub-cell">${ev.hrvPct != null ? (ev.hrvPct>=0?'+':'') + ev.hrvPct + '%' : 'sem dado'}</span>` : '—'}</td>
           <td class="mono text-right">${r.rhr != null ? `${r.rhr} bpm<span class="sub-cell">${ev.rhrDelta != null ? (ev.rhrDelta>=0?'+':'') + ev.rhrDelta : 'sem dado'}</span>` : '—'}</td>
           <td class="mono text-right">${r.biocharge ?? '--'}</td>
