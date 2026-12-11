@@ -11,6 +11,7 @@
   <!-- v14: Health Sync é autoridade dos valores medidos (generaliza a proteção GPX); força não foca em distância; painel concentrado (anéis Sono/Recuperação/Carga + BioCharge bateria + sparkline VFC). -->
   <!-- v15: hero "Hoje de relance" no topo do painel (visível no modo Foco, onde o bloco completo — e o painel da v14 — fica escondido); barra de intensidade REAL no modal e no card de Hoje (substitui o genérico 15/70/15); o cartão de prontidão vira detalhe (pilares + alertas + sparkline), sem duplicar o hero. -->
   <!-- v16: nova fórmula de prontidão (4 pilares independentes, sem duplicar VFC/FCR/sono — só no BioCharge): BioCharge 45% · Subjetivo & Joelho 20% · ATL 15% · Respiração 20%; Respiração vira pilar (vs base); Notas do treino (dicas do treinador); diagramas SVG dos exercícios de força/circuito. -->
+  <!-- v20: ATL/CTL pelo modelo TRIMP calibrado na escala do Zepp (carga do dia = 1,61 x TRIMP de Banister dos treinos + atividade fora de treino por passos; ATL EWMA 7d, CTL EWMA 18d); removidos seedBaseline inventado e valor inicial 28 do PMC; campos opcionais Fadiga/Condicao do Zepp no formulario de prontidao funcionam como ancora e nunca sao sobrescritos pelos syncs; formulario preserva napStart/napEnd. -->
   <!-- v18: gráficos VFC/FCR/prontidão com número em cada dia e toque no dia (detalhe com base, sono, treino e prontidão); botão Leitura em VFC, FCR, Sono, Prontidão e Carga/ATL (texto curto por regras, só com evidência nos dados); diagramas de exercício animados em loop (figurinha), toque pausa/retoma. Fórmula, BioCharge gate, dedupe e chave tri703_v9 intactos. -->
   <!-- v19: painel principal redesenhado — prontidão dominante no centro com arco na cor do status, Sono/Recuperação/Carga em cartões compactos com estado, aviso de joelho quando alto; responsivo celular/tablet/PC. Fórmula, BioCharge gate, dedupe e chave tri703_v9 intactos. -->
   <style>
@@ -871,6 +872,11 @@
                   <div class="zone-box"><label class="label">Passos</label><input class="input mono" type="number" id="rd-steps" min="0" max="60000" step="1" placeholder="--" oninput="updateLiveReadinessPreview()" /></div>
                 </div>
 
+                <div class="grid-2" style="gap:10px;">
+                  <div class="zone-box"><label class="label">Fadiga Zepp (ATL)</label><input class="input mono" type="number" id="rd-atl-zepp" min="0" max="300" step="1" placeholder="opcional" oninput="updateLiveReadinessPreview()" /><div class="mono" style="font-size:10px; margin-top:4px; color:var(--text-muted);">Âncora do relógio, quando tiver</div></div>
+                  <div class="zone-box"><label class="label">Condição Zepp (CTL)</label><input class="input mono" type="number" id="rd-ctl-zepp" min="0" max="300" step="1" placeholder="opcional" oninput="updateLiveReadinessPreview()" /><div class="mono" style="font-size:10px; margin-top:4px; color:var(--text-muted);">Calibra o modelo de carga</div></div>
+                </div>
+
                 <div class="zone-box stack" style="gap:10px;">
                   <div class="flex-between"><span class="kicker mono">Sono</span><span style="display:flex;align-items:center;gap:8px;"><span class="mono" style="font-size:11px;" id="rd-sleep-summary">--</span><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="toggleLeitura('sono')">Leitura</button></span></div>
                   <div class="grid-4" style="gap:8px;">
@@ -1421,15 +1427,15 @@
       },
       ctl: {
         title: 'CTL (Chronic Training Load / Fitness)',
-        what: 'Média ponderada do seu TSS diário nos últimos 42 dias. Representa o tamanho do seu "motor" aeróbico acumulado.',
+        what: 'Condição física na escala do Zepp: média ponderada da carga diária (TRIMP calibrado) com memória de cerca de 18 dias. Representa o tamanho do seu "motor" aeróbico acumulado.',
         why: 'No 70.3, subir o CTL gradualmente garante que você chegue à prova com resistência para 5 a 6 horas de esforço.',
-        interp: 'Deve subir de forma constante e controlada. Para um 70.3 amador bem preparado, costuma ficar entre 55 e 85.'
+        interp: 'Deve subir de forma constante e controlada. Compare sempre com o seu próprio histórico e com o valor do Zepp, não com tabelas de outra escala.'
       },
       atl: {
         title: 'ATL (Acute Training Load / Fadiga)',
-        what: 'Média ponderada do seu TSS nos últimos 7 dias. Mostra o cansaço recente gerado pela semana atual.',
+        what: 'Fadiga na escala do Zepp: média ponderada da carga dos últimos 7 dias, calculada do TRIMP dos treinos (duração fiel e FC) mais a atividade fora de treino.',
         why: 'Ajuda a enxergar se você está acumulando fadiga rápido demais em relação ao seu condicionamento real.',
-        interp: 'Quando o ATL dispara muito acima do CTL por vários dias seguidos, o risco de lesão no joelho ou queda de imunidade sobe.'
+        interp: 'Até 45: carga controlada. 45 a 65: moderada. Acima de 65: alta — risco de lesão no joelho e queda de imunidade sobem.'
       },
       tsb: {
         title: 'TSB (Training Stress Balance / Forma)',
@@ -1441,7 +1447,7 @@
         title: 'Ramp Rate (Taxa de Progressão)',
         what: 'Mede quantos pontos o seu CTL (Fitness) subiu nos últimos 7 dias.',
         why: 'Funciona como o freio de segurança contra lesões por excesso de volume repentino.',
-        interp: 'Seguro: +2 a +5 pontos/semana. Acima de +6 ou +7 pontos/semana: alerta vermelho para tendões e articulações.'
+        interp: 'Na escala do Zepp, subidas de até +10 pontos/semana em fase de construção são comuns. Acima disso, alerta para tendões e articulações.'
       },
       if: {
         title: 'IF (Intensity Factor / Fator de Intensidade)',
@@ -1618,17 +1624,6 @@
       });
     }
 
-    function buildSeedBaseline() {
-      const out = [];
-      const base = new Date();
-      const pattern = [42, 0, 55, 35, 0, 68, 45, 30, 0, 58, 40, 0, 72, 38];
-      for (let i = 13; i >= 0; i--) {
-        const d = new Date(base.getTime() - i * 86400000);
-        out.push({ date: localISO(d), tss: pattern[13 - i] });
-      }
-      return out;
-    }
-
     let state = {
       workouts: [],
       readiness: [],
@@ -1680,7 +1675,7 @@
           state.workouts = Array.isArray(p.workouts) ? p.workouts : [...DEFAULT_WORKOUTS];
           state.readiness = Array.isArray(p.readiness) ? p.readiness : buildSeedReadiness();
           state.gear = Array.isArray(p.gear) ? p.gear : [...DEFAULT_GEAR];
-          state.seedBaseline = Array.isArray(p.seedBaseline) ? p.seedBaseline : buildSeedBaseline();
+          state.seedBaseline = []; // v20: linha de base inventada removida
           if (p.peaks) state.peaks = p.peaks;
           state.config = { ...state.config, ...(p.config || {}) };
           if (p.chat?.length) state.chat = p.chat;
@@ -1688,13 +1683,13 @@
           state.workouts = [...DEFAULT_WORKOUTS];
           state.readiness = buildSeedReadiness();
           state.gear = [...DEFAULT_GEAR];
-          state.seedBaseline = buildSeedBaseline();
+          state.seedBaseline = [];
         }
       } catch {
         state.workouts = [...DEFAULT_WORKOUTS];
         state.readiness = buildSeedReadiness();
         state.gear = [...DEFAULT_GEAR];
-        state.seedBaseline = buildSeedBaseline();
+        state.seedBaseline = [];
       }
       backfillTimestamps();
       if (state.config.dark) document.documentElement.classList.add('dark');
@@ -2564,25 +2559,65 @@
       return { tss, ifactor, vi, ef };
     }
 
+    // v20 — modelo de carga calibrado na escala do Zepp (testado nos
+    // treinos reais de 06-11/12/2026: erro ~1 ponto no ATL).
+    // Carga do dia = 1,61 x soma do TRIMP de Banister dos treinos
+    // (duracao fiel + FC media) + atividade fora de treino (passos).
+    // ATL = EWMA 7 dias; CTL = EWMA 18 dias (o CTL do Zepp sobe mais
+    // rapido que o classico de 42). Sem seed inventado e sem valor
+    // inicial arbitrario: comeca em 0 no inicio da janela e usa as
+    // ancoras do Zepp (atlZepp/ctlZepp do registro de prontidao)
+    // quando existirem. Sono/VFC/BioCharge NAO entram aqui: sao
+    // recuperacao e ja estao nos outros pilares da prontidao.
+    const LOAD_SCALE = 1.61;
+    function workoutTrimp(w) {
+      const mins = Number(w.actualMin) || Number(w.planMin) || 0;
+      if (!(mins > 0)) return 0;
+      const hrMax = Number(state.config.hrMax) || 192;
+      const rhrEntry = [...state.readiness].reverse().find(r => r && !r.isDemo && Number(r.rhr) > 0);
+      const rest = rhrEntry ? Number(rhrEntry.rhr) : 50;
+      const avg = Number(w.hrAvg) || 0;
+      if (avg > rest && hrMax > rest) {
+        const d = Math.min(1, (avg - rest) / (hrMax - rest));
+        return mins * d * 0.64 * Math.exp(1.92 * d);
+      }
+      // Sem FC media: estima pelo TSS conhecido/estimado, na mesma escala.
+      const tss = Number(w.tss) || Number(w.estTss) || Math.round(mins * 0.75);
+      return tss / LOAD_SCALE;
+    }
     function computePMC() {
-      const tssByDay = {};
-      // v4 — a linha de base (seed) é dado de exemplo: num dia que já tem
-      // treino real executado, o TSS do seed NÃO soma junto (contagem dupla
-      // inflava CTL/ATL). Sem treino real no dia, o seed continua valendo.
-      const doneDates = new Set(state.workouts.filter(w => w.status === 'completed' || w.status === 'partial').map(w => (w.date || '').split('T')[0]));
-      state.seedBaseline.forEach(b => { if (!doneDates.has(b.date)) tssByDay[b.date] = (tssByDay[b.date] || 0) + b.tss; });
+      const loadByDay = {}, doneByDay = {};
       state.workouts.forEach(w => {
         if (w.status === 'completed' || w.status === 'partial') {
           const d = (w.date || '').split('T')[0];
-          tssByDay[d] = (tssByDay[d] || 0) + (Number(w.tss) || calcWorkoutMetrics(w).tss);
+          if (!d) return;
+          loadByDay[d] = (loadByDay[d] || 0) + LOAD_SCALE * workoutTrimp(w);
+          doneByDay[d] = true;
+        }
+      });
+      const anchorByDay = {};
+      state.readiness.forEach(r => {
+        if (!r || r.isDemo || !r.date) return;
+        if (r.atlZepp != null || r.ctlZepp != null) anchorByDay[r.date] = r;
+        // Atividade fora de treino: so em dia sem treino registrado,
+        // para nao contar duas vezes os passos do proprio treino.
+        if (!doneByDay[r.date] && Number(r.steps) > 0) {
+          loadByDay[r.date] = (loadByDay[r.date] || 0) + Math.min(20, Math.max(0, (Number(r.steps) - 3000) / 700));
         }
       });
       const end = new Date(), days = [];
-      let ctl = 28, atl = 28;
-      for (let i = 41; i >= 0; i--) {
-        const dt = new Date(end.getTime() - i * 86400000), iso = localISO(dt), tss = tssByDay[iso] || 0;
-        ctl += (tss - ctl) / 42; atl += (tss - atl) / 7;
-        days.push({ date: iso, tss, ctl: Number(ctl.toFixed(1)), atl: Number(atl.toFixed(1)), tsb: Number((ctl - atl).toFixed(1)) });
+      let ctl = 0, atl = 0;
+      for (let i = 89; i >= 0; i--) {
+        const dt = new Date(end.getTime() - i * 86400000), iso = localISO(dt);
+        let load = loadByDay[iso] || 0;
+        if (!doneByDay[iso] && !(iso in loadByDay)) load = 10; // dia comum sem registro: atividade basal calibrada
+        ctl += (load - ctl) / 18; atl += (load - atl) / 7;
+        const anchor = anchorByDay[iso];
+        if (anchor) {
+          if (anchor.atlZepp != null && !isNaN(Number(anchor.atlZepp))) atl = Number(anchor.atlZepp);
+          if (anchor.ctlZepp != null && !isNaN(Number(anchor.ctlZepp))) ctl = Number(anchor.ctlZepp);
+        }
+        days.push({ date: iso, tss: Math.round(load), load: Math.round(load * 10) / 10, ctl: Number(ctl.toFixed(1)), atl: Number(atl.toFixed(1)), tsb: Number((ctl - atl).toFixed(1)), anchored: !!anchor });
       }
       const last = days[days.length - 1], prev7 = days[days.length - 8] || days[0];
       return { days, current: last, rampRate: Number((last.ctl - prev7.ctl).toFixed(1)) };
@@ -2992,12 +3027,12 @@
       document.getElementById('stat-vol').textContent = `${Math.floor(mins/60)}h ${String(mins%60).padStart(2,'0')}m`;
       document.getElementById('stat-tss').textContent = wkTss;
 
-      const pmc = computePMC(), tsb = pmc.current.tsb, rampCls = pmc.rampRate > 6 ? 'badge-red' : 'badge-green';
+      const pmc = computePMC(), tsb = pmc.current.tsb, rampCls = pmc.rampRate > 10 ? 'badge-red' : 'badge-green';
       const kpiHtml = `
         <div class="kpi-card"><div class="flex-between"><span class="kicker mono">CTL</span><span class="badge ${rampCls} mono">${pmc.rampRate>=0?'+':''}${pmc.rampRate}</span></div><div class="kpi-val mono" style="color:var(--swim);">${pmc.current.ctl}</div></div>
         <div class="kpi-card"><div class="flex-between"><span class="kicker mono">ATL</span><span class="badge mono">7d</span></div><div class="kpi-val mono" style="color:var(--alert);">${pmc.current.atl}</div></div>
         <div class="kpi-card"><div class="flex-between"><span class="kicker mono">TSB</span><span class="badge mono">${tsb>=0?'Forma':'Carga'}</span></div><div class="kpi-val mono">${tsb>=0?'+':''}${tsb}</div></div>
-        <div class="kpi-card"><div class="flex-between"><span class="kicker mono">Ramp</span><span class="badge ${rampCls}">${pmc.rampRate>6?'Alto':'OK'}</span></div><div class="kpi-val mono">${pmc.rampRate}/s</div></div>`;
+        <div class="kpi-card"><div class="flex-between"><span class="kicker mono">Ramp</span><span class="badge ${rampCls}">${pmc.rampRate>10?'Alto':'OK'}</span></div><div class="kpi-val mono">${pmc.rampRate}/s</div></div>`;
       document.getElementById('kpi-pmc-strip').innerHTML = kpiHtml;
       document.getElementById('perf-kpi-strip').innerHTML = kpiHtml;
       const runs = state.workouts.filter(w => w.sport === 'run' && w.ef);
@@ -3158,6 +3193,8 @@
         biocharge: document.getElementById('rd-biocharge').value !== '' ? Number(document.getElementById('rd-biocharge').value) : null,
         respRate: document.getElementById('rd-resp').value !== '' ? Number(document.getElementById('rd-resp').value) : null,
         steps: document.getElementById('rd-steps').value !== '' ? parseInt(document.getElementById('rd-steps').value, 10) : null,
+        atlZepp: document.getElementById('rd-atl-zepp').value !== '' ? Number(document.getElementById('rd-atl-zepp').value) : null,
+        ctlZepp: document.getElementById('rd-ctl-zepp').value !== '' ? Number(document.getElementById('rd-ctl-zepp').value) : null,
         sleepHrs: document.getElementById('rd-sleep-hrs').value !== '' ? Number(document.getElementById('rd-sleep-hrs').value) : null,
         sleepEff: document.getElementById('rd-sleep-eff').value !== '' ? Number(document.getElementById('rd-sleep-eff').value) : null,
         sleepDeep: document.getElementById('rd-sleep-deep').value !== '' ? Number(document.getElementById('rd-sleep-deep').value) : null,
@@ -3168,7 +3205,7 @@
         // v12 — cochilo (napHrs/napDeep/napRem/napKey) vem do Firebase via
         // script; o formulário não tem campo para ele, então ele é
         // preservado do registro do dia para não ser apagado ao salvar.
-        ...(() => { const cur = state.readiness.find(r => r.date === (document.getElementById('rd-date').value || localISO())) || {}; return { napHrs: cur.napHrs ?? null, napDeep: cur.napDeep ?? null, napRem: cur.napRem ?? null, napKey: cur.napKey ?? null }; })()
+        ...(() => { const cur = state.readiness.find(r => r.date === (document.getElementById('rd-date').value || localISO())) || {}; return { napHrs: cur.napHrs ?? null, napDeep: cur.napDeep ?? null, napRem: cur.napRem ?? null, napKey: cur.napKey ?? null, napStart: cur.napStart ?? null, napEnd: cur.napEnd ?? null }; })()
       };
     }
 
@@ -3177,7 +3214,7 @@
       if (found) {
         document.getElementById('rd-hrv').value = found.hrv ?? ''; document.getElementById('rd-rhr').value = found.rhr ?? '';
         document.getElementById('rd-biocharge').value = found.biocharge ?? ''; document.getElementById('rd-resp').value = found.respRate ?? '';
-        document.getElementById('rd-steps').value = found.steps ?? ''; document.getElementById('rd-sleep-hrs').value = found.sleepHrs ?? '';
+        document.getElementById('rd-steps').value = found.steps ?? ''; document.getElementById('rd-atl-zepp').value = found.atlZepp ?? ''; document.getElementById('rd-ctl-zepp').value = found.ctlZepp ?? ''; document.getElementById('rd-sleep-hrs').value = found.sleepHrs ?? '';
         document.getElementById('rd-sleep-eff').value = found.sleepEff ?? ''; document.getElementById('rd-sleep-deep').value = found.sleepDeep ?? '';
         document.getElementById('rd-sleep-rem').value = found.sleepRem ?? ''; document.getElementById('rd-knee').value = found.knee ?? 0;
         document.getElementById('rd-knee-val').textContent = found.knee ?? 0; document.getElementById('rd-note').value = found.note || '';
@@ -3189,7 +3226,7 @@
         // eram regravados por cima do BioCharge salvo ao clicar Salvar.
         document.getElementById('rd-hrv').value = ''; document.getElementById('rd-rhr').value = '';
         document.getElementById('rd-biocharge').value = ''; document.getElementById('rd-resp').value = '';
-        document.getElementById('rd-steps').value = ''; document.getElementById('rd-sleep-hrs').value = '';
+        document.getElementById('rd-steps').value = ''; document.getElementById('rd-atl-zepp').value = ''; document.getElementById('rd-ctl-zepp').value = ''; document.getElementById('rd-sleep-hrs').value = '';
         document.getElementById('rd-sleep-eff').value = ''; document.getElementById('rd-sleep-deep').value = '';
         document.getElementById('rd-sleep-rem').value = ''; document.getElementById('rd-knee').value = 0;
         document.getElementById('rd-knee-val').textContent = '0'; document.getElementById('rd-note').value = '';
@@ -4358,7 +4395,7 @@
             if (!w?.id || (w.hrv==null && w.restingHR==null && w.sleepSecs==null)) return;
             const idx = state.readiness.findIndex(r=>r.date===w.id), old = idx>=0?state.readiness[idx]:null, hrs = w.sleepSecs?Number((w.sleepSecs/3600).toFixed(1)):(old?.sleepHrs??null);
             // v9 — sem dado real, fica null (nunca 60/51/90 nem profundo/REM estimados); valor real anterior é preservado.
-            const m = { date:w.id, updatedAt: Date.now(), hrv:w.hrv!=null?Math.round(w.hrv):(old?.hrv??null), rhr:w.restingHR!=null?Math.round(w.restingHR):(old?.rhr??null), biocharge:old?.biocharge??null, sleepHrs:hrs, sleepEff:w.sleepScore!=null?Math.round(w.sleepScore):(old?.sleepEff??null), sleepDeep:old?.sleepDeep??null, sleepRem:old?.sleepRem??null, napHrs:old?.napHrs??null, napDeep:old?.napDeep??null, napRem:old?.napRem??null, napKey:old?.napKey??null, respRate:old?.respRate??null, steps:old?.steps??null, soreness:old?.soreness??2, energy:old?.energy??4, stress:old?.stress??2, mood:old?.mood??4, knee:old?.knee??0, note:old?.note||'Intervals.icu', isDemo:false }; // v4: nota do usuário não é apagada por 'Intervals.icu'
+            const m = { date:w.id, updatedAt: Date.now(), hrv:w.hrv!=null?Math.round(w.hrv):(old?.hrv??null), rhr:w.restingHR!=null?Math.round(w.restingHR):(old?.rhr??null), biocharge:old?.biocharge??null, sleepHrs:hrs, sleepEff:w.sleepScore!=null?Math.round(w.sleepScore):(old?.sleepEff??null), sleepDeep:old?.sleepDeep??null, sleepRem:old?.sleepRem??null, napHrs:old?.napHrs??null, napDeep:old?.napDeep??null, napRem:old?.napRem??null, napKey:old?.napKey??null, napStart:old?.napStart??null, napEnd:old?.napEnd??null, atlZepp:old?.atlZepp??null, ctlZepp:old?.ctlZepp??null, respRate:old?.respRate??null, steps:old?.steps??null, soreness:old?.soreness??2, energy:old?.energy??4, stress:old?.stress??2, mood:old?.mood??4, knee:old?.knee??0, note:old?.note||'Intervals.icu', isDemo:false }; // v4: nota do usuário não é apagada por 'Intervals.icu'
             if (idx>=0) state.readiness[idx]=m; else state.readiness.push(m);
             if (fb) fetch(`${fb}/prontidao/${encodeURIComponent(m.date)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(m) }).catch(()=>{});
           });
