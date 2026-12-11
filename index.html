@@ -11,6 +11,8 @@
   <!-- v14: Health Sync é autoridade dos valores medidos (generaliza a proteção GPX); força não foca em distância; painel concentrado (anéis Sono/Recuperação/Carga + BioCharge bateria + sparkline VFC). -->
   <!-- v15: hero "Hoje de relance" no topo do painel (visível no modo Foco, onde o bloco completo — e o painel da v14 — fica escondido); barra de intensidade REAL no modal e no card de Hoje (substitui o genérico 15/70/15); o cartão de prontidão vira detalhe (pilares + alertas + sparkline), sem duplicar o hero. -->
   <!-- v16: nova fórmula de prontidão (4 pilares independentes, sem duplicar VFC/FCR/sono — só no BioCharge): BioCharge 45% · Subjetivo & Joelho 20% · ATL 15% · Respiração 20%; Respiração vira pilar (vs base); Notas do treino (dicas do treinador); diagramas SVG dos exercícios de força/circuito. -->
+  <!-- v18: gráficos VFC/FCR/prontidão com número em cada dia e toque no dia (detalhe com base, sono, treino e prontidão); botão Leitura em VFC, FCR, Sono, Prontidão e Carga/ATL (texto curto por regras, só com evidência nos dados); diagramas de exercício animados em loop (figurinha), toque pausa/retoma. Fórmula, BioCharge gate, dedupe e chave tri703_v9 intactos. -->
+  <!-- v19: painel principal redesenhado — prontidão dominante no centro com arco na cor do status, Sono/Recuperação/Carga em cartões compactos com estado, aviso de joelho quando alto; responsivo celular/tablet/PC. Fórmula, BioCharge gate, dedupe e chave tri703_v9 intactos. -->
   <style>
     /* ==================== V12 MONO DESIGN SYSTEM (v12: branco + preto, alto contraste) ==================== */
     :root {
@@ -418,17 +420,54 @@
     .blocks-mini { display: flex; align-items: flex-end; gap: 2px; height: 14px; width: 120px; }
     .block-seg { border-radius: 3px; }
 
-    /* v15 — hero "Hoje de relance" (primeira coisa do painel) + barra de intensidade real. */
-    .hero15 { display: flex; flex-direction: column; gap: 14px; }
-    .hero15-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-    .hero15-score { min-width: 104px; }
-    .hero15-num { font-family: var(--font-mono); font-size: 60px; font-weight: 800; letter-spacing: -0.04em; line-height: 0.95; }
-    .hero15-status { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px; }
-    .hero15-rings { display: flex; gap: 12px; flex: 1; justify-content: space-evenly; flex-wrap: wrap; }
-    .hero15-sentence { font-size: 14px; font-weight: 600; line-height: 1.45; }
+    /* v19 — hero "Hoje de relance": prontidão dominante no centro (arco
+       na cor do status), Sono/Recuperação/Carga em cartões compactos.
+       Responsivo: celular empilhado e centralizado; tablet/PC com a
+       prontidão de um lado e cartões/BioCharge/resumo do outro. */
+    .hero19 { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 980px; margin: 0 auto; min-width: 0; }
+    .hero19-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: center; min-width: 0; }
+    .hero19-score { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; min-width: 0; }
+    .hero19-date { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+    .hero19-arc-wrap { position: relative; width: min(228px, 68vw); aspect-ratio: 1 / 1; flex-shrink: 0; }
+    .hero19-arc-wrap svg { display: block; width: 100%; height: 100%; }
+    .hero19-arc-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 12%; }
+    .hero19-arc-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
+    .hero19-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: clamp(72px, 20vw, 96px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.95; color: var(--text-primary); }
+    .hero19-status { display: inline-flex; align-items: center; padding: 3px 12px; border: 1.5px solid; border-radius: 99px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; line-height: 1.35; white-space: nowrap; }
+    .hero19-awaiting { font-size: 12px; font-weight: 700; color: var(--text-muted); line-height: 1.3; max-width: 150px; }
+    .hero19-knee { display: inline-flex; align-items: center; padding: 5px 12px; border: 1.5px solid; border-radius: 99px; font-size: 12px; font-weight: 800; line-height: 1.3; white-space: nowrap; }
+    .hero19-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .hero19-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+    .hero19-card { min-width: 0; padding: 11px 6px 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-subtle); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+    .hero19-card-label { font-size: clamp(9px, 2.8vw, 11px); font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); white-space: nowrap; }
+    .hero19-card-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: clamp(15px, 4.6vw, 20px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; color: var(--text-primary); white-space: nowrap; }
+    .hero19-card-state { font-size: 11px; font-weight: 800; line-height: 1.3; white-space: nowrap; }
+    .hero19-card-sub { font-size: 10px; color: var(--text-muted); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .hero19-bio-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; }
+    .hero19-bio-track { height: 12px; border: 2px solid var(--text-primary); border-radius: 7px; padding: 2px; margin-top: 4px; }
+    .hero19-bio-fill { height: 100%; background: var(--text-primary); border-radius: 3px; }
+    .hero19-sentence { font-size: 14px; font-weight: 600; line-height: 1.45; text-align: center; }
     .hero15-sessions { display: flex; flex-direction: column; gap: 8px; }
-    .hero15-session { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-subtle); cursor: pointer; text-align: left; width: 100%; }
+    .hero15-session { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-subtle); cursor: pointer; text-align: left; width: 100%; min-width: 0; }
     .hero15-session:hover { background: var(--bg-hover); }
+    @media (max-width: 679px) { #focus-mission-card { padding: 18px; } }
+    @media (min-width: 680px) {
+      .hero19-main { grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: 24px; }
+      .hero19-arc-wrap { width: 242px; }
+      .hero19-num { font-size: 96px; }
+      .hero19-cards { gap: 10px; }
+      .hero19-card { padding: 14px 8px 12px; }
+      .hero19-card-label { font-size: 11px; }
+      .hero19-card-value { font-size: 21px; }
+      .hero19-sentence { text-align: left; }
+    }
+    @media (min-width: 1024px) {
+      .hero19-main { grid-template-columns: 320px minmax(0, 1fr); gap: 32px; }
+      .hero19-arc-wrap { width: 262px; }
+      .hero19-num { font-size: 106px; }
+      .hero19-card { padding: 16px 10px 14px; }
+      .hero19-card-value { font-size: 23px; }
+    }
     .intensity-bar { display: flex; gap: 3px; height: 26px; width: 100%; max-width: 380px; }
     .intensity-mini { display: flex; gap: 2px; height: 14px; width: 120px; }
     .intensity-seg { border-radius: 3px; height: 100%; }
@@ -458,6 +497,21 @@
     /* v16 — diagrama do exercício ao lado do passo (SVG inline, preto/branco). */
     .step-diagram { flex-shrink: 0; width: 56px; height: 56px; margin-top: 1px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; }
     .step-diagram svg { display: block; }
+    /* v18 — exercício animado (figurinha): alterna posição inicial/final
+       em loop curto. Toque no diagrama pausa/retoma (.ex-paused). */
+    .step-diagram { cursor: pointer; }
+    .ex-pose-a { animation: exPoseA 1.8s ease-in-out infinite; }
+    .ex-pose-b { opacity: 0; animation: exPoseB 1.8s ease-in-out infinite; }
+    @keyframes exPoseA { 0%, 38% { opacity: 1; } 50%, 88% { opacity: 0; } 100% { opacity: 1; } }
+    @keyframes exPoseB { 0%, 38% { opacity: 0; } 50%, 88% { opacity: 1; } 100% { opacity: 0; } }
+    .step-diagram.ex-paused .ex-pose-a, .step-diagram.ex-paused .ex-pose-b { animation-play-state: paused; }
+    @media (prefers-reduced-motion: reduce) { .ex-pose-a, .ex-pose-b { animation: none; } .ex-pose-b { opacity: 0.3; } }
+    /* v18 — botão Leitura e detalhe do dia tocado no gráfico. */
+    .leitura-box { border: 1px solid var(--border); border-radius: 10px; background: var(--bg-subtle); padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; }
+    .leitura-line { font-size: 12.5px; line-height: 1.45; color: var(--text-primary); }
+    .chart-detail { border: 1px solid #111; border-radius: 10px; background: #FFFFFF; padding: 10px 12px; }
+    .chart-detail-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 2px 0; }
+    .chart-tap { cursor: pointer; }
     .step-text { flex: 1; min-width: 0; }
     /* v16 — notas do treino (dicas do treinador). */
     .coach-notes { display: flex; flex-direction: column; gap: 6px; }
@@ -818,7 +872,7 @@
                 </div>
 
                 <div class="zone-box stack" style="gap:10px;">
-                  <div class="flex-between"><span class="kicker mono">Sono</span><span class="mono" style="font-size:11px;" id="rd-sleep-summary">--</span></div>
+                  <div class="flex-between"><span class="kicker mono">Sono</span><span style="display:flex;align-items:center;gap:8px;"><span class="mono" style="font-size:11px;" id="rd-sleep-summary">--</span><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="toggleLeitura('sono')">Leitura</button></span></div>
                   <div class="grid-4" style="gap:8px;">
                     <div><label class="label">Total (h)</label><input class="input mono" type="number" step="0.1" min="2" max="14" id="rd-sleep-hrs" placeholder="7.5" oninput="updateLiveReadinessPreview()" /></div>
                     <div><label class="label">Efic. (%)</label><input class="input mono" type="number" step="1" min="40" max="100" id="rd-sleep-eff" placeholder="90" oninput="updateLiveReadinessPreview()" /></div>
@@ -827,6 +881,7 @@
                   </div>
                   <div class="sleep-bar" id="rd-sleep-bar"></div>
                   <div class="flex-between mono" style="font-size:10px; color:var(--text-muted);" id="rd-sleep-legend"></div>
+                  <div id="leitura-sono" class="leitura-box hidden"></div>
                 </div>
 
                 <div class="stack" style="gap:10px;">
@@ -851,13 +906,14 @@
               <div class="card stack" style="gap:14px;">
                 <div class="flex-between">
                   <div><div class="card-title">Prontidão</div></div>
-                  <span class="badge" id="rd-live-badge">--</span>
+                  <span style="display:flex;align-items:center;gap:8px;"><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="toggleLeitura('prontidao','leitura-prontidao-card')">Leitura</button><span class="badge" id="rd-live-badge">--</span></span>
                 </div>
                 <div style="display:flex; align-items:center; gap:16px;">
                   <div id="rd-live-gauge" style="width:114px; height:114px; flex-shrink:0;"></div>
                   <div style="font-size:13px; font-weight:600; line-height:1.45;" id="rd-live-rec">--</div>
                 </div>
                 <div id="rd-live-alerts" class="stack" style="gap:6px;"></div>
+                <div id="leitura-prontidao-card" class="leitura-box hidden"></div>
                 <div id="rd-pillars-wrap" style="border-top:1px solid var(--border); padding-top:12px;">
                   <button type="button" class="btn-3d btn-3d-light btn-3d-sm" id="rd-pillars-toggle" onclick="togglePillarsBox()">Ver detalhes</button>
                   <div class="stack hidden" id="rd-pillars-box" style="margin-top:10px;"></div>
@@ -866,11 +922,11 @@
             </div>
 
             <div class="grid-2 full-telemetry-block">
-              <div class="card stack" style="gap:10px;"><div class="flex-between"><div class="card-title">VFC (ms)</div><span class="mono" style="font-size:11px; color:var(--text-muted);" id="chart-hrv-meta">--</span></div><div id="svg-hrv-chart"></div></div>
-              <div class="card stack" style="gap:10px;"><div class="flex-between"><div class="card-title">FCR (bpm)</div><span class="mono" style="font-size:11px; color:var(--text-muted);" id="chart-rhr-meta">--</span></div><div id="svg-rhr-chart"></div></div>
+              <div class="card stack" style="gap:10px;"><div class="flex-between"><div class="card-title">VFC (ms)</div><span style="display:flex;align-items:center;gap:8px;"><span class="mono" style="font-size:11px; color:var(--text-muted);" id="chart-hrv-meta">--</span><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="toggleLeitura('vfc')">Leitura</button></span></div><div id="svg-hrv-chart"></div><div id="chart-detail-vfc" class="chart-detail hidden"></div><div id="leitura-vfc" class="leitura-box hidden"></div></div>
+              <div class="card stack" style="gap:10px;"><div class="flex-between"><div class="card-title">FCR (bpm)</div><span style="display:flex;align-items:center;gap:8px;"><span class="mono" style="font-size:11px; color:var(--text-muted);" id="chart-rhr-meta">--</span><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="toggleLeitura('fcr')">Leitura</button></span></div><div id="svg-rhr-chart"></div><div id="chart-detail-fcr" class="chart-detail hidden"></div><div id="leitura-fcr" class="leitura-box hidden"></div></div>
             </div>
 
-            <div class="card stack full-telemetry-block" style="gap:10px;"><div class="card-title">Evolução da prontidão</div><div id="svg-readiness-chart"></div></div>
+            <div class="card stack full-telemetry-block" style="gap:10px;"><div class="flex-between"><div class="card-title">Evolução da prontidão</div><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="toggleLeitura('prontidao')">Leitura</button></div><div id="svg-readiness-chart"></div><div id="chart-detail-prontidao" class="chart-detail hidden"></div><div id="leitura-prontidao" class="leitura-box hidden"></div></div>
 
             <div class="card card-flush">
               <div style="padding:14px 16px; border-bottom:1px solid var(--border);" class="flex-between">
@@ -964,8 +1020,10 @@
             </div>
 
             <div class="card stack full-telemetry-block" style="gap:10px;">
-              <div class="flex-between"><div class="card-title">PMC</div><span class="mono" style="font-size:11px; color:var(--text-muted);" id="pmc-readout">Toque nos pontos</span></div>
+              <div class="flex-between"><div class="card-title">PMC · Carga</div><span style="display:flex;align-items:center;gap:8px;"><span class="mono" style="font-size:11px; color:var(--text-muted);" id="pmc-readout">Toque nos pontos</span><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="toggleLeitura('carga')">Leitura</button></span></div>
               <div id="svg-pmc-chart"></div>
+              <div id="chart-detail-carga" class="chart-detail hidden"></div>
+              <div id="leitura-carga" class="leitura-box hidden"></div>
             </div>
 
             <div class="grid-2 full-telemetry-block">
@@ -1898,7 +1956,7 @@
           // v16 — diagrama do exercício ao lado do passo (só quando há
           // correspondência exata; sem correspondência, nenhum diagrama).
           const dg = withDiagrams ? exerciseDiagramForStep(st) : '';
-          html += `<div class="step-line"><span class="step-dash"></span>${dg ? `<span class="step-diagram">${dg}</span>` : ''}<span class="step-text">${esc(st)}</span></div>`;
+          html += `<div class="step-line"><span class="step-dash"></span>${dg ? `<span class="step-diagram" title="Toque para pausar" onclick="this.classList.toggle('ex-paused')">${dg}</span>` : ''}<span class="step-text">${esc(st)}</span></div>`;
         }
       }
       return html || '<div style="color:var(--text-muted);">—</div>';
@@ -2001,47 +2059,52 @@
       return `<div class="coach-notes">` + list.map(n => `<div class="coach-note"><span>${esc(n)}</span></div>`).join('') + `</div>`;
     }
 
-    // v16 — diagramas SVG dos exercícios (peso corporal). Inline, preto
-    // sobre branco, sem imagem externa, funcionam offline. Cada diagrama
-    // mostra a posição INICIAL (esquerda) e FINAL (direita) do movimento,
-    // com seta entre elas. Boneco de palito simples e legível.
-    const exSvg = inner => `<svg viewBox="0 0 72 64" width="56" height="56" role="img" aria-hidden="true"><g stroke="#111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none">${inner}</g></svg>`;
-    const EX_ARROW = '<path d="M32 30H40M37 27L41 30L37 33"/>';
+    // v16/v18 — diagramas SVG dos exercícios (peso corporal). Inline,
+    // preto sobre branco, sem imagem externa, funcionam offline. v18: o
+    // boneco ANIMA entre a posição inicial e a final em loop curto, como
+    // figurinha (CSS, leve). Toque no diagrama pausa/retoma.
+    const exSvg = (poseA, poseB) => `<svg viewBox="0 0 72 64" width="56" height="56" role="img" aria-hidden="true"><g stroke="#111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><g class="ex-pose-a">${poseA}</g><g class="ex-pose-b">${poseB}</g></g></svg>`;
+    const EX_GROUND = '<path d="M14 56H58"/>';
     const EX_DIAGRAMS = {
       squat: exSvg(
-        '<circle cx="18" cy="9" r="4" fill="#111" stroke="none"/><path d="M18 13V32M18 17L13 30M18 17L23 30M18 32L13 56M18 32L23 56M8 56H28"/>' +
-        EX_ARROW +
-        '<circle cx="56" cy="14" r="4" fill="#111" stroke="none"/><path d="M56 18L50 30M54 22L48 34M54 22L60 34M50 30L60 40V56M50 30L55 42L53 56M46 56H66"/>'
+        '<circle cx="36" cy="9" r="4" fill="#111" stroke="none"/><path d="M36 13V32M36 17L31 30M36 17L41 30M36 32L31 56M36 32L41 56"/>' + EX_GROUND,
+        '<circle cx="38" cy="14" r="4" fill="#111" stroke="none"/><path d="M38 18L32 30M36 22L30 34M36 22L42 34M32 30L42 40V56M32 30L37 42L35 56"/>' + EX_GROUND
       ),
       row: exSvg(
-        '<path d="M8 10H28"/><circle cx="18" cy="30" r="4" fill="#111" stroke="none"/><path d="M18 34L24 48M18 34L16 12M18 34L20 12M24 48L20 56M24 48L28 56M8 56H28"/>' +
-        EX_ARROW +
-        '<path d="M44 10H64"/><circle cx="56" cy="20" r="4" fill="#111" stroke="none"/><path d="M56 24L60 44M56 24L52 18L50 10M56 24L60 18L62 10M60 44L56 56M60 44L64 56M44 56H64"/>'
+        '<path d="M22 10H50"/><circle cx="36" cy="30" r="4" fill="#111" stroke="none"/><path d="M36 34L42 48M36 34L34 12M36 34L38 12M42 48L38 56M42 48L46 56"/>' + EX_GROUND,
+        '<path d="M22 10H50"/><circle cx="38" cy="20" r="4" fill="#111" stroke="none"/><path d="M38 24L42 44M38 24L34 18L32 10M38 24L42 18L44 10M42 44L38 56M42 44L46 56"/>' + EX_GROUND
       ),
       pushup: exSvg(
-        '<circle cx="10" cy="38" r="4" fill="#111" stroke="none"/><path d="M14 40H30M16 40L14 54M30 40L36 52M6 56H38"/>' +
-        EX_ARROW +
-        '<circle cx="48" cy="48" r="4" fill="#111" stroke="none"/><path d="M52 50H66M54 50L52 56M66 50L70 56M42 56H70"/>'
+        '<circle cx="18" cy="38" r="4" fill="#111" stroke="none"/><path d="M22 40H48M24 40L22 54M48 40L54 52"/>' + EX_GROUND,
+        '<circle cx="20" cy="48" r="4" fill="#111" stroke="none"/><path d="M24 50H50M26 50L24 56M50 50L54 56"/>' + EX_GROUND
       ),
       bridge: exSvg(
-        '<circle cx="10" cy="44" r="4" fill="#111" stroke="none"/><path d="M14 46H28M28 46L34 54M14 46L12 54M6 56H36"/>' +
-        EX_ARROW +
-        '<circle cx="46" cy="40" r="4" fill="#111" stroke="none"/><path d="M50 42L58 34L66 46M58 34L60 46M66 46L68 54M42 56H70"/>'
+        '<circle cx="18" cy="44" r="4" fill="#111" stroke="none"/><path d="M22 46H40M40 46L46 54M22 46L20 54"/>' + EX_GROUND,
+        '<circle cx="18" cy="42" r="4" fill="#111" stroke="none"/><path d="M22 44L34 34L44 46M34 34L36 46M44 46L46 54"/>' + EX_GROUND
       ),
       plank: exSvg(
-        '<circle cx="10" cy="40" r="4" fill="#111" stroke="none"/><path d="M14 42H32M16 42L14 54M32 42L36 54M6 56H38"/>' +
-        EX_ARROW +
-        '<circle cx="46" cy="40" r="4" fill="#111" stroke="none"/><path d="M50 42H66M52 42L50 54M66 42L68 54M42 56H70"/>'
+        '<circle cx="18" cy="40" r="4" fill="#111" stroke="none"/><path d="M22 42H50M24 42L22 54M50 42L54 54"/>' + EX_GROUND,
+        '<circle cx="18" cy="38" r="4" fill="#111" stroke="none"/><path d="M22 40H50M24 40L22 54M50 40L54 54"/>' + EX_GROUND
       ),
       plankTouch: exSvg(
-        '<circle cx="10" cy="40" r="4" fill="#111" stroke="none"/><path d="M14 42H32M16 42L14 54M32 42L36 54M6 56H38"/>' +
-        EX_ARROW +
-        '<circle cx="46" cy="40" r="4" fill="#111" stroke="none"/><path d="M50 42H66M52 42L50 54M66 42L68 54M52 42L60 36M42 56H70"/>'
+        '<circle cx="18" cy="40" r="4" fill="#111" stroke="none"/><path d="M22 42H50M24 42L22 54M50 42L54 54"/>' + EX_GROUND,
+        '<circle cx="18" cy="40" r="4" fill="#111" stroke="none"/><path d="M22 42H50M24 42L36 34M24 42L22 54M50 42L54 54"/>' + EX_GROUND
       ),
       stepup: exSvg(
-        '<path d="M6 44H22M22 44V56M6 56H28"/><circle cx="14" cy="12" r="4" fill="#111" stroke="none"/><path d="M14 16V34M14 20L10 30M14 20L18 30M14 34L10 44M14 34L18 44M14 44L14 56"/>' +
-        EX_ARROW +
-        '<path d="M44 44H60M60 44V56M44 56H66"/><circle cx="52" cy="12" r="4" fill="#111" stroke="none"/><path d="M52 16V34M52 20L48 30M52 20L56 30M52 34L48 44M52 34L56 44"/>'
+        '<path d="M40 44H56M56 44V56"/><circle cx="28" cy="14" r="4" fill="#111" stroke="none"/><path d="M28 18V36M28 22L24 32M28 22L32 32M28 36L42 44M28 36L26 56"/>' + EX_GROUND,
+        '<path d="M40 44H56M56 44V56"/><circle cx="48" cy="6" r="4" fill="#111" stroke="none"/><path d="M48 10V28M48 14L44 24M48 14L52 24M48 28L44 44M48 28L52 44"/>' + EX_GROUND
+      ),
+      wallsit: exSvg(
+        '<path d="M20 8V56"/><circle cx="32" cy="10" r="4" fill="#111" stroke="none"/><path d="M32 14V34M32 18L28 30M32 18L36 30M32 34L28 56M32 34L36 56"/>' + EX_GROUND,
+        '<path d="M20 8V56"/><circle cx="32" cy="16" r="4" fill="#111" stroke="none"/><path d="M32 20V36M32 24L28 36M32 36H46M46 36V56"/>' + EX_GROUND
+      ),
+      stretch: exSvg(
+        '<circle cx="36" cy="9" r="4" fill="#111" stroke="none"/><path d="M36 13V32M36 17L31 30M36 17L41 30M36 32L31 56M36 32L41 56"/>' + EX_GROUND,
+        '<circle cx="24" cy="26" r="4" fill="#111" stroke="none"/><path d="M28 28L42 36M30 30L26 44M42 36L40 56M42 36L46 56"/>' + EX_GROUND
+      ),
+      shoulder: exSvg(
+        '<circle cx="36" cy="10" r="4" fill="#111" stroke="none"/><path d="M36 14V34M36 18L30 30M36 18L42 30M36 34L31 56M36 34L41 56"/>' + EX_GROUND,
+        '<circle cx="36" cy="14" r="4" fill="#111" stroke="none"/><path d="M36 18V38M36 22L28 8M36 22L44 8M36 38L31 56M36 38L41 56"/>' + EX_GROUND
       )
     };
     // v16 — mapeia o texto do passo para o diagrama, por palavra-chave.
@@ -2055,6 +2118,9 @@
       if (s.includes('remada')) return EX_DIAGRAMS.row;
       if (s.includes('flexao')) return EX_DIAGRAMS.pushup;
       if (s.includes('subida')) return EX_DIAGRAMS.stepup;
+      if (s.includes('wall') || s.includes('isometria') || s.includes('parede')) return EX_DIAGRAMS.wallsit;
+      if (s.includes('alongamento')) return EX_DIAGRAMS.stretch;
+      if (s.includes('mobilidade') || s.includes('ombro') || s.includes('toracica')) return EX_DIAGRAMS.shoulder;
       if (s.includes('agachamento')) return EX_DIAGRAMS.squat;
       return '';
     }
@@ -2222,7 +2288,7 @@
       // v16 — pesos (4 pilares independentes, sem duplicar): BioCharge 45% ·
       // Subjetivo & Joelho 20% · Fadiga ATL 15% · Respiração 20%. VFC, FCR e
       // sono NÃO entram no score — vivem só dentro do BioCharge (e seguem
-      // sendo exibidos nos anéis do hero e nas métricas). v9 —
+      // sendo exibidos nos cartões do hero e nas métricas). v9 —
       // renormalização: só entram os pilares com dado real; o score é
       // a média ponderada dos presentes (sem dado não vira zero nem 60).
       const weighted = [[bioScore, 0.45], [subjScore, 0.20], [atlScore, 0.15], [respScore, 0.20]];
@@ -2236,8 +2302,8 @@
       return {
         total, status, badgeCls, color, rec, alerts, hrvBase, rhrBase, respBase, bioScore,
         hrvPct: hrvPct !== null ? Number(hrvPct.toFixed(1)) : null, rhrDelta, respDelta,
-        // v16 — scores de EXIBIÇÃO (não entram no score): alimentam os anéis
-        // do hero (Sono / Recuperação / Carga) e os alertas de VFC/FCR/sono.
+        // v16 — scores de EXIBIÇÃO (não entram no score): alimentam as
+        // métricas e os alertas de VFC/FCR/sono.
         hrvScore, sleepScore, atlScore, respScore,
         pillars: [
           { name: 'BioCharge (45%)', score: bioScore, col: '#0891B2' },
@@ -2284,10 +2350,10 @@
       return `<div style="margin-top:6px;"><div class="flex-between" style="font-size:11px;"><span style="font-weight:800;">VFC · 14 dias</span><span class="mono" style="color:var(--text-muted);">${min}–${max} ms</span></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:40px;display:block;"><path d="${area}" fill="#000" opacity="0.06"/><path d="${line}" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(vals.length - 1).toFixed(1)}" cy="${y(vals[vals.length - 1]).toFixed(1)}" r="3" fill="#000"/></svg></div>`;
     }
 
-    // v15 — hero "Hoje de relance": primeira coisa do painel. Fica no
+    // v15/v19 — hero "Hoje de relance": primeira coisa do painel. Fica no
     // #focus-mission-card, FORA do bloco completo — por isso aparece
-    // também no modo Foco (padrão), onde o painel concentrado da v14 fica
-    // escondido. Número grande + 3 anéis grandes + BioCharge em barra +
+    // também no modo Foco (padrão). Prontidão dominante com arco na cor
+    // do status + cartões Sono/Recuperação/Carga + BioCharge em barra +
     // frase-resumo + sessões de hoje. Tudo de dados reais; sem dado = "—".
     function workoutTimeLabel(w) {
       const m = String(w.date || '').match(/T(\d{2}:\d{2})/);
@@ -2310,24 +2376,66 @@
       const rec = !ev ? '' : ev.status === 'ALTA' ? 'Dia bom para treinar forte.' : ev.status === 'BAIXA' ? 'Segure o ritmo hoje.' : 'Dia moderado — sem forçar.';
       return (parts.length ? parts.join(' · ') + ' — ' : '') + rec;
     }
+    // v19 — arco grande da prontidão: trilha neutra + arco proporcional
+    // ao score na cor do status. Sem score (aguardando BioCharge), só a
+    // trilha vazia. O número e o selo vão em HTML sobre o arco (CSS).
+    function renderHeroReadinessArc(score, color) {
+      const r = 84, c = 100, circ = 2 * Math.PI * r, arc = circ * 0.75;
+      const v = (score == null || isNaN(Number(score))) ? null : Math.max(0, Math.min(100, Number(score)));
+      const offset = v == null ? arc : arc * (1 - v / 100);
+      return `<svg viewBox="0 0 200 200" role="img" aria-label="${v == null ? 'Prontidão aguardando BioCharge' : 'Prontidão ' + v}">
+        <circle cx="${c}" cy="${c}" r="${r}" fill="none" style="stroke:var(--border-strong);opacity:0.35;" stroke-width="14" stroke-dasharray="${arc.toFixed(1)} ${circ.toFixed(1)}" stroke-linecap="round" transform="rotate(135 ${c} ${c})"/>
+        ${v == null ? '' : `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${color}" stroke-width="14" stroke-dasharray="${arc.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" stroke-linecap="round" transform="rotate(135 ${c} ${c})"/>`}
+      </svg>`;
+    }
+    // v19 — cartão compacto do hero (Sono / Recuperação / Carga): nome,
+    // valor principal, palavra de estado com cor honesta e sub discreto.
+    function renderHeroMetricCard(label, value, state, stateColor, sub) {
+      return `<div class="hero19-card">
+        <div class="hero19-card-label">${esc(label)}</div>
+        <div class="hero19-card-value">${esc(value)}</div>
+        <div class="hero19-card-state" style="color:${stateColor};">${esc(state)}</div>
+        ${sub ? `<div class="hero19-card-sub">${esc(sub)}</div>` : ''}
+      </div>`;
+    }
     function renderHeroToday(ev, gated) {
       const today = localISO();
       const entry = todayReadinessEntry();
-      // v16 — os 3 anéis são EXIBIÇÃO das métricas brutas (não pilares do
-      // score): Sono e Recuperação vêm dos scores de exibição do
-      // evaluateReadiness; Carga é o strain (100 − ATL score). O número
-      // grande vem da NOVA fórmula (BioCharge 45% · Subjetivo 20% ·
-      // ATL 15% · Respiração 20%).
-      const sleepScore = ev ? ev.sleepScore : null;
-      const hrvScore = ev ? ev.hrvScore : null;
-      const atlScore = ev ? ev.atlScore : null;
+      // v19 — prontidão dominante; Sono/Recuperação/Carga são EXIBIÇÃO das
+      // métricas brutas (não pilares do score, que segue BioCharge 45% ·
+      // Subjetivo & Joelho 20% · ATL 15% · Respiração 20%).
       const atlNow = computePMC().current.atl;
-      const strain = atlScore != null ? 100 - atlScore : null;
       const bc = entry ? entry.biocharge : null;
       const bcNum = (bc != null && !isNaN(Number(bc))) ? Math.max(0, Math.min(100, Number(bc))) : null;
       const score = (!gated && ev) ? ev.total : null;
-      const status = (!gated && ev) ? ev.status : 'Aguardando BioCharge';
       const statusColor = (!gated && ev) ? ev.color : '#595959';
+      const knee = entry && entry.knee != null && !isNaN(Number(entry.knee)) ? Number(entry.knee) : null;
+
+      // Sono: valor em h/min; estado pela duração total (noite + cochilo).
+      const sleepHrs = entry ? totalSleepHrs(entry) : null;
+      const sleepState = sleepHrs == null ? ['sem dado', 'var(--text-muted)']
+        : sleepHrs < 6 ? ['curto', '#DC2626']
+        : sleepHrs < 6.5 ? ['curto', '#D97706']
+        : sleepHrs < 7.5 ? ['ok', '#059669']
+        : ['bom', '#059669'];
+      // Recuperação: VFC vs base do próprio Igor (ev.hrvPct).
+      const hrv = entry && entry.hrv != null && !isNaN(Number(entry.hrv)) ? Number(entry.hrv) : null;
+      const hrvPct = ev ? ev.hrvPct : null;
+      const hrvState = hrv == null ? ['sem dado', 'var(--text-muted)']
+        : hrvPct == null ? ['sem base', 'var(--text-muted)']
+        : hrvPct <= -10 ? ['baixa', '#DC2626']
+        : hrvPct <= -5 ? ['abaixo', '#D97706']
+        : hrvPct >= 5 ? ['boa', '#059669']
+        : ['estável', '#059669'];
+      // Carga: ATL como magnitude com palavra de estado (mesmos cortes do
+      // pilar de fadiga: >65 alta, >45 moderada, senão leve).
+      const atlNum = (atlNow != null && !isNaN(Number(atlNow))) ? Number(atlNow) : null;
+      const atlState = atlNum == null ? ['sem dado', 'var(--text-muted)']
+        : atlNum > 65 ? ['alta', '#DC2626']
+        : atlNum > 45 ? ['moderada', '#D97706']
+        : ['leve', '#059669'];
+      const atlLabel = atlNum == null ? '—' : (Math.round(atlNum * 10) / 10).toString().replace('.', ',');
+
       const sessions = state.workouts.filter(w => (w.date || '').split('T')[0] === today && w.status !== 'skipped').sort((a, b) => (a.date || '').localeCompare(b.date || '')).slice(0, 2);
       const sessHtml = sessions.length ? `<div class="hero15-sessions">` + sessions.map(w => {
         const m = SPORT_META[w.sport] || SPORT_META.run;
@@ -2335,24 +2443,38 @@
         const t = workoutTimeLabel(w);
         return `<button type="button" class="hero15-session" onclick="openWorkoutModal('${w.id}')">${t ? `<span class="mono" style="font-size:12px;font-weight:800;">${t}</span>` : ''}<span class="badge" style="color:${m.color};border-color:${m.color};">${m.label}</span><span style="flex:1;min-width:0;text-align:left;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(w.title)}</span><span class="mono" style="font-size:11px;color:var(--text-muted);">${Number(w.actualMin) || Number(w.planMin) || '—'} min</span><span class="badge">${st}</span></button>`;
       }).join('') + `</div>` : '';
-      return `<div class="hero15">
-        <div class="hero15-top">
-          <div class="hero15-score">
-            <div class="kicker mono">Hoje · ${fmtDate(today)}</div>
-            <div class="hero15-num">${score != null ? score : '—'}</div>
-            <div class="hero15-status" style="color:${statusColor};">${esc(status)}</div>
+      const kneeHtml = (knee != null && knee >= 4)
+        ? `<div class="hero19-knee" style="color:${knee >= 5 ? '#DC2626' : '#D97706'};border-color:${knee >= 5 ? '#DC2626' : '#D97706'};background:${knee >= 5 ? 'rgba(220,38,38,0.08)' : 'rgba(217,119,6,0.08)'};">Joelho ${knee}/10 · ${knee >= 5 ? 'sem impacto' : 'cuidado'}</div>`
+        : '';
+      return `<div class="hero19">
+        <div class="hero19-main">
+          <div class="hero19-score">
+            <div class="hero19-date">Hoje · ${fmtDate(today)}</div>
+            <div class="hero19-arc-wrap">
+              ${renderHeroReadinessArc(score, statusColor)}
+              <div class="hero19-arc-center">
+                <div class="hero19-arc-label">Prontidão</div>
+                <div class="hero19-num">${score != null ? score : '—'}</div>
+                ${score != null
+                  ? `<div class="hero19-status" style="color:${statusColor};border-color:${statusColor};background:${statusColor}14;">${esc(ev.status)}</div>`
+                  : `<div class="hero19-awaiting">Aguardando BioCharge</div>`}
+              </div>
+            </div>
+            ${kneeHtml}
           </div>
-          <div class="hero15-rings">
-            ${renderMiniRing(sleepScore, 'Sono', entry ? fmtHM(totalSleepHrs(entry)) + (napLabel(entry) ? ' · ' + napLabel(entry) : '') : 'sem dado', '#000', 88)}
-            ${renderMiniRing(hrvScore, 'Recuperação', entry && entry.hrv != null ? `VFC ${entry.hrv} ms` : 'sem dado', '#000', 88)}
-            ${renderMiniRing(strain, 'Carga', `ATL ${atlNow}`, '#000', 88)}
+          <div class="hero19-side">
+            <div class="hero19-cards">
+              ${renderHeroMetricCard('Sono', sleepHrs == null ? '—' : fmtHM(sleepHrs), sleepState[0], sleepState[1], entry ? napLabel(entry) : '')}
+              ${renderHeroMetricCard('Recuperação', hrv == null ? '—' : hrv + ' ms', hrvState[0], hrvState[1], ev && ev.hrvBase != null ? 'base ' + ev.hrvBase + ' ms' : '')}
+              ${renderHeroMetricCard('Carga', atlLabel, atlState[0], atlState[1], 'ATL')}
+            </div>
+            <div>
+              <div class="hero19-bio-head"><span style="font-weight:800;">BioCharge</span><span class="mono">${bcNum != null ? bcNum + '/100' : '—'}</span></div>
+              <div class="hero19-bio-track"><div class="hero19-bio-fill" style="width:${bcNum != null ? bcNum : 0}%;"></div></div>
+            </div>
+            <div class="hero19-sentence">${esc(heroSummarySentence(entry, ev))}</div>
           </div>
         </div>
-        <div>
-          <div class="flex-between" style="font-size:11px;"><span style="font-weight:800;">BioCharge</span><span class="mono">${bcNum != null ? bcNum + '/100' : '—'}</span></div>
-          <div style="height:12px;border:2px solid #000;border-radius:7px;padding:2px;margin-top:4px;"><div style="height:100%;width:${bcNum != null ? bcNum : 0}%;background:#000;border-radius:3px;"></div></div>
-        </div>
-        <div class="hero15-sentence">${esc(heroSummarySentence(entry, ev))}</div>
         ${sessHtml}
       </div>`;
     }
@@ -2548,8 +2670,8 @@
           </div>`
         : `<div class="banner banner-green">Nada pendente hoje.</div>`;
 
-      // v15 — o hero "Hoje de relance" é a primeira coisa do painel
-      // (número grande + 3 anéis + BioCharge + frase + sessões de hoje).
+      // v15/v19 — o hero "Hoje de relance" é a primeira coisa do painel
+      // (prontidão dominante + cartões + BioCharge + frase + sessões).
       // O banner da missão (próximo treino) e os chips de imprevisto ficam
       // abaixo, como antes.
       box.innerHTML = `
@@ -2825,8 +2947,8 @@
           <div class="flex-between"><div><div class="kicker mono">${fmtDate(today)}</div><div class="card-title">Prontidão</div></div><span class="badge">Aguardando BioCharge</span></div>
           <div style="font-size:13px; line-height:1.5; color:var(--text-secondary);">Falta o <strong>BioCharge da manhã</strong>. Coloca na aba Manhã que a prontidão aparece.</div>`;
         } else if (todayEntry && ev) {
-          // v15 — o hero no topo do painel (renderMissionCard) já traz o
-          // número grande, os 3 anéis e o BioCharge; este cartão vira o
+          // v15 — o hero no topo do painel (renderMissionCard) já traz a
+          // prontidão, os cartões e o BioCharge; este cartão vira o
           // DETALHE (pilares + alertas + sparkline de VFC), sem duplicar.
           rdBox.innerHTML = `
           <div class="flex-between"><div><div class="kicker mono">${fmtDate(todayEntry.date)}</div><div class="card-title">Detalhes da prontidão</div></div><span class="badge ${ev.badgeCls}">${ev.status} · ${ev.total}</span></div>
@@ -3143,6 +3265,176 @@
     }
     function editReadinessRow(date) { document.getElementById('rd-date').value = date; loadDateIntoReadinessForm(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
+    // ===== v18 — detalhe do dia tocado no gráfico + botão Leitura =====
+    // Leitura: texto curto por regras, só com evidência nos dados do
+    // programa. Sem dado para explicar, diz isso em vez de chutar causa.
+    function workoutsOnDate(date) {
+      return state.workouts.filter(w => (w.date || '').split('T')[0] === date);
+    }
+    function sportLabel(w) {
+      const map = { swim: 'Natação', bike: 'Bike', run: 'Corrida', brick: 'Brick', strength: 'Força' };
+      return map[w.sport] || w.sport || 'Treino';
+    }
+    function closeChartDetail(kind) {
+      const box = document.getElementById('chart-detail-' + kind);
+      if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+    }
+    function chartDayDetail(kind, date) {
+      const box = document.getElementById('chart-detail-' + kind);
+      if (!box) return;
+      const entry = state.readiness.find(r => r.date === date) || null;
+      const bases = getBaselines(date);
+      const sleep = entry ? totalSleepHrs(entry) : null;
+      const gated = date === localISO() && !hasBioCharge(entry);
+      const ev = entry && !gated ? evaluateReadiness(entry) : null;
+      const done = workoutsOnDate(date).filter(w => w.status === 'completed' || w.status === 'partial');
+      const planned = workoutsOnDate(date).filter(w => w.status === 'planned');
+      const pmcDay = computePMC().days.find(d => d.date === date) || null;
+      const rows = [];
+      if (kind === 'vfc') {
+        const v = entry && Number(entry.hrv) > 0 ? Number(entry.hrv) : null;
+        rows.push(['VFC', v != null ? v + ' ms' : 'sem dado']);
+        if (bases.hrvBase != null) rows.push(['Sua base', bases.hrvBase + ' ms']);
+        if (v != null && bases.hrvBase != null) { const pct = Math.round((v - bases.hrvBase) / bases.hrvBase * 100); rows.push(['Diferença', (pct >= 0 ? '+' : '') + pct + '%']); }
+      } else if (kind === 'fcr') {
+        const v = entry && Number(entry.rhr) > 0 ? Number(entry.rhr) : null;
+        rows.push(['FCR', v != null ? v + ' bpm' : 'sem dado']);
+        if (bases.rhrBase != null) rows.push(['Sua base', bases.rhrBase + ' bpm']);
+        if (v != null && bases.rhrBase != null) { const d = Number((v - bases.rhrBase).toFixed(1)); rows.push(['Diferença', (d >= 0 ? '+' : '') + d + ' bpm']); }
+      } else if (kind === 'carga') {
+        if (pmcDay) { rows.push(['CTL (forma)', pmcDay.ctl]); rows.push(['ATL (fadiga)', pmcDay.atl]); rows.push(['TSB (fresco)', pmcDay.tsb]); rows.push(['TSS do dia', pmcDay.tss]); }
+        else rows.push(['Carga', 'sem dado']);
+      } else {
+        rows.push(['Prontidão', gated ? 'Aguardando BioCharge' : (ev ? ev.total + '/100 · ' + ev.status : 'sem dado')]);
+        if (entry && hasBioCharge(entry)) rows.push(['BioCharge', Number(entry.biocharge)]);
+      }
+      if (kind !== 'prontidao') rows.push(['Prontidão do dia', gated ? 'Aguardando BioCharge' : (ev ? ev.total + '/100 · ' + ev.status : 'sem dado')]);
+      rows.push(['Sono da noite', sleep != null ? fmtHM(sleep) : 'sem dado']);
+      if (entry && Number(entry.knee) > 0) rows.push(['Joelho', Number(entry.knee) + '/10']);
+      const treinoTxt = done.length ? done.map(w => (w.title || sportLabel(w)) + ' (' + sportLabel(w) + ')').join(' · ')
+        : planned.length ? 'Planejado: ' + planned.map(w => w.title || sportLabel(w)).join(' · ') : 'Nenhum treino registrado';
+      rows.push(['Treino', treinoTxt]);
+      box.innerHTML = `<div class="flex-between" style="margin-bottom:4px;"><strong style="font-size:13px;">${fmtDate(date)}</strong><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeChartDetail('${kind}')">Fechar</button></div>`
+        + rows.map(r => `<div class="chart-detail-row"><span style="color:var(--text-muted);">${esc(r[0])}</span><strong class="mono" style="text-align:right;">${esc(String(r[1]))}</strong></div>`).join('');
+      box.classList.remove('hidden');
+    }
+
+    function recentHardWorkouts(days) {
+      const cut = new Date(); cut.setDate(cut.getDate() - days);
+      const cutIso = localISO(cut), today = localISO();
+      return state.workouts
+        .filter(w => (w.status === 'completed' || w.status === 'partial'))
+        .filter(w => { const d = (w.date || '').split('T')[0]; return d >= cutIso && d < today; })
+        .filter(w => (Number(w.tss) || 0) >= 70 || /limiar|brick|forte|tiro|interval/i.test(String(w.title || '')))
+        .sort((a, b) => b.date.localeCompare(a.date));
+    }
+    function metricTrend7(field) {
+      const vals = [...state.readiness].sort((a, b) => a.date.localeCompare(b.date)).filter(r => Number(r[field]) > 0).slice(-7);
+      if (vals.length < 5) return null;
+      const avg = a => a.reduce((s, r) => s + Number(r[field]), 0) / a.length;
+      return Number((avg(vals.slice(-3)) - avg(vals.slice(0, vals.length - 3))).toFixed(1));
+    }
+    function leituraContext() {
+      const sorted = [...state.readiness].sort((a, b) => a.date.localeCompare(b.date));
+      const entry = todayReadinessEntry() || sorted[sorted.length - 1] || null;
+      return {
+        entry, sorted,
+        bases: getBaselines(entry ? entry.date : null),
+        pmc: computePMC(),
+        sleep: entry ? totalSleepHrs(entry) : null,
+        knee: entry ? (Number(entry.knee) || 0) : null,
+        bio: entry && hasBioCharge(entry) ? Number(entry.biocharge) : null,
+        hard: recentHardWorkouts(3)
+      };
+    }
+    function leituraCausas(ctx) {
+      const c = [];
+      if (ctx.sleep != null && ctx.sleep < 6.5) c.push('sono curto (' + fmtHM(ctx.sleep) + ')');
+      if (ctx.pmc.current.atl > 65) c.push('carga alta (ATL ' + ctx.pmc.current.atl + ')');
+      else if (ctx.pmc.current.atl > 45) c.push('carga moderada (ATL ' + ctx.pmc.current.atl + ')');
+      if (ctx.hard.length) c.push('treino forte recente (' + (ctx.hard[0].title || sportLabel(ctx.hard[0])) + ', ' + fmtDate((ctx.hard[0].date || '').split('T')[0]) + ')');
+      if (ctx.bio != null && ctx.bio < 35) c.push('BioCharge baixo (' + ctx.bio + ')');
+      return c;
+    }
+    function leituraAcao(ctx, nivel) {
+      if ((ctx.knee != null && ctx.knee >= 5) || nivel === 'baixo') return 'Hoje: manter leve, sem impacto. Recuperação primeiro.';
+      if (ctx.knee != null && ctx.knee >= 4) return 'Hoje: sem impacto por causa do joelho. Bike leve ou mobilidade.';
+      if (nivel === 'medio') return 'Hoje: Z2 e técnica, sem forçar.';
+      return 'Hoje: pode treinar conforme o plano.';
+    }
+    function buildLeitura(kind) {
+      const ctx = leituraContext(), e = ctx.entry, lines = [];
+      const causas = leituraCausas(ctx);
+      const causaTxt = causas.length ? 'Provável: ' + causas.join(' + ') + '.' : 'Sem dado suficiente para explicar.';
+      if (kind === 'vfc') {
+        lines.push('VFC é a variação entre batimentos. Acima da sua base, recuperação boa; abaixo, corpo ainda carregado.');
+        const v = e && Number(e.hrv) > 0 ? Number(e.hrv) : null;
+        if (v == null) { lines.push('Sem VFC registrada no dia.'); lines.push('Sem dado suficiente para explicar.'); }
+        else if (ctx.bases.hrvBase == null) { lines.push('Hoje: ' + v + ' ms. Ainda sem base para comparar.'); }
+        else {
+          const pct = Math.round((v - ctx.bases.hrvBase) / ctx.bases.hrvBase * 100);
+          lines.push('Hoje: ' + v + ' ms, ' + (pct >= 0 ? '+' : '') + pct + '% da sua base (' + ctx.bases.hrvBase + ' ms).');
+          const tr = metricTrend7('hrv');
+          if (tr != null && Math.abs(tr) >= 4) lines.push('Tendência de 7 dias: ' + (tr > 0 ? 'subindo' : 'caindo') + ' (' + (tr > 0 ? '+' : '') + tr + ' ms).');
+          if (pct <= -5) lines.push(causaTxt);
+          lines.push(leituraAcao(ctx, pct <= -10 ? 'baixo' : pct <= -5 ? 'medio' : 'ok'));
+        }
+      } else if (kind === 'fcr') {
+        lines.push('FCR é a frequência cardíaca em repouso. Subir acima da base costuma indicar fadiga ou noite ruim.');
+        const v = e && Number(e.rhr) > 0 ? Number(e.rhr) : null;
+        if (v == null) { lines.push('Sem FCR registrada no dia.'); lines.push('Sem dado suficiente para explicar.'); }
+        else if (ctx.bases.rhrBase == null) { lines.push('Hoje: ' + v + ' bpm. Ainda sem base para comparar.'); }
+        else {
+          const d = Number((v - ctx.bases.rhrBase).toFixed(1));
+          lines.push('Hoje: ' + v + ' bpm, ' + (d >= 0 ? '+' : '') + d + ' da sua base (' + ctx.bases.rhrBase + ' bpm).');
+          if (d >= 3) lines.push(causaTxt);
+          lines.push(leituraAcao(ctx, d >= 5 ? 'baixo' : d >= 3 ? 'medio' : 'ok'));
+        }
+      } else if (kind === 'sono') {
+        lines.push('Sono é onde a recuperação acontece. Abaixo de 6h30, o corpo cobra no treino e no joelho.');
+        if (ctx.sleep == null) { lines.push('Sem sono registrado no dia.'); lines.push('Sem dado suficiente para explicar.'); }
+        else {
+          let s = 'Última noite: ' + fmtHM(ctx.sleep);
+          if (e && Number(e.sleepEff) > 0) s += ', eficiência ' + Number(e.sleepEff) + '%';
+          lines.push(s + '.');
+          const last7 = ctx.sorted.filter(r => totalSleepHrs(r) != null).slice(-7);
+          if (last7.length >= 4) lines.push('Média das últimas ' + last7.length + ' noites: ' + fmtHM(last7.reduce((a, r) => a + totalSleepHrs(r), 0) / last7.length) + '.');
+          if (ctx.sleep < 6.5) { const c2 = causas.filter(c => !c.startsWith('sono curto')); lines.push(c2.length ? 'Provável: ' + c2.join(' + ') + '.' : 'Sem dado suficiente para explicar a noite curta.'); }
+          lines.push(leituraAcao(ctx, ctx.sleep < 6 ? 'baixo' : ctx.sleep < 6.5 ? 'medio' : 'ok'));
+        }
+      } else if (kind === 'carga') {
+        const cur = ctx.pmc.current;
+        lines.push('ATL é a fadiga dos últimos 7 dias. CTL é a forma construída. TSB é o quanto você está fresco.');
+        lines.push('Hoje: ATL ' + cur.atl + ' · CTL ' + cur.ctl + ' · TSB ' + cur.tsb + '.');
+        if (cur.atl > 65) lines.push('Carga alta. ' + causaTxt);
+        else if (cur.atl > 45) lines.push('Carga moderada, dentro do trabalho de base.');
+        else lines.push('Carga controlada. Espaço para construir.');
+        lines.push(leituraAcao(ctx, cur.atl > 65 ? 'medio' : 'ok'));
+      } else {
+        lines.push('Prontidão junta BioCharge, como você está e o joelho, carga e respiração. VFC, FCR e sono já estão dentro do BioCharge.');
+        if (!e || (e.date === localISO() && !hasBioCharge(e))) {
+          lines.push('Aguardando BioCharge da manhã para fechar o número.');
+          if (ctx.sleep != null) lines.push('Sono da noite: ' + fmtHM(ctx.sleep) + '.');
+          if (ctx.knee != null && ctx.knee >= 4) lines.push('Joelho em ' + ctx.knee + '/10. Evita impacto hoje.');
+        } else {
+          const ev = evaluateReadiness(e);
+          lines.push('Hoje: ' + ev.total + '/100 · ' + ev.status + '.');
+          const weakest = ev.pillars.filter(p => p.score != null).sort((a, b) => a.score - b.score)[0];
+          if (weakest && weakest.score < 60) lines.push('Ponto mais fraco: ' + weakest.name + ' (' + weakest.score + ').');
+          if (ev.total < 75) lines.push(causaTxt);
+          lines.push(leituraAcao(ctx, ev.total < 50 ? 'baixo' : ev.total < 75 ? 'medio' : 'ok'));
+        }
+      }
+      return lines;
+    }
+    function toggleLeitura(kind, boxId) {
+      const box = document.getElementById(boxId || ('leitura-' + kind));
+      if (!box) return;
+      if (!box.classList.contains('hidden')) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      box.innerHTML = buildLeitura(kind).map(l => `<div class="leitura-line">${esc(l)}</div>`).join('');
+      box.classList.remove('hidden');
+    }
+
     function renderReadinessTab() {
       const hasDemo = state.readiness.some(r => r.isDemo);
       document.getElementById('demo-seed-controls').innerHTML = hasDemo ? `<button class="btn-3d btn-3d-light btn-3d-sm" onclick="clearDemoReadiness()">Limpar Exemplos</button>` : `<span class="badge badge-green">Dados Reais</span>`;
@@ -3163,13 +3455,20 @@
       // v9 — só pontos com VFC real entram no gráfico; sem nenhum, mostra 'sem dados'.
       const pts = list.filter(r => Number(r.hrv) > 0);
       if (!pts.length) { box.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">Sem dados de VFC.</div>'; return; }
-      const W = 480, H = 150, padL = 32, padR = 12, padT = 12, padB = 22, cw = W - padL - padR, ch = H - padT - padB;
+      // v18 — número em cada ponto e toque no dia abre o detalhe.
+      const W = 480, H = 165, padL = 32, padR = 12, padT = 26, padB = 22, cw = W - padL - padR, ch = H - padT - padB;
       const vals = pts.map(r => r.hrv), lo = hrvBase != null ? Math.min(...vals, hrvBase * 0.85) : Math.min(...vals), hi = hrvBase != null ? Math.max(...vals, hrvBase * 1.15) : Math.max(...vals), minV = lo - 4, maxV = hi + 4;
       const yOf = v => padT + ch * (1 - (v - minV) / (maxV - minV)), xOf = i => pts.length > 1 ? padL + (i/(pts.length-1))*cw : padL + cw/2;
       let svg = hrvBase != null ? `<line x1="${padL}" y1="${yOf(hrvBase)}" x2="${W-padR}" y2="${yOf(hrvBase)}" stroke="#059669" stroke-dasharray="3,3"/>` : '';
       if (pts.length > 1) svg += `<polyline fill="none" stroke="#0284C7" stroke-width="2.2" points="${pts.map((r,i)=>`${xOf(i)},${yOf(r.hrv)}`).join(' ')}"/>`;
-      pts.forEach((r,i) => { svg += `<circle cx="${xOf(i)}" cy="${yOf(r.hrv)}" r="3.5" fill="${hrvBase != null && r.hrv < hrvBase*0.9 ? '#DC2626' : '#059669'}"/>`; if (i%2===0 || i===pts.length-1) svg += `<text x="${xOf(i)}" y="${H-5}" font-size="9" fill="#595959" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`; });
-      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${svg}</svg>`;
+      pts.forEach((r,i) => {
+        const x = xOf(i), y = yOf(r.hrv), labelY = y < padT + 14 ? y + 16 : y - 8;
+        svg += `<circle cx="${x}" cy="${y}" r="3.5" fill="${hrvBase != null && r.hrv < hrvBase*0.9 ? '#DC2626' : '#059669'}"/>`;
+        svg += `<text x="${x}" y="${labelY}" font-size="10" font-weight="700" fill="#111" text-anchor="middle" font-family="monospace">${Math.round(r.hrv)}</text>`;
+        if (i%2===0 || i===pts.length-1) svg += `<text x="${x}" y="${H-5}" font-size="9" fill="#595959" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`;
+        svg += `<circle class="chart-tap" cx="${x}" cy="${y}" r="15" fill="transparent" onclick="chartDayDetail('vfc','${r.date}')"><title>${fmtDate(r.date)} · ${Math.round(r.hrv)} ms</title></circle>`;
+      });
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${svg}</svg><div style="font-size:10px;color:var(--text-muted);">Toque num dia para ver os detalhes.</div>`;
     }
 
     function renderRHRChart() {
@@ -3180,22 +3479,36 @@
       // v9 — só pontos com FCR real entram no gráfico; sem nenhum, mostra 'sem dados'.
       const pts = list.filter(r => Number(r.rhr) > 0);
       if (!pts.length) { box.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">Sem dados de FCR.</div>'; return; }
-      const W = 480, H = 150, padL = 32, padR = 12, padT = 12, padB = 22, cw = W - padL - padR, ch = H - padT - padB;
+      // v18 — número em cada ponto e toque no dia abre o detalhe.
+      const W = 480, H = 165, padL = 32, padR = 12, padT = 26, padB = 22, cw = W - padL - padR, ch = H - padT - padB;
       const vals = pts.map(r => r.rhr), lo = rhrBase != null ? Math.min(...vals, rhrBase - 3) : Math.min(...vals), hi = rhrBase != null ? Math.max(...vals, rhrBase + 5) : Math.max(...vals), minV = lo - 2, maxV = hi + 2;
       const yOf = v => padT + ch * (1 - (v - minV) / (maxV - minV)), xOf = i => pts.length > 1 ? padL + (i/(pts.length-1))*cw : padL + cw/2;
       let svg = rhrBase != null ? `<line x1="${padL}" y1="${yOf(rhrBase)}" x2="${W-padR}" y2="${yOf(rhrBase)}" stroke="#595959" stroke-dasharray="3,3"/>` : '';
       if (pts.length > 1) svg += `<polyline fill="none" stroke="#D97706" stroke-width="2.2" points="${pts.map((r,i)=>`${xOf(i)},${yOf(r.rhr)}`).join(' ')}"/>`;
-      pts.forEach((r,i) => { svg += `<circle cx="${xOf(i)}" cy="${yOf(r.rhr)}" r="3.5" fill="${rhrBase != null && r.rhr - rhrBase >= 3 ? '#DC2626' : '#059669'}"/>`; if (i%2===0 || i===pts.length-1) svg += `<text x="${xOf(i)}" y="${H-5}" font-size="9" fill="#595959" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`; });
-      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${svg}</svg>`;
+      pts.forEach((r,i) => {
+        const x = xOf(i), y = yOf(r.rhr), labelY = y < padT + 14 ? y + 16 : y - 8;
+        svg += `<circle cx="${x}" cy="${y}" r="3.5" fill="${rhrBase != null && r.rhr - rhrBase >= 3 ? '#DC2626' : '#059669'}"/>`;
+        svg += `<text x="${x}" y="${labelY}" font-size="10" font-weight="700" fill="#111" text-anchor="middle" font-family="monospace">${Math.round(r.rhr)}</text>`;
+        if (i%2===0 || i===pts.length-1) svg += `<text x="${x}" y="${H-5}" font-size="9" fill="#595959" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`;
+        svg += `<circle class="chart-tap" cx="${x}" cy="${y}" r="15" fill="transparent" onclick="chartDayDetail('fcr','${r.date}')"><title>${fmtDate(r.date)} · ${Math.round(r.rhr)} bpm</title></circle>`;
+      });
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${svg}</svg><div style="font-size:10px;color:var(--text-muted);">Toque num dia para ver os detalhes.</div>`;
     }
 
     function renderReadinessHistoryChart() {
       const box = document.getElementById('svg-readiness-chart'), list = [...state.readiness].sort((a,b) => a.date.localeCompare(b.date)).slice(-14).filter(r => !(r.date === localISO() && !hasBioCharge(r))); // v5 — hoje sem BioCharge não entra no gráfico
       if (!list.length) return;
-      const W = 760, H = 140, padL = 32, padR = 12, padT = 12, padB = 22, cw = W - padL - padR, ch = H - padT - padB, bw = Math.min(26, (cw/list.length)*0.55);
+      // v18 — número em cada barra e toque no dia abre o detalhe.
+      const W = 760, H = 155, padL = 32, padR = 12, padT = 24, padB = 22, cw = W - padL - padR, ch = H - padT - padB, bw = Math.min(26, (cw/list.length)*0.55);
       let svg = '';
-      list.forEach((r,i) => { const ev = evaluateReadiness(r), cx = padL + ((i+0.5)/list.length)*cw, h = (ev.total/100)*ch; svg += `<rect x="${cx-bw/2}" y="${padT+ch-h}" width="${bw}" height="${h}" rx="5" fill="${ev.color}"/>`; svg += `<text x="${cx}" y="${H-5}" font-size="9" fill="#595959" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`; });
-      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${svg}</svg>`;
+      list.forEach((r,i) => {
+        const ev = evaluateReadiness(r), cx = padL + ((i+0.5)/list.length)*cw, h = Math.max(3, (ev.total/100)*ch);
+        svg += `<rect x="${cx-bw/2}" y="${padT+ch-h}" width="${bw}" height="${h}" rx="5" fill="${ev.color}"/>`;
+        svg += `<text x="${cx}" y="${padT+ch-h-5}" font-size="11" font-weight="800" fill="#111" text-anchor="middle" font-family="monospace">${ev.total}</text>`;
+        svg += `<text x="${cx}" y="${H-5}" font-size="9" fill="#595959" text-anchor="middle" font-family="monospace">${fmtDate(r.date)}</text>`;
+        svg += `<rect class="chart-tap" x="${padL + (i/list.length)*cw}" y="${padT-14}" width="${cw/list.length}" height="${ch+14}" fill="transparent" onclick="chartDayDetail('prontidao','${r.date}')"><title>${fmtDate(r.date)} · ${ev.total}/100</title></rect>`;
+      });
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${svg}</svg><div style="font-size:10px;color:var(--text-muted);">Toque num dia para ver os detalhes.</div>`;
     }
 
     function renderReadinessTable() {
@@ -3392,6 +3705,12 @@
           removeIds.add(dup.id);
           if (fb && dup.id) fetch(`${fb}/treinos/${encodeURIComponent(dup.id)}.json`, { method: 'DELETE' }).catch(() => {});
         }
+        // v17 — a correção local precisa persistir: antes, o dedupe apagava o
+        // registro fiel do Health Sync no Firebase sem regravar o registro
+        // mantido, então o Intervals errado (ex.: força 09/12, 14 min em vez
+        // de 40 min) voltava no próximo sync / no outro aparelho. Agora o
+        // registro mantido (já com actualMin do Health Sync) é regravado.
+        if (fb && keep.id) { keep.updatedAt = Date.now(); fetch(`${fb}/treinos/${encodeURIComponent(keep.id)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(keep) }).catch(() => {}); }
       }
       if (removeIds.size) { state.workouts = state.workouts.filter(w => !removeIds.has(w.id)); saveState(); }
       return removeIds.size;
@@ -3570,14 +3889,23 @@
 
     function renderPMCChart() {
       const box = document.getElementById('svg-pmc-chart'), { days } = computePMC();
-      const W = 760, H = 190, padL = 34, padR = 14, padT = 14, padB = 24, cw = W - padL - padR, ch = H - padT - padB;
+      const W = 760, H = 190, padL = 34, padR = 14, padT = 22, padB = 24, cw = W - padL - padR, ch = H - padT - padB;
       const all = days.flatMap(d => [d.ctl, d.atl, d.tsb, 0]), minV = Math.min(-35, Math.floor(Math.min(...all)/10)*10), maxV = Math.max(50, Math.ceil(Math.max(...all)/10)*10);
       const yOf = v => padT + ch * (1 - (v - minV)/(maxV - minV)), xOf = i => padL + (i/(days.length-1))*cw;
       let svg = `<line x1="${padL}" y1="${yOf(0)}" x2="${W-padR}" y2="${yOf(0)}" stroke="#94A3B8" stroke-dasharray="3,3"/>`;
       svg += `<polyline fill="none" stroke="#0284C7" stroke-width="2.2" points="${days.map((d,i)=>`${xOf(i)},${yOf(d.ctl)}`).join(' ')}"/>`;
       svg += `<polyline fill="none" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="4,3" points="${days.map((d,i)=>`${xOf(i)},${yOf(d.atl)}`).join(' ')}"/>`;
-      days.forEach((d,i) => { const x = xOf(i); if (i%7===0||i===days.length-1) svg += `<text x="${x}" y="${H-6}" font-size="9" fill="#595959" text-anchor="middle" font-family="monospace">${fmtDate(d.date)}</text>`; svg += `<circle cx="${x}" cy="${yOf(d.ctl)}" r="6" fill="transparent" onclick="document.getElementById('pmc-readout').textContent='${fmtDate(d.date)} · CTL ${d.ctl} · ATL ${d.atl} · TSB ${d.tsb}'"/>`; });
-      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${svg}</svg>`;
+      // v18 — número do CTL a cada semana e toque no dia abre o detalhe
+      // completo (CTL/ATL/TSB, sono, treino e prontidão daquele dia).
+      days.forEach((d,i) => {
+        const x = xOf(i);
+        if (i%7===0||i===days.length-1) {
+          svg += `<text x="${x}" y="${H-6}" font-size="9" fill="#595959" text-anchor="middle" font-family="monospace">${fmtDate(d.date)}</text>`;
+          svg += `<text x="${x}" y="${yOf(d.ctl)-7}" font-size="10" font-weight="700" fill="#0284C7" text-anchor="middle" font-family="monospace">${Math.round(d.ctl)}</text>`;
+        }
+        svg += `<circle class="chart-tap" cx="${x}" cy="${yOf(d.ctl)}" r="12" fill="transparent" onclick="document.getElementById('pmc-readout').textContent='${fmtDate(d.date)} · CTL ${d.ctl} · ATL ${d.atl} · TSB ${d.tsb}'; chartDayDetail('carga','${d.date}')"><title>${fmtDate(d.date)} · CTL ${d.ctl} · ATL ${d.atl}</title></circle>`;
+      });
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${svg}</svg><div style="font-size:10px;color:var(--text-muted);">Azul: CTL (forma) · Vermelho: ATL (fadiga). Toque num dia para ver os detalhes.</div>`;
     }
 
     function renderPeakPerformances() {
