@@ -11,6 +11,7 @@
   <!-- v14: Health Sync é autoridade dos valores medidos (generaliza a proteção GPX); força não foca em distância; painel concentrado (anéis Sono/Recuperação/Carga + BioCharge bateria + sparkline VFC). -->
   <!-- v15: hero "Hoje de relance" no topo do painel (visível no modo Foco, onde o bloco completo — e o painel da v14 — fica escondido); barra de intensidade REAL no modal e no card de Hoje (substitui o genérico 15/70/15); o cartão de prontidão vira detalhe (pilares + alertas + sparkline), sem duplicar o hero. -->
   <!-- v16: nova fórmula de prontidão (4 pilares independentes, sem duplicar VFC/FCR/sono — só no BioCharge): BioCharge 45% · Subjetivo & Joelho 20% · ATL 15% · Respiração 20%; Respiração vira pilar (vs base); Notas do treino (dicas do treinador); diagramas SVG dos exercícios de força/circuito. -->
+  <!-- v23: sistema de divida de treino. Parte nao cumprida vira divida nomeada com prazo de 7 dias, visivel no painel, encaixada no proximo treino compativel (teto +20% da sessao, sem impacto extra no joelho, sem dobrar treino duro); vencida ocupa o proximo dia leve; falta por saude/adaptacao nao gera divida; divida com mais de 14 dias expira como perda de adesao. Adesao semanal separada da prontidao fisiologica. -->
   <!-- v22: merge de eventos do Intervals casa tambem quando a modalidade local diverge (ex.: descanso/mobilidade virou barra+remador) se houver um unico planejado no dia, atualiza modalidade/titulo/descricao e grava o planejado mesclado no Firebase para nao ressuscitar versao antiga em outro aparelho. -->
   <!-- v21: independencia + auto-calibracao. ATL/CTL e BioCharge sao calculados pelo programa; os campos do Zepp viram apenas correcao opcional. Ao salvar um valor correto (BioCharge, Fadiga ou Condicao), o programa registra o erro, reajusta os parametros do modelo (escala/basal do ATL, tau do CTL, pesos/vies do BioCharge) com regularizacao e limites, e usa a formula nova nos proximos dias. Sem correcao, nada precisa ser digitado. -->
   <!-- v20: ATL/CTL pelo modelo TRIMP calibrado na escala do Zepp (carga do dia = 1,61 x TRIMP de Banister dos treinos + atividade fora de treino por passos; ATL EWMA 7d, CTL EWMA 18d); removidos seedBaseline inventado e valor inicial 28 do PMC; campos opcionais Fadiga/Condicao do Zepp no formulario de prontidao funcionam como ancora e nunca sao sobrescritos pelos syncs; formulario preserva napStart/napEnd. -->
@@ -1632,6 +1633,7 @@
       gear: [],
       seedBaseline: [],
       calibration: null,
+      debts: [],
       peaks: { bike: { p5: 245, p20: 210, p60: 185 }, run: { r1k: 215, r5k: 251, r10k: 295 } },
       config: {
         hrMax: 192, ftp: 200, firebaseUrl: '', intervalsAthleteId: '', intervalsApiKey: '',
@@ -1681,6 +1683,7 @@
           state.seedBaseline = []; // v20: linha de base inventada removida
           if (p.peaks) state.peaks = p.peaks;
           if (p.calibration) state.calibration = p.calibration;
+          if (Array.isArray(p.debts)) state.debts = p.debts;
           state.config = { ...state.config, ...(p.config || {}) };
           if (p.chat?.length) state.chat = p.chat;
         } else {
@@ -2866,6 +2869,96 @@
       return { level: 'ok', code: 'ontarget', label: 'No Alvo', score: 100, issues: [], cardCls: 'audit-ok', badgeCls: 'badge-green' };
     }
 
+
+    // ===== v23 — divida de treino (consequencia com compensacao segura) =====
+    function debtDueDate(fromIso, days) { const d = new Date(fromIso + 'T12:00:00'); d.setDate(d.getDate() + days); return localISO(d); }
+    function ensureDebts() {
+      if (!Array.isArray(state.debts)) state.debts = [];
+      const today = localISO();
+      // Divida real ja conhecida: remador nao feito em 11/12/2026.
+      if (today <= '2026-12-25' && !state.debts.some(d => d.id === 'debt-20261211-remador')) {
+        state.debts.push({ id: 'debt-20261211-remador', createdDate: '2026-12-11', dueDate: '2026-12-18',
+          label: 'Abdominal remador 4x30s', kind: 'strength', amountMin: 8, status: 'open', sourceTitle: 'Descanso + Barra Fixa e Abdominal Remador' });
+      }
+      // Planejado vencido sem registro vira divida (uma por treino).
+      state.workouts.forEach(w => {
+        const d = (w.date || '').split('T')[0];
+        if (w.status === 'planned' && d && d < today && d >= debtDueDate(today, -14)
+            && !state.debts.some(x => x.sourceWorkoutId === w.id)) {
+          state.debts.push({ id: 'debt-' + w.id, sourceWorkoutId: w.id, createdDate: d, dueDate: debtDueDate(d, 7),
+            label: w.title || 'Treino', kind: w.sport || 'strength',
+            amountMin: Math.max(10, Math.round((Number(w.planMin) || 45) * 0.6)), status: 'open', sourceTitle: w.title || '' });
+        }
+      });
+      // Expiracao: >14 dias vira perda de adesao, nao carga acumulada.
+      state.debts.forEach(d => { if (d.status === 'open' && d.createdDate < debtDueDate(today, -14)) d.status = 'expired'; });
+      return state.debts;
+    }
+    function openDebts() { return ensureDebts().filter(d => d.status === 'open').sort((a, b) => a.dueDate.localeCompare(b.dueDate)); }
+    function debtCompensationTarget(debt) {
+      const today = localISO();
+      const planned = state.workouts.filter(w => w.status === 'planned' && (w.date || '').split('T')[0] >= today)
+        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      if (!planned.length) return null;
+      const overdue = debt.dueDate < today;
+      const compatible = planned.filter(w => {
+        if (debt.kind === 'strength') return w.sport === 'strength' || /descanso|mobilidade|circuito/i.test(w.title || '');
+        if (debt.kind === 'run') return w.sport === 'run';
+        if (debt.kind === 'swim') return w.sport === 'swim';
+        if (debt.kind === 'bike' || debt.kind === 'brick') return w.sport === 'bike' || w.sport === 'brick';
+        return true;
+      });
+      if (compatible.length) return compatible[0];
+      if (overdue) return planned.find(w => (Number(w.planMin) || 99) <= 60) || planned[0];
+      return planned[0];
+    }
+    function weeklyAdherence() {
+      const today = localISO(), from = debtDueDate(today, -6);
+      const list = state.workouts.filter(w => { const d = (w.date || '').split('T')[0]; return d >= from && d <= today && ['completed','partial','skipped'].includes(w.status); });
+      if (!list.length) return null;
+      const pts = list.reduce((a, w) => a + (w.status === 'completed' ? 1 : w.status === 'partial' ? 0.5 : 0), 0);
+      return Math.round((pts / list.length) * 100);
+    }
+    function payDebt(id) { const d = ensureDebts().find(x => x.id === id); if (!d) return; d.status = 'paid'; d.paidDate = localISO(); saveState(); renderAll(); toast('Dívida paga. Boa.', 'ok'); }
+    function excuseDebt(id) { const d = ensureDebts().find(x => x.id === id); if (!d) return; d.status = 'excused'; d.paidDate = localISO(); saveState(); renderAll(); toast('Justificada por saúde. Sem dívida.', 'ok'); }
+    function renderDebtCard() {
+      const debts = openDebts(); const adh = weeklyAdherence();
+      const adhHtml = adh != null ? `<span class="badge ${adh >= 90 ? 'badge-green' : adh >= 70 ? 'badge-amber' : 'badge-red'}">Adesão 7d: ${adh}%</span>` : '';
+      if (!debts.length) return `<div class="banner banner-green" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span>Sem dívida de treino. Plano em dia.</span>${adhHtml}</div>`;
+      const rows = debts.map(d => {
+        const target = debtCompensationTarget(d);
+        const overdue = d.dueDate < localISO();
+        const cap = target ? Math.max(5, Math.round((Number(target.planMin) || 45) * 0.2)) : d.amountMin;
+        const amt = Math.min(d.amountMin || cap, cap);
+        return `<div style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+          <div class="flex-between" style="flex-wrap:wrap;gap:6px;"><strong style="font-size:14px;">${esc(d.label)}</strong>
+          <span class="badge ${overdue ? 'badge-red' : 'badge-amber'}">${overdue ? 'VENCIDA' : 'vence ' + fmtDate(d.dueDate)}</span></div>
+          <div style="font-size:12px;color:var(--text-secondary);">Compensação: <strong>${amt} min</strong>${target ? ` no treino de ${fmtDate(target.date)} — ${esc(target.title)}` : ' no próximo treino compatível'}${overdue ? ' (ocupa o próximo dia leve)' : ''}. Sem dobrar carga, sem impacto extra no joelho.</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn-3d btn-3d-dark btn-3d-sm" onclick="payDebt('${d.id}')">Fiz a compensação</button>
+            <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="excuseDebt('${d.id}')">Justificar (saúde)</button>
+          </div></div>`;
+      }).join('');
+      return `<div class="card stack" style="gap:10px;border:2px solid #D97706;">
+        <div class="flex-between" style="flex-wrap:wrap;gap:6px;"><div class="card-title">Dívida de treino (${debts.length})</div>${adhHtml}</div>
+        ${rows}</div>`;
+    }
+    // Nasce divida ao salvar treino pulado/parcial sem motivo de saude.
+    function registerDebtFromWorkout(w, prevStatus) {
+      if (!w || !['skipped','partial'].includes(w.status)) return;
+      if (prevStatus === w.status) return;
+      const reason = String(w.deviationReason || '').toLowerCase();
+      if (/doente|gripe|saúde|saude|joelho|fadiga|sono|resfriado/.test(reason)) return; // saude nao gera divida
+      ensureDebts();
+      if (state.debts.some(d => d.sourceWorkoutId === w.id && d.status === 'open')) return;
+      const frac = w.status === 'skipped' ? 0.6 : 0.4;
+      state.debts.push({ id: 'debt-' + w.id + '-' + Date.now(), sourceWorkoutId: w.id,
+        createdDate: (w.date || localISO()).split('T')[0], dueDate: debtDueDate((w.date || localISO()).split('T')[0], 7),
+        label: (w.status === 'skipped' ? 'Compensar: ' : 'Parte faltante: ') + (w.title || 'Treino'),
+        kind: w.sport || 'strength', amountMin: Math.max(10, Math.round((Number(w.planMin) || 45) * frac)),
+        status: 'open', sourceTitle: w.title || '' });
+    }
+
     function renderMissionCard(latestRd, ev, gated = false) {
       const box = document.getElementById('focus-mission-card');
       if (!box) return;
@@ -2901,6 +2994,7 @@
       box.innerHTML = `
         <div style="display:flex;justify-content:flex-end;"><button class="btn-3d btn-3d-light btn-3d-sm" onclick="switchTab('readiness')">Manhã</button></div>
         ${renderHeroToday(ev, gated)}
+        ${renderDebtCard()}
         ${missionHtml}
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
           <span class="kicker mono" style="margin-right:4px;">Imprevisto</span>
@@ -4104,7 +4198,9 @@
       };
       const m = calcWorkoutMetrics(w); w.tss = m.tss; w.ifactor = m.ifactor; w.vi = m.vi; w.ef = m.ef;
       const idx = state.workouts.findIndex(x => x.id === id);
+      const prevStatus = idx >= 0 ? state.workouts[idx].status : null;
       if (idx >= 0) state.workouts[idx] = w; else state.workouts.push(w);
+      registerDebtFromWorkout(w, prevStatus); // v23
       saveState(); closeModal(); renderAll();
       applyPostWorkoutAdaptation(); // v5 — treino entregue: reavalia a 2ª sessão
       pushWorkoutToFirebase(w);
