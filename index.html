@@ -11,6 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
+  <!-- v28: invariante do brick verificado em toda renderizacao, nao so nos syncs. -->
   <!-- v27: historico do brick sem duplicar — pernas soltas que voltam pelo Firebase sao absorvidas pelo brick ja fundido. -->
   <!-- v26: icone de app (bombeiro atleta CBMBA, brasao circular so na touca/capacete branco/bucket) + manifest instalavel. -->
   <!-- v5: BioCharge vira pilar do score (15%); prontidão de hoje só sai após o BioCharge da manhã; reavaliação pós-1º treino. -->
@@ -4924,6 +4925,7 @@
     }
 
     function renderAll() {
+      repairBrickMisassignment(); // v28: invariante — brick fundido nunca coexiste com as pernas soltas, venha o dado de onde vier (abertura, Firebase, Intervals, manual, importacao)
       updateConnectionsUI(); renderDashboard(); renderReadinessTab(); renderCalendar();
       renderPerformanceTab(); calcRaceSim(); renderGearList(); renderChat();
     }
