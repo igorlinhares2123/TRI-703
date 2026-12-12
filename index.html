@@ -11,6 +11,7 @@
   <!-- v14: Health Sync é autoridade dos valores medidos (generaliza a proteção GPX); força não foca em distância; painel concentrado (anéis Sono/Recuperação/Carga + BioCharge bateria + sparkline VFC). -->
   <!-- v15: hero "Hoje de relance" no topo do painel (visível no modo Foco, onde o bloco completo — e o painel da v14 — fica escondido); barra de intensidade REAL no modal e no card de Hoje (substitui o genérico 15/70/15); o cartão de prontidão vira detalhe (pilares + alertas + sparkline), sem duplicar o hero. -->
   <!-- v16: nova fórmula de prontidão (4 pilares independentes, sem duplicar VFC/FCR/sono — só no BioCharge): BioCharge 45% · Subjetivo & Joelho 20% · ATL 15% · Respiração 20%; Respiração vira pilar (vs base); Notas do treino (dicas do treinador); diagramas SVG dos exercícios de força/circuito. -->
+  <!-- v25: brick poliesportivo (bike+corrida no mesmo dia) casa com o brick planejado do dia e funde as duas partes; atividade nunca casa com planejado futuro (fallback +-1d so para passado); reparo automatico do estado errado ja gravado (bike solta + corrida de amanha marcada hoje) restaurando o planejado futuro. -->
   <!-- v24: titulo/descricao do evento do Intervals atualizam o treino casado mesmo se ja estiver parcial/concluido (prescricao muda, executado nao); fallback de casamento aceita o planejado de descanso/mobilidade do dia entre varios. -->
   <!-- v23: sistema de divida de treino. Parte nao cumprida vira divida nomeada com prazo de 7 dias, visivel no painel, encaixada no proximo treino compativel (teto +20% da sessao, sem impacto extra no joelho, sem dobrar treino duro); vencida ocupa o proximo dia leve; falta por saude/adaptacao nao gera divida; divida com mais de 14 dias expira como perda de adesao. Adesao semanal separada da prontidao fisiologica. -->
   <!-- v22: merge de eventos do Intervals casa tambem quando a modalidade local diverge (ex.: descanso/mobilidade virou barra+remador) se houver um unico planejado no dia, atualiza modalidade/titulo/descricao e grava o planejado mesclado no Firebase para nao ressuscitar versao antiga em outro aparelho. -->
@@ -4650,6 +4651,65 @@
       return removed.length;
     }
 
+
+    // ===== v25 — brick poliesportivo: bike + corrida = um brick =====
+    function mergeBrickParts(brick, parts) {
+      const mins = parts.reduce((a, x) => a + (Number(x.actualMin) || 0), 0);
+      const dist = parts.reduce((a, x) => a + (Number(x.distKm) || 0), 0);
+      const hrW = parts.filter(x => x.hrAvg && x.actualMin);
+      brick.status = 'completed'; brick.sport = 'brick';
+      brick.actualMin = mins || brick.actualMin;
+      brick.distKm = dist ? Number(dist.toFixed(2)) : brick.distKm;
+      const bike = parts.find(x => x.sport === 'bike'), run = parts.find(x => x.sport === 'run');
+      if (bike?.distKm != null) brick.brickBkm = bike.distKm;
+      if (run?.distKm != null) brick.brickRkm = run.distKm;
+      if (hrW.length) brick.hrAvg = Math.round(hrW.reduce((a, x) => a + x.hrAvg * x.actualMin, 0) / hrW.reduce((a, x) => a + x.actualMin, 0));
+      const hrs = parts.map(x => x.hrMax).filter(Boolean);
+      if (hrs.length) brick.hrMax = Math.max(...hrs);
+      const cals = parts.map(x => x.cal).filter(v => v != null);
+      if (cals.length) brick.cal = cals.reduce((a, b) => a + b, 0);
+      const tsss = parts.map(x => x.tss).filter(v => v != null);
+      if (tsss.length) brick.tss = tsss.reduce((a, b) => a + b, 0);
+      brick.brickParts = parts.map(x => ({ intervalsId: x.intervalsId || null, sport: x.sport, actualMin: x.actualMin || null, distKm: x.distKm ?? null, hrAvg: x.hrAvg ?? null }));
+      brick.updatedAt = Date.now();
+      return brick;
+    }
+    // Repara o estado errado: brick planejado no dia + bike e corrida
+    // concluidas soltas no mesmo dia (a corrida pode ter roubado o
+    // planejado de amanha pelo fallback antigo). Funde no brick e
+    // restaura o planejado futuro roubado.
+    function repairBrickMisassignment() {
+      let changed = 0;
+      const today = localISO();
+      const bricks = state.workouts.filter(w => w.sport === 'brick' && w.status === 'planned' && (w.date || '').split('T')[0] <= today);
+      bricks.forEach(brick => {
+        const d = (brick.date || '').split('T')[0];
+        if (state.workouts.some(w => w !== brick && w.sport === 'brick' && w.status === 'completed' && (w.date || '').split('T')[0] === d)) return;
+        const bike = state.workouts.find(w => w.sport === 'bike' && w.status === 'completed' && (w.date || '').split('T')[0] === d);
+        const run = state.workouts.find(w => w.sport === 'run' && w.status === 'completed' && (w.date || '').split('T')[0] === d && (Number(w.actualMin) || 99) <= 45);
+        if (!bike || !run) return;
+        // Planejado futuro roubado: prescricao muito maior que o executado
+        // e vinculada a evento do Intervals -> devolve para amanha.
+        [bike, run].forEach(part => {
+          if (part.intervalsEventId != null && (Number(part.planMin) || 0) >= (Number(part.actualMin) || 0) * 2.5
+              && !state.workouts.some(w => String(w.intervalsEventId) === String(part.intervalsEventId) && w.status === 'planned')) {
+            const nd = new Date(d + 'T12:00:00'); nd.setDate(nd.getDate() + 1);
+            state.workouts.push({ id: 'restored-' + part.intervalsEventId, intervalsEventId: part.intervalsEventId,
+              date: localISO(nd), week: getWeekFromDate(localISO(nd)), sport: part.sport, title: part.title,
+              desc: part.desc || '', planMin: part.planMin, status: 'planned', actualMin: null, distKm: null,
+              comments: [], updatedAt: Date.now() });
+          }
+        });
+        mergeBrickParts(brick, [bike, run]);
+        state.workouts = state.workouts.filter(w => w !== bike && w !== run);
+        const fbBase = cleanUrl(state.config?.firebaseUrl);
+        if (fbBase) [bike, run].forEach(part => fetch(`${fbBase}/treinos/${encodeURIComponent(part.id)}.json`, { method: 'DELETE' }).catch(() => {}));
+        changed++;
+      });
+      if (changed) saveState();
+      return changed;
+    }
+
     async function syncIntervalsIcu(silent = false) {
       persistConnectionInputs(); // v4: ID/chave digitados mas não salvos também valem
       const id = (state.config.intervalsAthleteId || '').trim();
@@ -4663,7 +4723,31 @@
         const acts = await aRes.json();
         let cnt = 0, matched = 0;
         if (Array.isArray(acts)) {
+          // v25: pre-passo do brick — bike+corrida do mesmo dia com brick
+          // planejado (ou ja fundido) viram UM brick, nao dois treinos.
+          const skipActIds = new Set();
+          const byDate = {};
+          acts.forEach(a => { const ds = (a.start_date_local || a.start_date || '').split('T')[0]; if (ds) (byDate[ds] = byDate[ds] || []).push(a); });
+          Object.entries(byDate).forEach(([ds, list]) => {
+            const brick = state.workouts.find(w => w.sport === 'brick' && (w.date || '').split('T')[0] === ds && (w.status === 'planned' || (w.status === 'completed' && Array.isArray(w.brickParts))));
+            if (!brick) return;
+            const norm = list.map(a => ({ a, sp: mapIntervalsSport(((a.type || '') + ' ' + (a.name || '')).trim()) }));
+            const bikeA = norm.find(x => x.sp === 'bike'), runA = norm.find(x => x.sp === 'run');
+            if (!bikeA || !runA) return;
+            const partOf = ({ a, sp }) => ({ intervalsId: a.id, sport: sp,
+              actualMin: Math.max(1, Math.round(Number(a.moving_time || a.elapsed_time || 0) / 60)),
+              distKm: a.distance ? Number((a.distance / 1000).toFixed(2)) : null,
+              hrAvg: a.average_heartrate ? Math.round(a.average_heartrate) : null,
+              hrMax: a.max_heartrate ? Math.round(a.max_heartrate) : null,
+              cal: a.calories != null ? Math.round(a.calories) : null,
+              tss: a.icu_training_load ? Math.round(a.icu_training_load) : null });
+            mergeBrickParts(brick, [partOf(bikeA), partOf(runA)]);
+            skipActIds.add(String(bikeA.a.id)); skipActIds.add(String(runA.a.id));
+            matched++; cnt++;
+            if (fb) fetch(`${fb}/treinos/${encodeURIComponent(brick.id)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(brick) }).catch(()=>{});
+          });
           for (const a of acts) {
+            if (skipActIds.has(String(a.id))) continue;
             if (!a?.id) continue;
             const sec = Number(a.moving_time || a.elapsed_time || 0);
             if (sec < 300) continue;
@@ -4671,7 +4755,7 @@
             let idx = state.workouts.findIndex(w => String(w.intervalsId) === String(a.id));
             if (idx < 0) {
               idx = state.workouts.findIndex(w => w.status==='planned' && w.sport===sp && (w.date||'').split('T')[0]===dStr);
-              if (idx < 0) { const t0 = new Date(dStr+'T12:00:00').getTime(); idx = state.workouts.findIndex(w => w.status==='planned' && w.sport===sp && w.date && Math.abs(new Date(w.date.split('T')[0]+'T12:00:00').getTime()-t0)/86400000 <= 1); }
+              if (idx < 0) { const t0 = new Date(dStr+'T12:00:00').getTime(); idx = state.workouts.findIndex(w => w.status==='planned' && w.sport===sp && w.date && (t0 - new Date(w.date.split('T')[0]+'T12:00:00').getTime())/86400000 >= 0 && (t0 - new Date(w.date.split('T')[0]+'T12:00:00').getTime())/86400000 <= 1); } // v25: nunca rouba planejado futuro
               // v3: já executado sem intervalsId (ex.: registrado à mão no tablet, com Joelho/PSE/nota).
               // Casa por data+modalidade e funde nele, em vez de criar um segundo registro.
               if (idx < 0) {
@@ -4754,7 +4838,7 @@
         if (r1.ok) { const d = await r1.json(); if (d) Object.values(d).forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); if (i>=0) { if (newerWins(state.readiness[i], r)) state.readiness[i]=r; } else state.readiness.push(r); }); state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); }
         if (r2.ok) { const d = await r2.json(); if (d) Object.values(d).forEach(w => { if (!w?.id) return; const i = state.workouts.findIndex(x=>x.id===w.id); if (i>=0) { if (newerWins(state.workouts[i], w)) state.workouts[i]=w; } else state.workouts.push(w); }); }
         if (r3 && r3.ok) { const d = await r3.json(); if (d) { const remote = Array.isArray(d) ? d : Object.values(d); remote.forEach(g => { if (!g?.id) return; const i = state.gear.findIndex(x=>x.id===g.id); if (i>=0) { if (newerWins(state.gear[i], g)) state.gear[i]=g; } else state.gear.push(g); }); } }
-        dedupeWorkouts();
+        dedupeWorkouts(); repairBrickMisassignment(); // v25
         saveState(); renderAll(); if (!silent) toast('Firebase sincronizado.', 'ok');
       } catch { if (!silent) toast('Erro no Firebase.', 'err'); }
     }
@@ -4819,6 +4903,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
       dedupeWorkouts(); // v3: une na abertura duplicados locais (mesma data+modalidade).
+      repairBrickMisassignment(); // v25: corrige brick ja gravado errado
       document.getElementById('theme-text').textContent = state.config.dark ? 'Modo claro' : 'Modo escuro';
       setViewMode(state.config.focusMode !== false);
       renderAll();
