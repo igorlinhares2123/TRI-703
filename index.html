@@ -11,6 +11,7 @@
   <!-- v14: Health Sync é autoridade dos valores medidos (generaliza a proteção GPX); força não foca em distância; painel concentrado (anéis Sono/Recuperação/Carga + BioCharge bateria + sparkline VFC). -->
   <!-- v15: hero "Hoje de relance" no topo do painel (visível no modo Foco, onde o bloco completo — e o painel da v14 — fica escondido); barra de intensidade REAL no modal e no card de Hoje (substitui o genérico 15/70/15); o cartão de prontidão vira detalhe (pilares + alertas + sparkline), sem duplicar o hero. -->
   <!-- v16: nova fórmula de prontidão (4 pilares independentes, sem duplicar VFC/FCR/sono — só no BioCharge): BioCharge 45% · Subjetivo & Joelho 20% · ATL 15% · Respiração 20%; Respiração vira pilar (vs base); Notas do treino (dicas do treinador); diagramas SVG dos exercícios de força/circuito. -->
+  <!-- v22: merge de eventos do Intervals casa tambem quando a modalidade local diverge (ex.: descanso/mobilidade virou barra+remador) se houver um unico planejado no dia, atualiza modalidade/titulo/descricao e grava o planejado mesclado no Firebase para nao ressuscitar versao antiga em outro aparelho. -->
   <!-- v21: independencia + auto-calibracao. ATL/CTL e BioCharge sao calculados pelo programa; os campos do Zepp viram apenas correcao opcional. Ao salvar um valor correto (BioCharge, Fadiga ou Condicao), o programa registra o erro, reajusta os parametros do modelo (escala/basal do ATL, tau do CTL, pesos/vies do BioCharge) com regularizacao e limites, e usa a formula nova nos proximos dias. Sem correcao, nada precisa ser digitado. -->
   <!-- v20: ATL/CTL pelo modelo TRIMP calibrado na escala do Zepp (carga do dia = 1,61 x TRIMP de Banister dos treinos + atividade fora de treino por passos; ATL EWMA 7d, CTL EWMA 18d); removidos seedBaseline inventado e valor inicial 28 do PMC; campos opcionais Fadiga/Condicao do Zepp no formulario de prontidao funcionam como ancora e nunca sao sobrescritos pelos syncs; formulario preserva napStart/napEnd. -->
   <!-- v18: gráficos VFC/FCR/prontidão com número em cada dia e toque no dia (detalhe com base, sono, treino e prontidão); botão Leitura em VFC, FCR, Sono, Prontidão e Carga/ATL (texto curto por regras, só com evidência nos dados); diagramas de exercício animados em loop (figurinha), toque pausa/retoma. Fórmula, BioCharge gate, dedupe e chave tri703_v9 intactos. -->
@@ -4449,6 +4450,13 @@
             const isPlanned = ({ w }) => w.status === 'planned';
             const byName = sameDay.find(({ w }) => isPlanned({ w }) && ev.name && String(w.title || '').trim().toLowerCase() === String(ev.name).trim().toLowerCase());
             idx = (byName || sameDay.find(isPlanned) || sameDay[0]).i;
+          } else {
+            // v22: modalidade local divergente (ex.: mobilidade local vs
+            // evento de forca atualizado no Intervals). Se houver um
+            // unico planejado no dia, ele e o mesmo treino: casa nele.
+            const plannedDay = state.workouts.map((w, i) => ({ w, i }))
+              .filter(({ w }) => w.status === 'planned' && String(w.date || '').split('T')[0] === dStr);
+            if (plannedDay.length === 1) idx = plannedDay[0].i;
           }
         }
         if (idx >= 0) {
@@ -4456,6 +4464,7 @@
           // Não sobrescreve o executado: mantém o que foi feito no dia.
           if (w.status === 'completed' || w.status === 'partial') { w.intervalsEventId = ev.id; w.updatedAt = Date.now(); continue; }
           w.intervalsEventId = ev.id;
+          w.sport = sp; w.date = dStr;
           if (ev.name) w.title = ev.name;
           if (ev.description != null) w.desc = ev.description;
           if (mins) { w.planMin = mins; if (load != null) w.estTss = load; }
@@ -4600,6 +4609,10 @@
           try {
             const evList = await eRes.json();
             evMerged = mergeIntervalsEvents(evList);
+            // v22: grava os planejados mesclados no Firebase, senao outro
+            // aparelho pode ressuscitar o titulo/descricao antigos.
+            if (fb) state.workouts.filter(w => w.status === 'planned' && w.intervalsEventId != null)
+              .forEach(w => fetch(`${fb}/treinos/${encodeURIComponent(w.id)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(w) }).catch(()=>{}));
             if (Array.isArray(evList)) pruned = await pruneStalePlannedWorkouts(evList, fb); // v7: poda os planejados obsoletos dos dias geridos pelo Intervals
           } catch { /* events inválidos: ignora e segue com activities/wellness */ }
         }
