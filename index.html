@@ -11,6 +11,7 @@
   <!-- v14: Health Sync é autoridade dos valores medidos (generaliza a proteção GPX); força não foca em distância; painel concentrado (anéis Sono/Recuperação/Carga + BioCharge bateria + sparkline VFC). -->
   <!-- v15: hero "Hoje de relance" no topo do painel (visível no modo Foco, onde o bloco completo — e o painel da v14 — fica escondido); barra de intensidade REAL no modal e no card de Hoje (substitui o genérico 15/70/15); o cartão de prontidão vira detalhe (pilares + alertas + sparkline), sem duplicar o hero. -->
   <!-- v16: nova fórmula de prontidão (4 pilares independentes, sem duplicar VFC/FCR/sono — só no BioCharge): BioCharge 45% · Subjetivo & Joelho 20% · ATL 15% · Respiração 20%; Respiração vira pilar (vs base); Notas do treino (dicas do treinador); diagramas SVG dos exercícios de força/circuito. -->
+  <!-- v24: titulo/descricao do evento do Intervals atualizam o treino casado mesmo se ja estiver parcial/concluido (prescricao muda, executado nao); fallback de casamento aceita o planejado de descanso/mobilidade do dia entre varios. -->
   <!-- v23: sistema de divida de treino. Parte nao cumprida vira divida nomeada com prazo de 7 dias, visivel no painel, encaixada no proximo treino compativel (teto +20% da sessao, sem impacto extra no joelho, sem dobrar treino duro); vencida ocupa o proximo dia leve; falta por saude/adaptacao nao gera divida; divida com mais de 14 dias expira como perda de adesao. Adesao semanal separada da prontidao fisiologica. -->
   <!-- v22: merge de eventos do Intervals casa tambem quando a modalidade local diverge (ex.: descanso/mobilidade virou barra+remador) se houver um unico planejado no dia, atualiza modalidade/titulo/descricao e grava o planejado mesclado no Firebase para nao ressuscitar versao antiga em outro aparelho. -->
   <!-- v21: independencia + auto-calibracao. ATL/CTL e BioCharge sao calculados pelo programa; os campos do Zepp viram apenas correcao opcional. Ao salvar um valor correto (BioCharge, Fadiga ou Condicao), o programa registra o erro, reajusta os parametros do modelo (escala/basal do ATL, tau do CTL, pesos/vies do BioCharge) com regularizacao e limites, e usa a formula nova nos proximos dias. Sem correcao, nada precisa ser digitado. -->
@@ -4553,12 +4554,23 @@
             const plannedDay = state.workouts.map((w, i) => ({ w, i }))
               .filter(({ w }) => w.status === 'planned' && String(w.date || '').split('T')[0] === dStr);
             if (plannedDay.length === 1) idx = plannedDay[0].i;
+            else if (plannedDay.length > 1) {
+              const rest = plannedDay.find(({ w }) => /descanso|mobilidade|recupera/i.test(w.title || ''));
+              if (rest) idx = rest.i;
+            }
           }
         }
         if (idx >= 0) {
           const w = state.workouts[idx];
-          // Não sobrescreve o executado: mantém o que foi feito no dia.
-          if (w.status === 'completed' || w.status === 'partial') { w.intervalsEventId = ev.id; w.updatedAt = Date.now(); continue; }
+          // v24: nao sobrescreve o executado (duracao/FC/status ficam),
+          // mas titulo e descricao sao a PRESCRICAO: se o treinador
+          // mudou o evento no Intervals, o programa mostra a nova.
+          if (w.status === 'completed' || w.status === 'partial') {
+            w.intervalsEventId = ev.id;
+            if (ev.name) w.title = ev.name;
+            if (ev.description != null) w.desc = ev.description;
+            w.updatedAt = Date.now(); updated++; continue;
+          }
           w.intervalsEventId = ev.id;
           w.sport = sp; w.date = dStr;
           if (ev.name) w.title = ev.name;
