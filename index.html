@@ -11,6 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
+  <!-- v27: historico do brick sem duplicar — pernas soltas que voltam pelo Firebase sao absorvidas pelo brick ja fundido. -->
   <!-- v26: icone de app (bombeiro atleta CBMBA, brasao circular so na touca/capacete branco/bucket) + manifest instalavel. -->
   <!-- v5: BioCharge vira pilar do score (15%); prontidão de hoje só sai após o BioCharge da manhã; reavaliação pós-1º treino. -->
   <!-- v8: redesign — nome vira só "TRI 70.3"; textos reescritos em voz de treinador; pilares atrás de "Ver detalhes"; paleta unificada; migração da chave de armazenamento. -->
@@ -4689,6 +4690,25 @@
     function repairBrickMisassignment() {
       let changed = 0;
       const today = localISO();
+      // v27: brick ja fundido (completed + brickParts) tambem absorve as
+      // pernas soltas que voltam pelo Firebase/Health Sync depois do reparo
+      // inicial — sem isso o historico mostra brick + bike + corrida.
+      // So remove o que casa com uma perna do brick (intervalsId ou
+      // modalidade + duracao quase igual), nunca um 2o treino legitimo do dia.
+      state.workouts.filter(w => w.sport === 'brick' && w.status === 'completed' && Array.isArray(w.brickParts) && w.brickParts.length).forEach(brick => {
+        const d = (brick.date || '').split('T')[0];
+        const fbBase = cleanUrl(state.config?.firebaseUrl);
+        brick.brickParts.forEach(part => {
+          const dup = state.workouts.find(w => w !== brick && w.sport === part.sport && (w.status === 'completed' || w.status === 'partial')
+            && (w.date || '').split('T')[0] === d
+            && ((part.intervalsId != null && String(w.intervalsId) === String(part.intervalsId))
+              || (part.actualMin != null && Math.abs((Number(w.actualMin) || 0) - Number(part.actualMin)) <= 2)));
+          if (!dup) return;
+          state.workouts = state.workouts.filter(w => w !== dup);
+          if (fbBase && dup.id) fetch(`${fbBase}/treinos/${encodeURIComponent(dup.id)}.json`, { method: 'DELETE' }).catch(() => {});
+          changed++;
+        });
+      });
       const bricks = state.workouts.filter(w => w.sport === 'brick' && w.status === 'planned' && (w.date || '').split('T')[0] <= today);
       bricks.forEach(brick => {
         const d = (brick.date || '').split('T')[0];
@@ -4792,7 +4812,7 @@
             if (fb) fetch(`${fb}/treinos/${encodeURIComponent(nw.id)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(nw) }).catch(()=>{});
           }
         }
-        const deduped = dedupeWorkouts();
+        const deduped = dedupeWorkouts(); repairBrickMisassignment(); // v27
         if (wRes.ok) {
           const wells = await wRes.json();
           if (Array.isArray(wells)) wells.forEach(w => {
