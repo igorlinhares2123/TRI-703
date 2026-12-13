@@ -11,6 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
+  <!-- v30: exercicios em sequencia de 3 quadros, parados por padrao; toque toca uma repeticao e para; tocar outro pausa o anterior; tamanho proporcional celular/tablet/PC. -->
   <!-- v29: invariante do brick reforcada (casa pernas por soma de duracao/distancia mesmo sem brickParts e com duracao divergente entre fontes; lapides impedem ressurreicao via Firebase/Intervals); duracao do treino em min:seg (actualSec); sono no formulario em horas+minutos, sem decimal; diagramas proprios de barra fixa e abdominal remador. -->
   <!-- v28: invariante do brick verificado em toda renderizacao, nao so nos syncs. -->
   <!-- v27: historico do brick sem duplicar — pernas soltas que voltam pelo Firebase sao absorvidas pelo brick ja fundido. -->
@@ -512,17 +513,17 @@
     .step-line { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; padding: 2px 0; }
     .step-dash { width: 14px; height: 2px; background: #000000; flex-shrink: 0; margin-top: 9px; }
     /* v16 — diagrama do exercício ao lado do passo (SVG inline, preto/branco). */
-    .step-diagram { flex-shrink: 0; width: 56px; height: 56px; margin-top: 1px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; }
-    .step-diagram svg { display: block; }
-    /* v18 — exercício animado (figurinha): alterna posição inicial/final
-       em loop curto. Toque no diagrama pausa/retoma (.ex-paused). */
-    .step-diagram { cursor: pointer; }
-    .ex-pose-a { animation: exPoseA 1.8s ease-in-out infinite; }
-    .ex-pose-b { opacity: 0; animation: exPoseB 1.8s ease-in-out infinite; }
-    @keyframes exPoseA { 0%, 38% { opacity: 1; } 50%, 88% { opacity: 0; } 100% { opacity: 1; } }
-    @keyframes exPoseB { 0%, 38% { opacity: 0; } 50%, 88% { opacity: 1; } 100% { opacity: 0; } }
-    .step-diagram.ex-paused .ex-pose-a, .step-diagram.ex-paused .ex-pose-b { animation-play-state: paused; }
-    @media (prefers-reduced-motion: reduce) { .ex-pose-a, .ex-pose-b { animation: none; } .ex-pose-b { opacity: 0.3; } }
+    /* v30 — exercicio: parado por padrao, toque toca UMA repeticao.
+       Tamanho proporcional: celular ~76-92px, tablet 112px, PC 124px. */
+    .step-diagram { flex-shrink: 0; position: relative; width: clamp(76px, 24vw, 92px); aspect-ratio: 1 / 1; margin-top: 1px; border: 1.5px solid var(--border); border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 4px; box-sizing: border-box; }
+    @media (min-width: 700px) { .step-diagram { width: 112px; } }
+    @media (min-width: 1024px) { .step-diagram { width: 124px; } }
+    .step-diagram svg { display: block; width: 100%; height: 100%; }
+    .step-diagram::after { content: ''; position: absolute; right: 6px; bottom: 6px; width: 0; height: 0; border-left: 9px solid #111; border-top: 6px solid transparent; border-bottom: 6px solid transparent; opacity: 0.75; }
+    .step-diagram.ex-playing::after { display: none; }
+    .step-diagram.ex-playing { border-color: #111; }
+    .ex-frame { opacity: 0; transition: opacity 0.28s ease-in-out; }
+    .ex-frame.on { opacity: 1; }
     /* v18 — botão Leitura e detalhe do dia tocado no gráfico. */
     .leitura-box { border: 1px solid var(--border); border-radius: 10px; background: var(--bg-subtle); padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; }
     .leitura-line { font-size: 12.5px; line-height: 1.45; color: var(--text-primary); }
@@ -1991,7 +1992,7 @@
           // v16 — diagrama do exercício ao lado do passo (só quando há
           // correspondência exata; sem correspondência, nenhum diagrama).
           const dg = withDiagrams ? exerciseDiagramForStep(st) : '';
-          html += `<div class="step-line"><span class="step-dash"></span>${dg ? `<span class="step-diagram" title="Toque para pausar" onclick="this.classList.toggle('ex-paused')">${dg}</span>` : ''}<span class="step-text">${esc(st)}</span></div>`;
+          html += `<div class="step-line"><span class="step-dash"></span>${dg ? `<span class="step-diagram" title="Toque para ver o movimento" role="button" aria-label="Ver execução do exercício" onclick="playExercise(this)">${dg}</span>` : ''}<span class="step-text">${esc(st)}</span></div>`;
         }
       }
       return html || '<div style="color:var(--text-muted);">—</div>';
@@ -2098,24 +2099,52 @@
     // preto sobre branco, sem imagem externa, funcionam offline. v18: o
     // boneco ANIMA entre a posição inicial e a final em loop curto, como
     // figurinha (CSS, leve). Toque no diagrama pausa/retoma.
-    const exSvg = (poseA, poseB) => `<svg viewBox="0 0 72 64" width="56" height="56" role="img" aria-hidden="true"><g stroke="#111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><g class="ex-pose-a">${poseA}</g><g class="ex-pose-b">${poseB}</g></g></svg>`;
+    const exSvg = (poseA, poseB, poseMid) => `<svg viewBox="0 0 72 64" role="img" aria-hidden="true"><g stroke="#111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><g class="ex-frame on">${poseA}</g><g class="ex-frame">${poseMid || poseB}</g><g class="ex-frame">${poseB}</g></g></svg>`;
+    // v30: um exercicio por vez. Toque toca inicio->meio->fim->meio->inicio
+    // e para (sem loop). Tocar outro pausa e reseta o anterior.
+    let exTimer = null, exPlayingEl = null;
+    function stopExercise(el, reset = true) {
+      if (exTimer) { clearInterval(exTimer); exTimer = null; }
+      if (el) { el.classList.remove('ex-playing'); if (reset) showExerciseFrame(el, 0); }
+      if (exPlayingEl === el) exPlayingEl = null;
+    }
+    function showExerciseFrame(el, i) {
+      el.querySelectorAll('.ex-frame').forEach((f, j) => f.classList.toggle('on', i === j));
+      el.dataset.frame = i;
+    }
+    function playExercise(el) {
+      if (exPlayingEl === el) { stopExercise(el, false); return; } // toque de novo pausa onde esta
+      if (exPlayingEl) stopExercise(exPlayingEl, true); // outro tocado: pausa o anterior
+      exPlayingEl = el; el.classList.add('ex-playing');
+      const seq = [0, 1, 2, 1, 0]; let k = 0;
+      showExerciseFrame(el, seq[0]);
+      exTimer = setInterval(() => {
+        k++;
+        if (k >= seq.length) { stopExercise(el, true); return; }
+        showExerciseFrame(el, seq[k]);
+      }, 550);
+    }
     const EX_GROUND = '<path d="M14 56H58"/>';
     const EX_DIAGRAMS = {
       squat: exSvg(
         '<circle cx="36" cy="9" r="4" fill="#111" stroke="none"/><path d="M36 13V32M36 17L31 30M36 17L41 30M36 32L31 56M36 32L41 56"/>' + EX_GROUND,
-        '<circle cx="38" cy="14" r="4" fill="#111" stroke="none"/><path d="M38 18L32 30M36 22L30 34M36 22L42 34M32 30L42 40V56M32 30L37 42L35 56"/>' + EX_GROUND
+        '<circle cx="38" cy="14" r="4" fill="#111" stroke="none"/><path d="M38 18L32 30M36 22L30 34M36 22L42 34M32 30L42 40V56M32 30L37 42L35 56"/>' + EX_GROUND,
+        '<circle cx="37" cy="11" r="4" fill="#111" stroke="none"/><path d="M37 15L34 30M36 19L30 31M36 19L42 31M34 30L40 42V56M34 30L34 44L32 56"/>' + EX_GROUND
       ),
       row: exSvg(
         '<path d="M22 10H50"/><circle cx="36" cy="30" r="4" fill="#111" stroke="none"/><path d="M36 34L42 48M36 34L34 12M36 34L38 12M42 48L38 56M42 48L46 56"/>' + EX_GROUND,
-        '<path d="M22 10H50"/><circle cx="38" cy="20" r="4" fill="#111" stroke="none"/><path d="M38 24L42 44M38 24L34 18L32 10M38 24L42 18L44 10M42 44L38 56M42 44L46 56"/>' + EX_GROUND
+        '<path d="M22 10H50"/><circle cx="38" cy="20" r="4" fill="#111" stroke="none"/><path d="M38 24L42 44M38 24L34 18L32 10M38 24L42 18L44 10M42 44L38 56M42 44L46 56"/>' + EX_GROUND,
+        '<path d="M22 10H50"/><circle cx="37" cy="25" r="4" fill="#111" stroke="none"/><path d="M37 29L42 46M37 29L33 15L32 10M37 29L41 15L44 10M42 46L38 56M42 46L46 56"/>' + EX_GROUND
       ),
       pushup: exSvg(
         '<circle cx="18" cy="38" r="4" fill="#111" stroke="none"/><path d="M22 40H48M24 40L22 54M48 40L54 52"/>' + EX_GROUND,
-        '<circle cx="20" cy="48" r="4" fill="#111" stroke="none"/><path d="M24 50H50M26 50L24 56M50 50L54 56"/>' + EX_GROUND
+        '<circle cx="20" cy="48" r="4" fill="#111" stroke="none"/><path d="M24 50H50M26 50L24 56M50 50L54 56"/>' + EX_GROUND,
+        '<circle cx="19" cy="43" r="4" fill="#111" stroke="none"/><path d="M23 45H49M25 45L22 55M49 45L54 54"/>' + EX_GROUND
       ),
       bridge: exSvg(
         '<circle cx="18" cy="44" r="4" fill="#111" stroke="none"/><path d="M22 46H40M40 46L46 54M22 46L20 54"/>' + EX_GROUND,
-        '<circle cx="18" cy="42" r="4" fill="#111" stroke="none"/><path d="M22 44L34 34L44 46M34 34L36 46M44 46L46 54"/>' + EX_GROUND
+        '<circle cx="18" cy="42" r="4" fill="#111" stroke="none"/><path d="M22 44L34 34L44 46M34 34L36 46M44 46L46 54"/>' + EX_GROUND,
+        '<circle cx="18" cy="43" r="4" fill="#111" stroke="none"/><path d="M22 45L32 39L42 46M32 39L34 50M42 46L46 54"/>' + EX_GROUND
       ),
       plank: exSvg(
         '<circle cx="18" cy="40" r="4" fill="#111" stroke="none"/><path d="M22 42H50M24 42L22 54M50 42L54 54"/>' + EX_GROUND,
@@ -2127,11 +2156,13 @@
       ),
       stepup: exSvg(
         '<path d="M40 44H56M56 44V56"/><circle cx="28" cy="14" r="4" fill="#111" stroke="none"/><path d="M28 18V36M28 22L24 32M28 22L32 32M28 36L42 44M28 36L26 56"/>' + EX_GROUND,
-        '<path d="M40 44H56M56 44V56"/><circle cx="48" cy="6" r="4" fill="#111" stroke="none"/><path d="M48 10V28M48 14L44 24M48 14L52 24M48 28L44 44M48 28L52 44"/>' + EX_GROUND
+        '<path d="M40 44H56M56 44V56"/><circle cx="48" cy="6" r="4" fill="#111" stroke="none"/><path d="M48 10V28M48 14L44 24M48 14L52 24M48 28L44 44M48 28L52 44"/>' + EX_GROUND,
+        '<path d="M40 44H56M56 44V56"/><circle cx="38" cy="10" r="4" fill="#111" stroke="none"/><path d="M38 14V32M38 18L34 28M38 18L42 28M38 32L46 44M38 32L34 50"/>' + EX_GROUND
       ),
       wallsit: exSvg(
         '<path d="M20 8V56"/><circle cx="32" cy="10" r="4" fill="#111" stroke="none"/><path d="M32 14V34M32 18L28 30M32 18L36 30M32 34L28 56M32 34L36 56"/>' + EX_GROUND,
-        '<path d="M20 8V56"/><circle cx="32" cy="16" r="4" fill="#111" stroke="none"/><path d="M32 20V36M32 24L28 36M32 36H46M46 36V56"/>' + EX_GROUND
+        '<path d="M20 8V56"/><circle cx="32" cy="16" r="4" fill="#111" stroke="none"/><path d="M32 20V36M32 24L28 36M32 36H46M46 36V56"/>' + EX_GROUND,
+        '<path d="M20 8V56"/><circle cx="32" cy="13" r="4" fill="#111" stroke="none"/><path d="M32 17V35M32 21L28 33M32 35L40 42M40 42L42 56M32 35L30 56"/>' + EX_GROUND
       ),
       stretch: exSvg(
         '<circle cx="36" cy="9" r="4" fill="#111" stroke="none"/><path d="M36 13V32M36 17L31 30M36 17L41 30M36 32L31 56M36 32L41 56"/>' + EX_GROUND,
@@ -2139,11 +2170,13 @@
       ),
       pullup: exSvg(
         '<path d="M16 8H56"/><circle cx="36" cy="22" r="4" fill="#111" stroke="none"/><path d="M36 26V42M36 28L28 10M36 28L44 10M36 42L32 56M36 42L40 56"/>' + EX_GROUND,
-        '<path d="M16 8H56"/><circle cx="36" cy="10" r="4" fill="#111" stroke="none"/><path d="M36 14V30M36 16L26 12L24 8M36 16L46 12L48 8M36 30L32 46M36 30L40 46"/>' + EX_GROUND
+        '<path d="M16 8H56"/><circle cx="36" cy="10" r="4" fill="#111" stroke="none"/><path d="M36 14V30M36 16L26 12L24 8M36 16L46 12L48 8M36 30L32 46M36 30L40 46"/>' + EX_GROUND,
+        '<path d="M16 8H56"/><circle cx="36" cy="16" r="4" fill="#111" stroke="none"/><path d="M36 20V36M36 22L27 12L25 8M36 22L45 12L47 8M36 36L32 52M36 36L40 52"/>' + EX_GROUND
       ),
       rower: exSvg(
         '<circle cx="20" cy="48" r="4" fill="#111" stroke="none"/><path d="M24 50H44M44 50L52 42M24 50L14 42M30 50L28 40"/>' + EX_GROUND,
-        '<circle cx="34" cy="30" r="4" fill="#111" stroke="none"/><path d="M32 34L28 48M28 48L44 50M44 50L52 42M31 38L46 44"/>' + EX_GROUND
+        '<circle cx="34" cy="30" r="4" fill="#111" stroke="none"/><path d="M32 34L28 48M28 48L44 50M44 50L52 42M31 38L46 44"/>' + EX_GROUND,
+        '<circle cx="26" cy="40" r="4" fill="#111" stroke="none"/><path d="M28 44L30 50M30 50L44 50M44 50L52 42M29 44L42 46"/>' + EX_GROUND
       ),
       shoulder: exSvg(
         '<circle cx="36" cy="10" r="4" fill="#111" stroke="none"/><path d="M36 14V34M36 18L30 30M36 18L42 30M36 34L31 56M36 34L41 56"/>' + EX_GROUND,
