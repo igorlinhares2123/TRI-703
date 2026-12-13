@@ -11,6 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
+  <!-- v32: painel de volume semanal (planejado x feito por modalidade, zonas, barra fixa e remador; semana seg-dom com navegacao; sem dado nunca inventado; brick pelas pernas sem duplicar). -->
   <!-- v31: brick fundido absorve tambem o fantasma generico do mesmo dia (Morning Workout/TRAINING, modalidade generica) que casa com o todo/perna/janela, com lapide; segundos de ponta a ponta (merge, salvar manual e todas as telas mostram min:seg). -->
   <!-- v30: exercicios em sequencia de 3 quadros, parados por padrao; toque toca uma repeticao e para; tocar outro pausa o anterior; tamanho proporcional celular/tablet/PC. -->
   <!-- v29: invariante do brick reforcada (casa pernas por soma de duracao/distancia mesmo sem brickParts e com duracao divergente entre fontes; lapides impedem ressurreicao via Firebase/Intervals); duracao do treino em min:seg (actualSec); sono no formulario em horas+minutos, sem decimal; diagramas proprios de barra fixa e abdominal remador. -->
@@ -625,6 +626,27 @@
     svg.ico { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
     #weekly-pdf-sheet { display: none; }
+    /* v32 — painel de volume semanal: números grandes, leitura de relance.
+       Celular 2 colunas, tablet 2 colunas largas, PC 4 colunas. Preto/branco,
+       cor só em status/modalidade (ponto) e zonas. */
+    .wv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (min-width: 960px) { .wv-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (min-width: 680px) { .wv-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .wv-tile { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-subtle); display: flex; flex-direction: column; gap: 6px; }
+    .wv-tile-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; font-weight: 800; }
+    .wv-sess { font-size: 10px; color: var(--text-muted); font-weight: 700; white-space: nowrap; }
+    .wv-big { font-size: clamp(22px, 6vw, 30px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+    .wv-plan { font-size: 13px; font-weight: 700; color: var(--text-muted); letter-spacing: 0; }
+    .wv-sub { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+    .wv-sub span { color: var(--text-muted); }
+    .wv-block { display: flex; flex-direction: column; gap: 7px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-subtle); }
+    .wv-zoneline { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 8px; }
+    .wv-zonelbl { font-size: 11px; font-weight: 800; }
+    .wv-zonebar { display: flex; height: 14px; border-radius: 99px; overflow: hidden; border: 1px solid var(--border); background: var(--bg-card); }
+    .wv-zonetable { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; font-size: 12px; font-weight: 700; text-align: center; }
+    .wv-zonetable span { color: var(--text-muted); font-weight: 600; }
+    @media (max-width: 420px) { .wv-zonetable { font-size: 11px; } .wv-zoneline { grid-template-columns: 64px minmax(0, 1fr); } }
+
     @media print {
       @page { size: A4 portrait; margin: 12mm; }
       html, body { background: #FFFFFF !important; color: #0F172A !important; font-size: 11px !important; }
@@ -747,6 +769,8 @@
             <div class="card-hero stack" id="focus-mission-card"></div>
 
             <div id="today-workout-card"></div>
+
+            <div id="weekly-volume-box"></div>
 
             <div class="card full-telemetry-block" style="padding:14px 16px;">
               <div class="grid-3" style="gap:10px;">
@@ -3314,6 +3338,401 @@
         </div>`;
     }
 
+    /* ===== v32 — painel de volume semanal (planejado x feito) =====
+       Metas claras da semana (segunda a domingo), derivadas só do que o
+       programa já tem: prescrição (desc/título/zona), planMin, duração
+       feita com segundos, distKm, zonas registradas e pernas do brick.
+       Sem dado fiel = "sem dado", nunca número inventado: feito sem
+       duração registrada não vira planMin; barra/remador feitos só com
+       número explícito no registro (comentário/nota); zona planejada só
+       quando a prescrição diz a zona (ou limiar=Z4, leve/solto=Z1,
+       base/longo=Z2); trecho ambíguo entra como "sem zona".
+       Brick conta bike+corrida nas modalidades pelas pernas, uma vez só.
+       As funções wv* de cálculo são puras (sem DOM/state) para teste. */
+    /* WV32-CALC-START */
+    function wvAddDaysISO(iso, n) {
+      const d = new Date(String(iso || '').split('T')[0] + 'T12:00:00');
+      if (isNaN(d.getTime())) return iso;
+      d.setDate(d.getDate() + n);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function wvMondayISO(iso) {
+      const d = new Date(String(iso || '').split('T')[0] + 'T12:00:00');
+      if (isNaN(d.getTime())) return iso;
+      return wvAddDaysISO(iso, -((d.getDay() + 6) % 7)); // semana começa na segunda
+    }
+    function wvNum(v) { const n = Number(v); return (v === null || v === undefined || v === '' || isNaN(n)) ? null : n; }
+    function wvDoneSec(w) {
+      const sec = wvNum(w && w.actualSec);
+      if (sec && sec > 0) return sec;
+      const min = wvNum(w && w.actualMin);
+      return (min && min > 0) ? min * 60 : null; // sem registro = sem dado, não planMin
+    }
+    function wvIsDone(w) { return w && (w.status === 'completed' || w.status === 'partial'); }
+    function wvText(w) { return String((w && w.title) || '') + ' ' + String((w && w.desc) || ''); }
+    // Distância planejada: só número explícito na prescrição (km, ou metros
+    // na natação). Pace "5:50/km" e "60g carbo/h" não contam. distKm é o
+    // feito e nunca é usado como planejado.
+    function wvPlannedKm(w) {
+      const planKm = wvNum(w && (w.planKm != null ? w.planKm : w.targetKm));
+      if (planKm && planKm > 0) return planKm;
+      const txt = String((w && w.desc) || '') + ' ' + String((w && w.title) || '');
+      const km = txt.match(/(?:^|[^\d:])(\d+(?:[.,]\d+)?)\s*km(?![a-z/])/i);
+      if (km) return Number(km[1].replace(',', '.'));
+      if (w && w.sport === 'swim') {
+        const m = txt.match(/(?:^|[^\dx×])(\d{3,4})\s*m(?![a-z])/i);
+        if (m && Number(m[1]) >= 400) return Number(m[1]) / 1000;
+      }
+      return null;
+    }
+    // Pernas planejadas do brick: minutos/km explícitos por trecho da
+    // prescrição (ou dos blocks). Sem trecho identificável = sem dado da
+    // divisão (o total continua no planMin, sem inventar proporção).
+    function wvBrickPlannedLegs(w) {
+      const planMin = wvNum(w && w.planMin) || 0;
+      const sources = [String((w && w.desc) || ''), String((w && w.title) || ''),
+        ...((w && Array.isArray(w.blocks)) ? w.blocks.map(b => String(b.target || '')) : [])];
+      let bikeMin = null, runMin = null, bikeKm = null, runKm = null;
+      for (const src of sources) {
+        for (const seg of src.split(/[+;,\n]/)) {
+          const s = seg.toLowerCase();
+          const isBike = /bike|mtb|pedal|cicl/.test(s), isRun = /trote|corrida|\brun\b/.test(s);
+          if (!isBike && !isRun) continue;
+          const range = s.match(/(\d+)\s*(?:-|–|a)\s*(\d+)\s*min/);
+          const single = s.match(/(\d+(?:[.,]\d+)?)\s*(?:min|m(?![a-z]))/);
+          const mins = range ? (Number(range[1]) + Number(range[2])) / 2
+            : (single && !/km/.test(s.slice(0, single.index + single[0].length)) ? Number(String(single[1]).replace(',', '.')) : null);
+          const kmM = s.match(/(?:^|[^\d:])(\d+(?:[.,]\d+)?)\s*km(?![a-z/])/);
+          const km = kmM ? Number(kmM[1].replace(',', '.')) : null;
+          if (isBike) { if (bikeMin == null && mins) bikeMin = mins; if (bikeKm == null && km) bikeKm = km; }
+          if (isRun) { if (runMin == null && mins) runMin = mins; if (runKm == null && km) runKm = km; }
+        }
+        if (bikeMin != null && runMin != null) break;
+      }
+      if (bikeMin != null && runMin == null && planMin > bikeMin) runMin = planMin - bikeMin;
+      if (runMin != null && bikeMin == null && planMin > runMin) bikeMin = planMin - runMin;
+      return { bikeMin, runMin, bikeKm, runKm };
+    }
+    // Zona de um trecho da prescrição. null = ambíguo (sem dado).
+    function wvSegmentZone(seg, workoutTxt) {
+      const s = String(seg || '').toLowerCase();
+      const range = s.match(/z\s*([1-5])\s*[-–/]\s*z?\s*([1-5])/);
+      if (range) return [Number(range[1]), Number(range[2])];
+      const single = s.match(/\bz\s*([1-5])\b/);
+      if (single) return [Number(single[1])];
+      if (/limiar|threshold/.test(s)) return [4];
+      if (/vo2|tiro forte|m[áa]ximo/.test(s)) return [5];
+      if (/tempo|ritmo forte|forte/.test(s)) return [3];
+      if (/aquec|desaq|solto|leve|recupera|t[ée]cnico|educativo/.test(s)) return [1];
+      if (/base|longo|cont[íi]nuo/.test(s) && /limiar/.test(String(workoutTxt || '').toLowerCase())) return [4];
+      if (/base|longo|trote/.test(s)) return [2];
+      return null;
+    }
+    // Zonas planejadas (minutos) de um treino de endurance. Força/mobilidade
+    // não entram na distribuição de zonas. Trecho sem zona = unknown.
+    function wvPlannedZones(w) {
+      const out = { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0, unknown: 0 };
+      if (!w || !['swim', 'bike', 'run', 'brick'].includes(w.sport)) return out;
+      const planMin = wvNum(w.planMin) || 0;
+      if (!planMin) return out;
+      const txt = wvText(w);
+      let known = 0;
+      const desc = String(w.desc || '');
+      for (const seg of desc.split(/[+;\n]/)) {
+        const range = seg.match(/(\d+)\s*(?:-|–|a)\s*(\d+)\s*min/i);
+        const single = seg.match(/(\d+(?:[.,]\d+)?)\s*min/i);
+        const mins = range ? (Number(range[1]) + Number(range[2])) / 2
+          : (single ? Number(String(single[1]).replace(',', '.')) : null);
+        if (!mins) continue;
+        const zones = wvSegmentZone(seg, txt);
+        if (!zones) { out.unknown += mins; continue; }
+        zones.forEach(z => { out['z' + z] += mins / zones.length; });
+        known += mins;
+      }
+      if (known > 0 && known + out.unknown >= planMin * 0.7) {
+        // Prescrição cobre o treino: escala para o planMin (transição e
+        // arredondamento da prescrição não viram minuto inventado de zona
+        // nova, só ajustam a proporção já declarada).
+        const f = planMin / (known + out.unknown);
+        ['z1', 'z2', 'z3', 'z4', 'z5', 'unknown'].forEach(k => { out[k] *= f; });
+      } else if (known === 0) {
+        // Sem minutos por trecho: usa a zona declarada do treino inteiro.
+        const zones = wvSegmentZone(String(w.zone || '') + ' ' + String(w.title || ''), txt);
+        if (zones) zones.forEach(z => { out['z' + z] += planMin / zones.length; });
+        else out.unknown += planMin;
+      } else {
+        out.unknown += Math.max(0, planMin - known - out.unknown);
+      }
+      return out;
+    }
+    // Barra fixa / remador num texto (prescrição ou registro explícito).
+    // Barra: "5x7" = 35 reps; "35 repetições" = 35. Remador: "4x30s" =
+    // 4 séries/120s; "4x20" = 80 reps. Menção sem número = present, sem dado.
+    function wvParseBarraRemador(text) {
+      const out = { barra: { present: false, reps: null },
+                    remador: { present: false, series: null, sec: null, reps: null } };
+      const txt = String(text || '');
+      for (const seg of txt.split(/[+;,\n]/)) {
+        const s = seg.toLowerCase();
+        const isBarra = /barra/.test(s), isRem = /remador/.test(s);
+        if (!isBarra && !isRem) continue;
+        const naoFeito = /n[ãa]o\s+(feito|fiz|deu)|pulei|sem\s+(barra|remador)/.test(s);
+        const xSec = s.match(/(\d+)\s*[x×]\s*(\d+)\s*s(?:eg)?\b/);
+        const xRep = s.match(/(\d+)\s*[x×]\s*(\d+)\b(?!\s*s)/);
+        const seriesDe = s.match(/(\d+)\s*s[ée]ries?\s+de\s+(\d+)\s*(s|seg|reps?|repeti)/);
+        const repsOnly = s.match(/(\d+)\s*(?:reps?|repeti[çc][õo]es)\b/);
+        const minOnly = s.match(/(\d+(?:[.,]\d+)?)\s*min\b/);
+        if (isBarra) {
+          out.barra.present = true;
+          if (naoFeito) out.barra.reps = 0;
+          else if (xRep) out.barra.reps = (out.barra.reps || 0) + Number(xRep[1]) * Number(xRep[2]);
+          else if (seriesDe && !/^s/.test(seriesDe[3])) out.barra.reps = (out.barra.reps || 0) + Number(seriesDe[1]) * Number(seriesDe[2]);
+          else if (repsOnly) out.barra.reps = (out.barra.reps || 0) + Number(repsOnly[1]);
+        }
+        if (isRem) {
+          out.remador.present = true;
+          if (naoFeito) { out.remador.series = 0; out.remador.sec = 0; out.remador.reps = 0; }
+          else if (xSec) { out.remador.series = (out.remador.series || 0) + Number(xSec[1]); out.remador.sec = (out.remador.sec || 0) + Number(xSec[1]) * Number(xSec[2]); }
+          else if (seriesDe && /^s/.test(seriesDe[3])) { out.remador.series = (out.remador.series || 0) + Number(seriesDe[1]); out.remador.sec = (out.remador.sec || 0) + Number(seriesDe[1]) * Number(seriesDe[2]); }
+          else if (xRep) { out.remador.series = (out.remador.series || 0) + Number(xRep[1]); out.remador.reps = (out.remador.reps || 0) + Number(xRep[1]) * Number(xRep[2]); }
+          else if (repsOnly) out.remador.reps = (out.remador.reps || 0) + Number(repsOnly[1]);
+          else if (minOnly) { out.remador.series = (out.remador.series || 0) + 1; out.remador.sec = (out.remador.sec || 0) + Number(String(minOnly[1]).replace(',', '.')) * 60; }
+        }
+      }
+      return out;
+    }
+    function wvPlannedBarraRemador(w) {
+      const fromDesc = wvParseBarraRemador(w && w.desc);
+      if (fromDesc.barra.present || fromDesc.remador.present) return fromDesc;
+      return wvParseBarraRemador(w && w.title);
+    }
+    // Feito de barra/remador: só número explícito no registro (comentários
+    // ou nota do treino). Concluir o treino não presume o número.
+    function wvDoneBarraRemador(w) {
+      const texts = [];
+      if (w && Array.isArray(w.comments)) w.comments.forEach(c => { if (c && c.text) texts.push(String(c.text)); });
+      if (w && w.note) texts.push(String(w.note));
+      if (!texts.length) return wvParseBarraRemador('');
+      return wvParseBarraRemador(texts.join(' + '));
+    }
+    function wvModalityOf(w) {
+      if (!w) return null;
+      if (w.sport === 'strength') {
+        const t = wvText(w).toLowerCase();
+        const isStrength = /circuito|for[çc]a|barra|remador|agachamento|flex[ãa]o|wall sit|isometria/.test(t);
+        const isMobility = /mobilidade|descanso|alongamento|recupera/.test(t);
+        return (isMobility && !/circuito/.test(t) && !/barra|remador/.test(t)) ? 'mobility' : 'strength';
+      }
+      return ['swim', 'bike', 'run'].includes(w.sport) ? w.sport : null;
+    }
+    function computeWeeklyVolume(workouts, mondayISO) {
+      const monday = wvMondayISO(mondayISO);
+      const sunday = wvAddDaysISO(monday, 6);
+      const blank = () => ({ planMin: 0, doneSec: 0, doneMinMissing: 0, planKm: null, planKmMissing: 0,
+        doneKm: null, doneKmMissing: 0, planSess: 0, doneSess: 0 });
+      const mods = { bike: blank(), run: blank(), swim: blank(), strength: blank(), mobility: blank() };
+      const zonesPlan = { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0, unknown: 0 };
+      const zonesDone = { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0, unknown: 0 };
+      const barra = { planReps: null, doneReps: null, planSess: 0, doneSess: 0 };
+      const remador = { planSeries: null, planSec: null, planReps: null,
+        doneSeries: null, doneSec: null, doneReps: null, planSess: 0, doneSess: 0 };
+      let totalPlanMin = 0, totalDoneSec = 0, totalDoneMissing = 0, sessions = 0, doneSessions = 0;
+      const addKm = (mod, kind, km) => {
+        if (km != null && km > 0) mod[kind] = (mod[kind] || 0) + km;
+        else mod[kind + 'Missing'] += 1;
+      };
+      for (const w of (Array.isArray(workouts) ? workouts : [])) {
+        const date = String((w && w.date) || '').split('T')[0];
+        if (!date || date < monday || date > sunday) continue;
+        sessions += 1;
+        const done = wvIsDone(w);
+        if (done) doneSessions += 1;
+        const planMin = wvNum(w.planMin) || 0;
+        totalPlanMin += planMin;
+        const doneSec = done ? wvDoneSec(w) : null;
+        if (done) { if (doneSec != null) totalDoneSec += doneSec; else totalDoneMissing += 1; }
+        // Zonas
+        const zp = wvPlannedZones(w);
+        ['z1', 'z2', 'z3', 'z4', 'z5', 'unknown'].forEach(k => { zonesPlan[k] += zp[k] || 0; });
+        if (done && ['swim', 'bike', 'run', 'brick'].includes(w.sport)) {
+          const z = w.zones || {};
+          const zSum = ['z1', 'z2', 'z3', 'z4', 'z5'].reduce((a, k) => a + (wvNum(z[k]) || 0), 0);
+          if (zSum > 0) ['z1', 'z2', 'z3', 'z4', 'z5'].forEach(k => { zonesDone[k] += wvNum(z[k]) || 0; });
+          else zonesDone.unknown += (doneSec != null ? doneSec / 60 : planMin);
+        }
+        // Barra / remador (planejado da prescrição; feito só do registro)
+        const pb = wvPlannedBarraRemador(w);
+        if (pb.barra.present) { barra.planSess += 1; if (pb.barra.reps != null) barra.planReps = (barra.planReps || 0) + pb.barra.reps; }
+        if (pb.remador.present) {
+          remador.planSess += 1;
+          if (pb.remador.series != null) remador.planSeries = (remador.planSeries || 0) + pb.remador.series;
+          if (pb.remador.sec != null) remador.planSec = (remador.planSec || 0) + pb.remador.sec;
+          if (pb.remador.reps != null) remador.planReps = (remador.planReps || 0) + pb.remador.reps;
+        }
+        if (done) {
+          const db = wvDoneBarraRemador(w);
+          if (db.barra.reps != null) { barra.doneReps = (barra.doneReps || 0) + db.barra.reps; barra.doneSess += 1; }
+          if (db.remador.series != null || db.remador.sec != null || db.remador.reps != null) {
+            remador.doneSess += 1;
+            if (db.remador.series != null) remador.doneSeries = (remador.doneSeries || 0) + db.remador.series;
+            if (db.remador.sec != null) remador.doneSec = (remador.doneSec || 0) + db.remador.sec;
+            if (db.remador.reps != null) remador.doneReps = (remador.doneReps || 0) + db.remador.reps;
+          }
+        }
+        // Modalidades (brick pelas pernas, sem duplicar o total)
+        if (w.sport === 'brick') {
+          const legs = wvBrickPlannedLegs(w);
+          [['bike', legs.bikeMin, legs.bikeKm], ['run', legs.runMin, legs.runKm]].forEach(([sp, mins, km]) => {
+            const mod = mods[sp];
+            mod.planSess += 1;
+            if (mins != null) mod.planMin += mins; else mod.doneMinMissing += 0; // divisão sem dado: não soma
+            addKm(mod, 'planKm', km);
+            if (done) mod.doneSess += 1;
+          });
+          if (done) {
+            const parts = Array.isArray(w.brickParts) ? w.brickParts : [];
+            const bikePart = parts.find(p => p && p.sport === 'bike');
+            const runPart = parts.find(p => p && p.sport === 'run');
+            [['bike', bikePart, wvNum(w.brickBkm)], ['run', runPart, wvNum(w.brickRkm)]].forEach(([sp, part, legKm]) => {
+              const mod = mods[sp];
+              const pSec = part ? (wvNum(part.actualSec) || (wvNum(part.actualMin) ? wvNum(part.actualMin) * 60 : null)) : null;
+              if (pSec != null) mod.doneSec += pSec; else mod.doneMinMissing += 1;
+              addKm(mod, 'doneKm', part && wvNum(part.distKm) != null ? wvNum(part.distKm) : legKm);
+            });
+          }
+          continue;
+        }
+        const modKey = wvModalityOf(w);
+        if (!modKey) continue;
+        const mod = mods[modKey];
+        mod.planSess += 1;
+        mod.planMin += planMin;
+        if (['bike', 'run', 'swim'].includes(modKey)) addKm(mod, 'planKm', wvPlannedKm(w));
+        if (done) {
+          mod.doneSess += 1;
+          if (doneSec != null) mod.doneSec += doneSec; else mod.doneMinMissing += 1;
+          if (['bike', 'run', 'swim'].includes(modKey)) addKm(mod, 'doneKm', wvNum(w.distKm));
+        }
+      }
+      return { monday, sunday, mods, zonesPlan, zonesDone, barra, remador,
+        totalPlanMin, totalDoneSec, totalDoneMissing, sessions, doneSessions };
+    }
+    /* WV32-CALC-END */
+
+    let weeklyVolumeOffset = 0; // 0 = semana atual; -1 anterior, +1 seguinte
+    let weeklyVolumeOpen = true;
+    function moveWeeklyVolume(delta) { weeklyVolumeOffset += delta; renderWeeklyVolume(); }
+    function resetWeeklyVolume() { weeklyVolumeOffset = 0; renderWeeklyVolume(); }
+    function toggleWeeklyVolume() { weeklyVolumeOpen = !weeklyVolumeOpen; renderWeeklyVolume(); }
+    function wvFmtMinSec(sec) {
+      if (sec == null) return 'sem dado';
+      const r = Math.round(sec), h = Math.floor(r / 3600), m = Math.floor((r % 3600) / 60), s = r % 60;
+      return h ? h + 'h' + String(m).padStart(2, '0') : m + ':' + String(s).padStart(2, '0');
+    }
+    function wvFmtKm(km) {
+      if (km == null) return 'sem dado';
+      return (Math.round(km * 100) / 100).toString().replace('.', ',') + ' km';
+    }
+    function wvPct(done, plan) { return (plan && plan > 0) ? Math.round((done / plan) * 100) : null; }
+    function renderWeeklyVolume() {
+      const box = document.getElementById('weekly-volume-box');
+      if (!box) return;
+      const monday = wvAddDaysISO(wvMondayISO(localISO()), weeklyVolumeOffset * 7);
+      const v = computeWeeklyVolume(state.workouts, monday);
+      const isCurrent = weeklyVolumeOffset === 0;
+      const fmtD = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+      const totalPct = wvPct(v.totalDoneSec / 60, v.totalPlanMin);
+      const tile = (label, mod, color, showKm) => {
+        const pct = wvPct(mod.doneSec / 60, mod.planMin);
+        const kmLine = showKm
+          ? `<div class="wv-sub mono">${wvFmtKm(mod.doneKm)} <span>de ${wvFmtKm(mod.planKm)}</span></div>` : '';
+        const missing = (mod.doneMinMissing ? ' · feito sem duração registrada' : '')
+          + (showKm && mod.planKmMissing && mod.planKm == null ? ' · km planejado sem dado' : '');
+        return `<div class="wv-tile">
+          <div class="wv-tile-head"><span><span class="dot" style="background:${color};margin-right:6px;"></span>${label}</span>
+          <span class="mono wv-sess">${mod.doneSess}/${mod.planSess} sessões</span></div>
+          <div class="wv-big mono">${wvFmtMinSec(mod.doneSec)}<span class="wv-plan"> / ${Math.round(mod.planMin)} min</span></div>
+          ${kmLine}
+          <div class="prog-track"><div class="prog-fill" style="width:${pct == null ? 0 : Math.min(100, pct)}%;background:${pct != null && pct >= 100 ? '#059669' : '#000'};"></div></div>
+          <div class="wv-sub">${pct == null ? 'sem planejado' : pct + '% do planejado'}${missing}</div>
+        </div>`;
+      };
+      const zoneRows = [['z2', 'Z2 base', '#059669'], ['z3', 'Z3 tempo', '#D97706'],
+        ['z4', 'Z4 limiar', '#EA580C'], ['z5', 'Z5 VO2', '#DC2626'], ['z1', 'Z1 leve', '#94A3B8']];
+      const zpTotal = ['z1', 'z2', 'z3', 'z4', 'z5'].reduce((a, k) => a + v.zonesPlan[k], 0);
+      const zdTotal = ['z1', 'z2', 'z3', 'z4', 'z5'].reduce((a, k) => a + v.zonesDone[k], 0);
+      const zoneBar = (zones, total) => total > 0
+        ? `<div class="wv-zonebar">${zoneRows.map(([k, , c]) => zones[k] > 0
+            ? `<div style="width:${(zones[k] / total * 100).toFixed(1)}%;background:${c};"></div>` : '').join('')}</div>`
+        : `<div class="wv-sub">sem dado</div>`;
+      const zonePct = (zones, total, k) => total > 0 ? Math.round(zones[k] / total * 100) + '%' : 'sem dado';
+      const zonesHtml = `
+        <div class="wv-block">
+          <div class="flex-between" style="flex-wrap:wrap;gap:6px;">
+            <strong style="font-size:13px;">Zonas da semana</strong>
+            <span class="wv-sub">meta: ~80% Z2 · limiar é o duro · sem Z5 por enquanto</span>
+          </div>
+          <div class="wv-zoneline"><span class="wv-zonelbl">Planejado</span>${zoneBar(v.zonesPlan, zpTotal)}</div>
+          <div class="wv-zoneline"><span class="wv-zonelbl">Feito</span>${zoneBar(v.zonesDone, zdTotal)}</div>
+          <div class="wv-zonetable mono">
+            ${zoneRows.map(([k, lbl, c]) => `<div><span style="color:${c};font-weight:800;">${lbl}</span><br>${zonePct(v.zonesDone, zdTotal, k)} <span>de ${zonePct(v.zonesPlan, zpTotal, k)}</span></div>`).join('')}
+          </div>
+          <div class="wv-sub">${v.zonesPlan.unknown >= 1 ? 'Planejado sem zona declarada: ' + Math.round(v.zonesPlan.unknown) + ' min. ' : ''}${v.zonesDone.unknown >= 1 ? 'Feito sem registro de zonas: ' + Math.round(v.zonesDone.unknown) + ' min.' : ''}Força/mobilidade fora das zonas.</div>
+        </div>`;
+      const barraPct = (v.barra.planReps && v.barra.doneReps != null) ? wvPct(v.barra.doneReps, v.barra.planReps) : null;
+      const remPlanTxt = v.remador.planSec != null ? v.remador.planSeries + 'x' + Math.round(v.remador.planSec / Math.max(1, v.remador.planSeries)) + 's'
+        : (v.remador.planReps != null ? v.remador.planReps + ' reps' : 'sem dado');
+      const remDoneTxt = v.remador.doneSec != null ? v.remador.doneSeries + ' séries · ' + v.remador.doneSec + 's'
+        : (v.remador.doneReps != null ? v.remador.doneReps + ' reps' : 'sem dado');
+      const remPct = (v.remador.planSec && v.remador.doneSec != null) ? wvPct(v.remador.doneSec, v.remador.planSec)
+        : ((v.remador.planReps && v.remador.doneReps != null) ? wvPct(v.remador.doneReps, v.remador.planReps) : null);
+      const strengthHtml = `
+        <div class="wv-grid wv-grid-2">
+          <div class="wv-tile">
+            <div class="wv-tile-head"><span>Barra fixa</span><span class="mono wv-sess">${v.barra.planSess} sessões</span></div>
+            <div class="wv-big mono">${v.barra.doneReps != null ? v.barra.doneReps : 'sem dado'}<span class="wv-plan"> / ${v.barra.planReps != null ? v.barra.planReps + ' reps' : 'sem dado'}</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:${barraPct == null ? 0 : Math.min(100, barraPct)}%;background:${barraPct != null && barraPct >= 100 ? '#059669' : '#000'};"></div></div>
+            <div class="wv-sub">${barraPct == null ? 'feito só com número no registro do treino' : barraPct + '% do planejado'}</div>
+          </div>
+          <div class="wv-tile">
+            <div class="wv-tile-head"><span>Abdominal remador</span><span class="mono wv-sess">${v.remador.planSess} sessões</span></div>
+            <div class="wv-big mono" style="font-size:clamp(18px,5vw,24px);">${remDoneTxt}<span class="wv-plan"> / ${remPlanTxt}</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:${remPct == null ? 0 : Math.min(100, remPct)}%;background:${remPct != null && remPct >= 100 ? '#059669' : '#000'};"></div></div>
+            <div class="wv-sub">${remPct == null ? 'feito só com número no registro do treino' : remPct + '% do planejado'}</div>
+          </div>
+        </div>`;
+      const mobilityHtml = v.mods.mobility.planSess
+        ? `<div class="wv-sub">Mobilidade/descanso: ${wvFmtMinSec(v.mods.mobility.doneSec)} de ${Math.round(v.mods.mobility.planMin)} min · ${v.mods.mobility.doneSess}/${v.mods.mobility.planSess} sessões</div>` : '';
+      box.innerHTML = `
+      <div class="card stack" style="gap:12px;border:2px solid var(--border-strong);">
+        <div class="flex-between" style="flex-wrap:wrap;gap:8px;">
+          <div>
+            <div class="kicker mono">${isCurrent ? 'Semana atual' : 'Semana'} · seg ${fmtD(v.monday)} a dom ${fmtD(v.sunday)}</div>
+            <div class="card-title" style="font-size:16px;">Volume da semana</div>
+            <div class="wv-sub mono"><strong style="color:var(--text-primary);font-size:15px;">${wvFmtMinSec(v.totalDoneSec)}</strong> de ${Math.round(v.totalPlanMin)} min planejados${totalPct != null ? ' · ' + totalPct + '%' : ''} · ${v.doneSessions}/${v.sessions} treinos${v.totalDoneMissing ? ' · feito sem duração registrada' : ''}</div>
+          </div>
+          <div class="flex-wrap" style="gap:6px;">
+            <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="moveWeeklyVolume(-1)" aria-label="Semana anterior">‹ Anterior</button>
+            ${isCurrent ? '' : '<button type="button" class="btn-3d btn-3d-dark btn-3d-sm" onclick="resetWeeklyVolume()">Esta semana</button>'}
+            <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="moveWeeklyVolume(1)" aria-label="Semana seguinte">Seguinte ›</button>
+            <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="toggleWeeklyVolume()">${weeklyVolumeOpen ? 'Recolher' : 'Mostrar'}</button>
+          </div>
+        </div>
+        ${weeklyVolumeOpen ? `
+        <div class="wv-grid">
+          ${tile('Bike', v.mods.bike, SPORT_META.bike.color, true)}
+          ${tile('Corrida', v.mods.run, SPORT_META.run.color, true)}
+          ${tile('Natação', v.mods.swim, SPORT_META.swim.color, true)}
+          ${tile('Força/circuito', v.mods.strength, SPORT_META.strength.color, false)}
+        </div>
+        ${mobilityHtml}
+        ${zonesHtml}
+        ${strengthHtml}
+        <div class="wv-sub">Corrida: 2 treinos principais + trote do brick (o volume cresce dentro deles). Brick conta bike e corrida pelas pernas, sem duplicar. “Sem dado” = a prescrição/registro não traz o número.</div>
+        ` : ''}
+      </div>`;
+    }
+
     function renderDashboard() {
       const days = Math.max(0, Math.ceil((new Date('2027-01-02T00:00:00') - new Date()) / 86400000));
       const cd = document.getElementById('countdown-el');
@@ -3332,6 +3751,7 @@
       renderExpressCheckin();
       renderActionAlertBox();
       renderThermometer703();
+      renderWeeklyVolume(); // v32
 
       const rdBox = document.getElementById('dash-readiness-card');
       if (rdBox) {
