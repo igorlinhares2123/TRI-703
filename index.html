@@ -11,6 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
+  <!-- v31: brick fundido absorve tambem o fantasma generico do mesmo dia (Morning Workout/TRAINING, modalidade generica) que casa com o todo/perna/janela, com lapide; segundos de ponta a ponta (merge, salvar manual e todas as telas mostram min:seg). -->
   <!-- v30: exercicios em sequencia de 3 quadros, parados por padrao; toque toca uma repeticao e para; tocar outro pausa o anterior; tamanho proporcional celular/tablet/PC. -->
   <!-- v29: invariante do brick reforcada (casa pernas por soma de duracao/distancia mesmo sem brickParts e com duracao divergente entre fontes; lapides impedem ressurreicao via Firebase/Intervals); duracao do treino em min:seg (actualSec); sono no formulario em horas+minutos, sem decimal; diagramas proprios de barra fixa e abdominal remador. -->
   <!-- v28: invariante do brick verificado em toda renderizacao, nao so nos syncs. -->
@@ -1798,8 +1799,8 @@
 
     // v29: duracao executada em min:seg (55:32), nunca so minutos.
     function fmtDur(w) {
-      const sec = Number(w?.actualSec) || (Number(w?.actualMin) ? Number(w.actualMin) * 60 : 0);
-      if (!sec) return (Number(w?.planMin) || '—') + ' min';
+      const sec = Number(w?.actualSec) || 0;
+      if (!sec) return (Number(w?.actualMin) || Number(w?.planMin) || '—') + ' min'; // v31: fonte so com minutos, nao inventa segundo
       const r = Math.round(sec), h = Math.floor(r / 3600), m = Math.floor((r % 3600) / 60), ss = String(r % 60).padStart(2, '0');
       return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
     }
@@ -3271,7 +3272,7 @@
       // duração, FC e calorias.
       const distW = hasDistance(w);
       const meta = done
-        ? [`Feito: ${w.actualMin || w.planMin || '--'} min`, distW && w.distKm ? `Distância: ${w.distKm} km` : '', w.hrAvg ? `FC ${w.hrAvg}` : '', w.hrMax ? `máx ${w.hrMax}` : '', w.cal ? `${w.cal} kcal` : ''].filter(Boolean).join(' · ')
+        ? [`Feito: ${fmtDur(w)}`, distW && w.distKm ? `Distância: ${w.distKm} km` : '', w.hrAvg ? `FC ${w.hrAvg}` : '', w.hrMax ? `máx ${w.hrMax}` : '', w.cal ? `${w.cal} kcal` : ''].filter(Boolean).join(' · ')
         : [`Tempo alvo: ${w.planMin || '--'} min`, distW && w.targetPace ? `Pace alvo: ${esc(w.targetPace)}` : '', targetMaxHr ? `Teto FC: ${targetMaxHr} bpm` : '', distW && w.distKm ? `Distância: ${w.distKm} km` : ''].filter(Boolean).join(' · ');
       box.innerHTML = `<div class="card stack" style="gap:12px; border-top:4px solid ${m.color};">
         <div class="flex-between" style="flex-wrap:wrap;">
@@ -4057,10 +4058,11 @@
       // Marcar source 'health_sync' protege o registro no próximo sync do Intervals.
       const hsSide = isHealthSyncRecord(dup) ? dup : (isHealthSyncRecord(keep) ? keep : null);
       if (hsSide) {
-        ['actualMin', 'distKm', 'hrAvg', 'hrMax', 'cal'].forEach(f => { if (hsSide[f] != null) keep[f] = hsSide[f]; });
+        ['actualMin', 'actualSec', 'distKm', 'hrAvg', 'hrMax', 'cal'].forEach(f => { if (hsSide[f] != null) keep[f] = hsSide[f]; });
         if (hsSide.gpxCorrected) keep.gpxCorrected = true;
         keep.source = 'health_sync';
       }
+      if (dup.actualSec != null && (keep.actualSec == null || (Number(keep.actualSec) % 60 === 0 && Number(dup.actualSec) % 60 !== 0))) keep.actualSec = dup.actualSec; // v31 segundos no merge
       ['cal','bikeElev','bikeTemp','bikeCad','decoupling','hrAvg','hrMax','bikeWatts','bikeNP','bikeLR','distKm','actualMin','swimPace','runNGP'].forEach(f => { if ((keep[f] == null || keep[f] === '' || keep[f] === 0) && dup[f] != null && dup[f] !== '') keep[f] = dup[f]; });
       if (keep.pain == null && dup.pain != null) keep.pain = dup.pain;
       if (keep.rpe == null && dup.rpe != null) keep.rpe = dup.rpe;
@@ -4130,8 +4132,8 @@
       const ifTxt = w.ifactor != null ? w.ifactor : (m.ifactor != null ? m.ifactor : '--');
       // v14 — força (sem distância) mostra duração, FC e calorias, não distância.
       const sumLine = hasDistance(w)
-        ? `TSS ${tss} · IF ${ifTxt} · ${Number(w.distKm) || '--'} km em ${Number(w.actualMin) || Number(w.planMin) || '--'} min`
-        : `TSS ${tss} · IF ${ifTxt} · ${Number(w.actualMin) || Number(w.planMin) || '--'} min · FC ${w.hrAvg || '—'} · máx ${w.hrMax || '—'} · ${w.cal || '—'} kcal`;
+        ? `TSS ${tss} · IF ${ifTxt} · ${Number(w.distKm) || '--'} km em ${fmtDur(w)}`
+        : `TSS ${tss} · IF ${ifTxt} · ${fmtDur(w)} · FC ${w.hrAvg || '—'} · máx ${w.hrMax || '—'} · ${w.cal || '—'} kcal`;
       box.innerHTML = `<div style="display:flex;align-items:center;gap:14px;"><div class="v3-score-num" style="color:${sc >= 90 ? '#16A34A' : sc >= 70 ? '#D97706' : '#DC2626'};">${sc}<span style="font-size:13px;color:var(--text-muted);">/100</span></div><div style="min-width:0;"><div style="font-weight:800;font-size:14px;">${esc(a.label || 'Treino feito')}</div><div style="font-size:12px;color:var(--text-secondary);">${esc(why)}</div><div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${sumLine}</div></div></div>`;
       box.style.display = 'block';
       const z = w.zones || {}, vals = ['z1','z2','z3','z4','z5'].map(k => Number(z[k]) || 0), total = vals.reduce((s, v) => s + v, 0);
@@ -4195,7 +4197,7 @@
       }
       if (cmpDone) {
         const done = w.status === 'completed' || w.status === 'partial';
-        cmpDone.textContent = done && Number(w.actualMin) ? Number(w.actualMin) + ' min' : '—';
+        cmpDone.textContent = done && (Number(w.actualSec) || Number(w.actualMin)) ? fmtDur(w) : '—';
         cmpDoneSub.textContent = done ? [distW && w.distKm ? w.distKm + ' km' : '', w.hrAvg ? 'FC ' + w.hrAvg : '', w.hrMax ? 'máx ' + w.hrMax : '', w.cal ? w.cal + ' kcal' : ''].filter(Boolean).join(' · ') || 'Registrado' : 'Ainda não feito';
       }
       document.getElementById('m-steps-list').innerHTML = renderWorkoutStepsHTML(w, true);
@@ -4258,6 +4260,7 @@
         date: wfDate, sport: document.getElementById('wf-sport').value, week: getWeekFromDate(wfDate),
         title: document.getElementById('wf-title').value.trim(), desc: document.getElementById('wf-desc').value.trim(),
         planMin: parseInt(document.getElementById('wf-plan').value, 10) || 0, status, actualMin: parseInt(document.getElementById('wf-amin').value, 10) || null,
+        actualSec: (() => { const m = parseInt(document.getElementById('wf-amin').value, 10) || null; if (!m) return null; return (old?.actualSec != null && Math.floor(Number(old.actualSec) / 60) === m) ? Number(old.actualSec) : m * 60; })(), startLocal: old?.startLocal || null, source: old?.source,
         targetPace: document.getElementById('wf-target-pace').value.trim() || null, targetMaxHr: parseInt(document.getElementById('wf-target-hr').value, 10) || null,
         deviationReason: document.getElementById('wf-dev-reason').value || '', distKm,
         hrAvg: parseInt(document.getElementById('wf-hravg').value, 10) || null, hrMax: parseInt(document.getElementById('wf-hrmax').value, 10) || null,
@@ -4763,6 +4766,42 @@
       const list = Array.isArray(state.deletedWorkoutIds) ? state.deletedWorkoutIds : [];
       return list.includes(String(id)) || (intervalsId != null && list.includes('icu:' + intervalsId));
     }
+
+    // v31: fantasma generico do brick — a mesma sessao volta disfarcada de
+    // "Morning Workout"/TRAINING (Intervals type Workout ou Health Sync
+    // generico), modalidade 'strength', e escapava das regras que so
+    // olhavam pernas bike/run. Titulo generico + casamento com o todo
+    // (duracao/distancia), com uma perna, janela sobreposta ou fragmento
+    // minusculo = mesma sessao. Segundo treino legitimo (titulo proprio,
+    // duracao/distancia diferentes, fora da janela) fica intacto.
+    function isGenericWorkoutTitle(t) {
+      const x = String(t || '').trim().toLowerCase();
+      return !x || /^(morning|afternoon|evening|lunch|night)?\s*(workout|training|treino|atividade|activity|exercise)s?$/.test(x);
+    }
+    function workoutStartMin(w) {
+      const m = String(w?.startLocal || '').match(/T(\d{2}):(\d{2})/) || String(w?.startLocal || '').match(/^(\d{2}):(\d{2})/);
+      return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+    }
+    function isBrickGhost(brick, w) {
+      if (!w || w === brick || w.sport === 'brick') return false;
+      if (w.status !== 'completed' && w.status !== 'partial') return false;
+      if ((w.date || '').split('T')[0] !== (brick.date || '').split('T')[0]) return false;
+      const generic = isGenericWorkoutTitle(w.title);
+      const dur = Number(w.actualMin) || (Number(w.actualSec) ? Number(w.actualSec) / 60 : 0);
+      const brickMin = Number(brick.actualMin) || (Number(brick.actualSec) ? Number(brick.actualSec) / 60 : 0);
+      const dist = Number(w.distKm) || 0, brickKm = Number(brick.distKm) || ((Number(brick.brickBkm) || 0) + (Number(brick.brickRkm) || 0));
+      const wholeDur = brickMin > 0 && dur > 0 && Math.abs(dur - brickMin) <= Math.max(12, brickMin * 0.25);
+      const wholeDist = brickKm > 0 && dist > 0 && Math.abs(dist - brickKm) <= Math.max(1, brickKm * 0.2);
+      const parts = Array.isArray(brick.brickParts) ? brick.brickParts : [];
+      const legDur = parts.some(x => x.actualMin != null && dur > 0 && Math.abs(dur - Number(x.actualMin)) <= Math.max(5, Number(x.actualMin) * 0.4));
+      const bs = workoutStartMin(brick), ws = workoutStartMin(w);
+      const overlap = bs != null && ws != null && brickMin > 0 && dur > 0 && ws < bs + brickMin + 15 && bs < ws + dur + 15;
+      const fragment = generic && dur > 0 && dur < 5 && dist < 0.5;
+      if (fragment) return true;
+      if (wholeDist && (generic || w.sport === 'strength')) return true;
+      if (!generic) return false;
+      return wholeDur || legDur || overlap;
+    }
     function repairBrickMisassignment() {
       let changed = 0;
       const today = localISO();
@@ -4786,6 +4825,12 @@
         const sumMin = (Number(bikeLeg?.actualMin) || 0) + (Number(runLeg?.actualMin) || 0);
         const brickMin = Number(brick.actualMin) || 0;
         const sumMatches = bikeLeg && runLeg && brickMin > 0 && Math.abs(sumMin - brickMin) <= Math.max(8, brickMin * 0.18) && (!parts.length || legs.some(w => { const pt = parts.find(x => x.sport === w.sport); const km = w.sport === 'bike' ? brick.brickBkm : brick.brickRkm; return (pt?.intervalsId != null && String(w.intervalsId) === String(pt.intervalsId)) || (km != null && w.distKm != null && Math.abs(Number(w.distKm) - Number(km)) <= Math.max(0.5, Number(km) * 0.15)); }));
+        state.workouts.filter(w => isBrickGhost(brick, w)).forEach(dup => { // v31 fantasma generico
+          tombstoneWorkout(dup);
+          state.workouts = state.workouts.filter(w => w !== dup);
+          if (fbBase && dup.id) fetch(`${fbBase}/treinos/${encodeURIComponent(dup.id)}.json`, { method: 'DELETE' }).catch(() => {});
+          changed++;
+        });
         legs.forEach(dup => {
           const part = parts.find(x => x.sport === dup.sport);
           const legKm = dup.sport === 'bike' ? brick.brickBkm : brick.brickRkm;
@@ -4852,6 +4897,13 @@
             const brick = state.workouts.find(w => w.sport === 'brick' && (w.date || '').split('T')[0] === ds && (w.status === 'planned' || (w.status === 'completed' && Array.isArray(w.brickParts))));
             if (!brick) return;
             const norm = list.map(a => ({ a, sp: mapIntervalsSport(((a.type || '') + ' ' + (a.name || '')).trim()) }));
+            norm.forEach(({ a, sp }) => { // v31: generico do dia do brick nao entra
+              const ghost = { title: a.name || '', sport: sp, status: 'completed', date: ds,
+                actualMin: Math.round(Number(a.moving_time || a.elapsed_time || 0) / 60),
+                actualSec: Number(a.moving_time || a.elapsed_time || 0) || null,
+                distKm: a.distance ? a.distance / 1000 : null, startLocal: a.start_date_local || null };
+              if (isBrickGhost(brick, ghost)) { skipActIds.add(String(a.id)); tombstoneWorkout({ id: 'icu-' + a.id, intervalsId: a.id }); }
+            });
             const bikeA = norm.find(x => x.sp === 'bike'), runA = norm.find(x => x.sp === 'run');
             if (!bikeA || !runA) return;
             const partOf = ({ a, sp }) => ({ intervalsId: a.id, sport: sp,
@@ -4897,7 +4949,7 @@
             // 40 min, FC máx 121; Intervals 14 min). gpxCorrected vira um subconjunto.
             const hsGpx = old && old.gpxCorrected && old.distKm != null && old.actualMin != null;
             const keepMeasured = hsGpx || isHealthSyncRecord(old);
-            const nw = { ...(old||{}), id: old?old.id:('icu-'+a.id), intervalsId: a.id, week: getWeekFromDate(dStr), date: dStr, sport: sp, title: (old&&!String(old.id||'').startsWith('icu-'))?old.title:(a.name||'Treino'), desc: old?.desc||'Intervals.icu', planMin: old?.planMin||mins, actualMin: (keepMeasured && old.actualMin != null) ? old.actualMin : mins, actualSec: (keepMeasured && old.actualSec != null) ? old.actualSec : sec, distKm: (keepMeasured && old.distKm != null) ? old.distKm : distKm, hrAvg: (keepMeasured && old.hrAvg != null) ? old.hrAvg : (a.average_heartrate?Math.round(a.average_heartrate):(old?.hrAvg||null)), hrMax: (keepMeasured && old.hrMax != null) ? old.hrMax : (a.max_heartrate?Math.round(a.max_heartrate):(old?.hrMax||null)), cal: (keepMeasured && old.cal != null) ? old.cal : (a.calories!=null?Math.round(a.calories):(old?.cal??null)), decoupling: a.decoupling!=null?Number(Number(a.decoupling).toFixed(1)):(old?.decoupling??null), rpe: old?.rpe!=null?old.rpe:(a.perceived_exertion!=null?Math.round(a.perceived_exertion):null), zones: zonesFromIntervals(a, old), bikeWatts: a.icu_average_watts?Math.round(a.icu_average_watts):(a.average_watts?Math.round(a.average_watts):(old?.bikeWatts||null)), bikeNP: a.icu_weighted_avg_watts?Math.round(a.icu_weighted_avg_watts):(a.weighted_avg_watts?Math.round(a.weighted_avg_watts):(old?.bikeNP||null)), bikeCad: (sp==='bike'||sp==='brick')&&a.average_cadence?Math.round(a.average_cadence):(old?.bikeCad||null), bikeElev: (sp==='bike'||sp==='brick')&&a.total_elevation_gain!=null?Math.round(a.total_elevation_gain):(old?.bikeElev??null), bikeTemp: (sp==='bike'||sp==='brick')&&a.average_temp!=null?Math.round(a.average_temp):(old?.bikeTemp??null), runCad: sp==='run'&&a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):(old?.runCad||null), status: 'completed', comments: old?.comments||[], updatedAt: Date.now() };
+            const nw = { ...(old||{}), id: old?old.id:('icu-'+a.id), intervalsId: a.id, week: getWeekFromDate(dStr), date: dStr, sport: sp, title: (old&&!String(old.id||'').startsWith('icu-'))?old.title:(a.name||'Treino'), desc: old?.desc||'Intervals.icu', planMin: old?.planMin||mins, actualMin: (keepMeasured && old.actualMin != null) ? old.actualMin : mins, actualSec: (keepMeasured && old.actualSec != null && Number(old.actualSec) % 60 !== 0) ? old.actualSec : sec, startLocal: a.start_date_local || old?.startLocal || null, distKm: (keepMeasured && old.distKm != null) ? old.distKm : distKm, hrAvg: (keepMeasured && old.hrAvg != null) ? old.hrAvg : (a.average_heartrate?Math.round(a.average_heartrate):(old?.hrAvg||null)), hrMax: (keepMeasured && old.hrMax != null) ? old.hrMax : (a.max_heartrate?Math.round(a.max_heartrate):(old?.hrMax||null)), cal: (keepMeasured && old.cal != null) ? old.cal : (a.calories!=null?Math.round(a.calories):(old?.cal??null)), decoupling: a.decoupling!=null?Number(Number(a.decoupling).toFixed(1)):(old?.decoupling??null), rpe: old?.rpe!=null?old.rpe:(a.perceived_exertion!=null?Math.round(a.perceived_exertion):null), zones: zonesFromIntervals(a, old), bikeWatts: a.icu_average_watts?Math.round(a.icu_average_watts):(a.average_watts?Math.round(a.average_watts):(old?.bikeWatts||null)), bikeNP: a.icu_weighted_avg_watts?Math.round(a.icu_weighted_avg_watts):(a.weighted_avg_watts?Math.round(a.weighted_avg_watts):(old?.bikeNP||null)), bikeCad: (sp==='bike'||sp==='brick')&&a.average_cadence?Math.round(a.average_cadence):(old?.bikeCad||null), bikeElev: (sp==='bike'||sp==='brick')&&a.total_elevation_gain!=null?Math.round(a.total_elevation_gain):(old?.bikeElev??null), bikeTemp: (sp==='bike'||sp==='brick')&&a.average_temp!=null?Math.round(a.average_temp):(old?.bikeTemp??null), runCad: sp==='run'&&a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):(old?.runCad||null), status: 'completed', comments: old?.comments||[], updatedAt: Date.now() };
             const c = calcWorkoutMetrics(nw); nw.tss = a.icu_training_load?Math.round(a.icu_training_load):c.tss; nw.ifactor = a.icu_intensity?Number((a.icu_intensity/100).toFixed(2)):c.ifactor; nw.vi = a.icu_variability_index?Number(Number(a.icu_variability_index).toFixed(2)):c.vi; nw.ef = c.ef;
             autoLogGearForWorkout(nw);
             if (idx >= 0) state.workouts[idx] = nw; else state.workouts.push(nw);
