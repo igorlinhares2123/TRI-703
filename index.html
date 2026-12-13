@@ -11,6 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
+  <!-- v29: invariante do brick reforcada (casa pernas por soma de duracao/distancia mesmo sem brickParts e com duracao divergente entre fontes; lapides impedem ressurreicao via Firebase/Intervals); duracao do treino em min:seg (actualSec); sono no formulario em horas+minutos, sem decimal; diagramas proprios de barra fixa e abdominal remador. -->
   <!-- v28: invariante do brick verificado em toda renderizacao, nao so nos syncs. -->
   <!-- v27: historico do brick sem duplicar — pernas soltas que voltam pelo Firebase sao absorvidas pelo brick ja fundido. -->
   <!-- v26: icone de app (bombeiro atleta CBMBA, brasao circular so na touca/capacete branco/bucket) + manifest instalavel. -->
@@ -895,10 +896,10 @@
                 <div class="zone-box stack" style="gap:10px;">
                   <div class="flex-between"><span class="kicker mono">Sono</span><span style="display:flex;align-items:center;gap:8px;"><span class="mono" style="font-size:11px;" id="rd-sleep-summary">--</span><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="toggleLeitura('sono')">Leitura</button></span></div>
                   <div class="grid-4" style="gap:8px;">
-                    <div><label class="label">Total (h)</label><input class="input mono" type="number" step="0.1" min="2" max="14" id="rd-sleep-hrs" placeholder="7.5" oninput="updateLiveReadinessPreview()" /></div>
+                    <div><label class="label">Total</label><input class="input mono" type="text" inputmode="numeric" id="rd-sleep-hrs" placeholder="7h30" oninput="updateLiveReadinessPreview()" /></div>
                     <div><label class="label">Efic. (%)</label><input class="input mono" type="number" step="1" min="40" max="100" id="rd-sleep-eff" placeholder="90" oninput="updateLiveReadinessPreview()" /></div>
-                    <div><label class="label">Prof. (h) <button type="button" class="info-btn" onclick="openGlossaryTerm('sonoprofundo')">?</button></label><input class="input mono" type="number" step="0.1" min="0" max="5" id="rd-sleep-deep" placeholder="1.5" oninput="updateLiveReadinessPreview()" /></div>
-                    <div><label class="label">REM (h) <button type="button" class="info-btn" onclick="openGlossaryTerm('rem')">?</button></label><input class="input mono" type="number" step="0.1" min="0" max="5" id="rd-sleep-rem" placeholder="1.7" oninput="updateLiveReadinessPreview()" /></div>
+                    <div><label class="label">Prof. <button type="button" class="info-btn" onclick="openGlossaryTerm('sonoprofundo')">?</button></label><input class="input mono" type="text" inputmode="numeric" id="rd-sleep-deep" placeholder="1h30" oninput="updateLiveReadinessPreview()" /></div>
+                    <div><label class="label">REM <button type="button" class="info-btn" onclick="openGlossaryTerm('rem')">?</button></label><input class="input mono" type="text" inputmode="numeric" id="rd-sleep-rem" placeholder="1h42" oninput="updateLiveReadinessPreview()" /></div>
                   </div>
                   <div class="sleep-bar" id="rd-sleep-bar"></div>
                   <div class="flex-between mono" style="font-size:10px; color:var(--text-muted);" id="rd-sleep-legend"></div>
@@ -1646,6 +1647,7 @@
       seedBaseline: [],
       calibration: null,
       debts: [],
+      deletedWorkoutIds: [],
       peaks: { bike: { p5: 245, p20: 210, p60: 185 }, run: { r1k: 215, r5k: 251, r10k: 295 } },
       config: {
         hrMax: 192, ftp: 200, firebaseUrl: '', intervalsAthleteId: '', intervalsApiKey: '',
@@ -1696,6 +1698,7 @@
           if (p.peaks) state.peaks = p.peaks;
           if (p.calibration) state.calibration = p.calibration;
           if (Array.isArray(p.debts)) state.debts = p.debts;
+          if (Array.isArray(p.deletedWorkoutIds)) state.deletedWorkoutIds = p.deletedWorkoutIds;
           state.config = { ...state.config, ...(p.config || {}) };
           if (p.chat?.length) state.chat = p.chat;
         } else {
@@ -1791,6 +1794,23 @@
       const totalMin = Math.round(Number(v) * 60), h = Math.floor(totalMin / 60), m = totalMin % 60;
       return h + 'h' + String(m).padStart(2, '0') + 'min';
     }
+
+    // v29: duracao executada em min:seg (55:32), nunca so minutos.
+    function fmtDur(w) {
+      const sec = Number(w?.actualSec) || (Number(w?.actualMin) ? Number(w.actualMin) * 60 : 0);
+      if (!sec) return (Number(w?.planMin) || '—') + ' min';
+      const r = Math.round(sec), h = Math.floor(r / 3600), m = Math.floor((r % 3600) / 60), ss = String(r % 60).padStart(2, '0');
+      return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+    }
+    // v29: campo de sono em horas+minutos ("5h42" ou "5:42"), sem decimal.
+    function parseHMInput(v) {
+      const t = String(v ?? '').trim().replace(',', '.');
+      if (!t) return null;
+      const m = t.match(/^(\d+)\s*[h:]\s*(\d{1,2})?/);
+      if (m) return Number(m[1]) + (Number(m[2] || 0) / 60);
+      const n = Number(t); return isNaN(n) ? null : n;
+    }
+    function hmInputValue(v) { return (v == null || v === '' || isNaN(Number(v))) ? '' : fmtHM(v).replace('min', ''); }
 
     // v12 — cochilo: o Firebase traz napHrs/napDeep/napRem (horas decimais)
     // e napKey (idempotência, escrito pelo script). O sono total do dia é
@@ -2117,6 +2137,14 @@
         '<circle cx="36" cy="9" r="4" fill="#111" stroke="none"/><path d="M36 13V32M36 17L31 30M36 17L41 30M36 32L31 56M36 32L41 56"/>' + EX_GROUND,
         '<circle cx="24" cy="26" r="4" fill="#111" stroke="none"/><path d="M28 28L42 36M30 30L26 44M42 36L40 56M42 36L46 56"/>' + EX_GROUND
       ),
+      pullup: exSvg(
+        '<path d="M16 8H56"/><circle cx="36" cy="22" r="4" fill="#111" stroke="none"/><path d="M36 26V42M36 28L28 10M36 28L44 10M36 42L32 56M36 42L40 56"/>' + EX_GROUND,
+        '<path d="M16 8H56"/><circle cx="36" cy="10" r="4" fill="#111" stroke="none"/><path d="M36 14V30M36 16L26 12L24 8M36 16L46 12L48 8M36 30L32 46M36 30L40 46"/>' + EX_GROUND
+      ),
+      rower: exSvg(
+        '<circle cx="20" cy="48" r="4" fill="#111" stroke="none"/><path d="M24 50H44M44 50L52 42M24 50L14 42M30 50L28 40"/>' + EX_GROUND,
+        '<circle cx="34" cy="30" r="4" fill="#111" stroke="none"/><path d="M32 34L28 48M28 48L44 50M44 50L52 42M31 38L46 44"/>' + EX_GROUND
+      ),
       shoulder: exSvg(
         '<circle cx="36" cy="10" r="4" fill="#111" stroke="none"/><path d="M36 14V34M36 18L30 30M36 18L42 30M36 34L31 56M36 34L41 56"/>' + EX_GROUND,
         '<circle cx="36" cy="14" r="4" fill="#111" stroke="none"/><path d="M36 18V38M36 22L28 8M36 22L44 8M36 38L31 56M36 38L41 56"/>' + EX_GROUND
@@ -2130,6 +2158,8 @@
       if (s.includes('prancha') && s.includes('toque')) return EX_DIAGRAMS.plankTouch;
       if (s.includes('prancha')) return EX_DIAGRAMS.plank;
       if (s.includes('ponte')) return EX_DIAGRAMS.bridge;
+      if (s.includes('barra')) return EX_DIAGRAMS.pullup;
+      if (s.includes('remador')) return EX_DIAGRAMS.rower;
       if (s.includes('remada')) return EX_DIAGRAMS.row;
       if (s.includes('flexao')) return EX_DIAGRAMS.pushup;
       if (s.includes('subida')) return EX_DIAGRAMS.stepup;
@@ -2466,7 +2496,7 @@
         const m = SPORT_META[w.sport] || SPORT_META.run;
         const st = w.status === 'completed' ? 'Feito' : w.status === 'partial' ? 'Parcial' : 'Planejado';
         const t = workoutTimeLabel(w);
-        return `<button type="button" class="hero15-session" onclick="openWorkoutModal('${w.id}')">${t ? `<span class="mono" style="font-size:12px;font-weight:800;">${t}</span>` : ''}<span class="badge" style="color:${m.color};border-color:${m.color};">${m.label}</span><span style="flex:1;min-width:0;text-align:left;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(w.title)}</span><span class="mono" style="font-size:11px;color:var(--text-muted);">${Number(w.actualMin) || Number(w.planMin) || '—'} min</span><span class="badge">${st}</span></button>`;
+        return `<button type="button" class="hero15-session" onclick="openWorkoutModal('${w.id}')">${t ? `<span class="mono" style="font-size:12px;font-weight:800;">${t}</span>` : ''}<span class="badge" style="color:${m.color};border-color:${m.color};">${m.label}</span><span style="flex:1;min-width:0;text-align:left;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(w.title)}</span><span class="mono" style="font-size:11px;color:var(--text-muted);">${fmtDur(w)}</span><span class="badge">${st}</span></button>`;
       }).join('') + `</div>` : '';
       const kneeHtml = (knee != null && knee >= 4)
         ? `<div class="hero19-knee" style="color:${knee >= 5 ? '#DC2626' : '#D97706'};border-color:${knee >= 5 ? '#DC2626' : '#D97706'};background:${knee >= 5 ? 'rgba(220,38,38,0.08)' : 'rgba(217,119,6,0.08)'};">Joelho ${knee}/10 · ${knee >= 5 ? 'sem impacto' : 'cuidado'}</div>`
@@ -3403,9 +3433,9 @@
         const parsed = JSON.parse((data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}').replace(/```json|```/g, '').trim());
         if (parsed.vfc != null) document.getElementById('rd-hrv').value = Math.round(parsed.vfc);
         if (parsed.fcr != null) document.getElementById('rd-rhr').value = Math.round(parsed.fcr);
-        if (parsed.sono_total != null) document.getElementById('rd-sleep-hrs').value = Number(parsed.sono_total).toFixed(1);
-        if (parsed.sono_profundo != null) document.getElementById('rd-sleep-deep').value = Number(parsed.sono_profundo).toFixed(1);
-        if (parsed.sono_rem != null) document.getElementById('rd-sleep-rem').value = Number(parsed.sono_rem).toFixed(1);
+        if (parsed.sono_total != null) document.getElementById('rd-sleep-hrs').value = hmInputValue(parsed.sono_total);
+        if (parsed.sono_profundo != null) document.getElementById('rd-sleep-deep').value = hmInputValue(parsed.sono_profundo);
+        if (parsed.sono_rem != null) document.getElementById('rd-sleep-rem').value = hmInputValue(parsed.sono_rem);
         if (parsed.eficiencia != null) document.getElementById('rd-sleep-eff').value = Math.round(parsed.eficiencia);
         if (parsed.biocharge != null) document.getElementById('rd-biocharge').value = Math.round(parsed.biocharge);
         updateLiveReadinessPreview();
@@ -3490,10 +3520,10 @@
         steps: document.getElementById('rd-steps').value !== '' ? parseInt(document.getElementById('rd-steps').value, 10) : null,
         atlZepp: document.getElementById('rd-atl-zepp').value !== '' ? Number(document.getElementById('rd-atl-zepp').value) : null,
         ctlZepp: document.getElementById('rd-ctl-zepp').value !== '' ? Number(document.getElementById('rd-ctl-zepp').value) : null,
-        sleepHrs: document.getElementById('rd-sleep-hrs').value !== '' ? Number(document.getElementById('rd-sleep-hrs').value) : null,
+        sleepHrs: parseHMInput(document.getElementById('rd-sleep-hrs').value),
         sleepEff: document.getElementById('rd-sleep-eff').value !== '' ? Number(document.getElementById('rd-sleep-eff').value) : null,
-        sleepDeep: document.getElementById('rd-sleep-deep').value !== '' ? Number(document.getElementById('rd-sleep-deep').value) : null,
-        sleepRem: document.getElementById('rd-sleep-rem').value !== '' ? Number(document.getElementById('rd-sleep-rem').value) : null,
+        sleepDeep: parseHMInput(document.getElementById('rd-sleep-deep').value),
+        sleepRem: parseHMInput(document.getElementById('rd-sleep-rem').value),
         soreness: rdFormSubj.soreness, energy: rdFormSubj.energy, stress: rdFormSubj.stress, mood: rdFormSubj.mood,
         knee: Number(document.getElementById('rd-knee').value) || 0,
         note: document.getElementById('rd-note').value.trim(), isDemo: false,
@@ -3509,9 +3539,9 @@
       if (found) {
         document.getElementById('rd-hrv').value = found.hrv ?? ''; document.getElementById('rd-rhr').value = found.rhr ?? '';
         document.getElementById('rd-biocharge').value = found.biocharge ?? ''; document.getElementById('rd-resp').value = found.respRate ?? '';
-        document.getElementById('rd-steps').value = found.steps ?? ''; document.getElementById('rd-atl-zepp').value = found.atlZepp ?? ''; document.getElementById('rd-ctl-zepp').value = found.ctlZepp ?? ''; document.getElementById('rd-sleep-hrs').value = found.sleepHrs ?? '';
-        document.getElementById('rd-sleep-eff').value = found.sleepEff ?? ''; document.getElementById('rd-sleep-deep').value = found.sleepDeep ?? '';
-        document.getElementById('rd-sleep-rem').value = found.sleepRem ?? ''; document.getElementById('rd-knee').value = found.knee ?? 0;
+        document.getElementById('rd-steps').value = found.steps ?? ''; document.getElementById('rd-atl-zepp').value = found.atlZepp ?? ''; document.getElementById('rd-ctl-zepp').value = found.ctlZepp ?? ''; document.getElementById('rd-sleep-hrs').value = hmInputValue(found.sleepHrs);
+        document.getElementById('rd-sleep-eff').value = found.sleepEff ?? ''; document.getElementById('rd-sleep-deep').value = hmInputValue(found.sleepDeep);
+        document.getElementById('rd-sleep-rem').value = hmInputValue(found.sleepRem); document.getElementById('rd-knee').value = found.knee ?? 0;
         document.getElementById('rd-knee-val').textContent = found.knee ?? 0; document.getElementById('rd-note').value = found.note || '';
         rdFormSubj = { soreness: found.soreness, energy: found.energy, stress: found.stress, mood: found.mood };
         initSegmentedControls();
@@ -4286,7 +4316,7 @@
           <td style="font-weight:700;color:${m.color};">${m.label}</td>
           <td><div style="font-weight:700;">${esc(w.title)}</div><div class="flex-wrap" style="margin-top:2px;"><span class="badge ${aud.badgeCls}">${aud.label}</span>${aud.score!=null&&aud.code!=='planned'?`<span class="score-pill ${aud.score>=85?'pill-good':aud.score>=60?'pill-warn':'pill-bad'}">${aud.score}/100</span>`:''}</div></td>
           <td class="mono text-right">${hasDistance(w)?dist.toFixed(1)+' km':'—'}</td>
-          <td class="mono text-right">${mins}m</td>
+          <td class="mono text-right">${fmtDur(w)}</td>
           <td class="mono text-right">${pv}</td>
           <td class="mono text-right">${w.hrAvg||'--'}</td>
           <td class="mono text-right"><strong>${w.tss||calc.tss}</strong></td>
@@ -4358,7 +4388,7 @@
           // destaque é duração, FC e calorias.
           const distPdf = hasDistance(w), donePdf = w.status === 'completed' || w.status === 'partial';
           const meta = donePdf
-            ? [`Feito ${w.actualMin||w.planMin||0} min`, distPdf && w.distKm ? `${w.distKm} km` : '', w.hrAvg ? `FC ${w.hrAvg}` : '', w.hrMax ? `máx ${w.hrMax}` : '', w.cal ? `${w.cal} kcal` : ''].filter(Boolean).join(' · ')
+            ? [`Feito ${fmtDur(w)}`, distPdf && w.distKm ? `${w.distKm} km` : '', w.hrAvg ? `FC ${w.hrAvg}` : '', w.hrMax ? `máx ${w.hrMax}` : '', w.cal ? `${w.cal} kcal` : ''].filter(Boolean).join(' · ')
             : [`${w.planMin||0} min`, distPdf && w.targetPace ? `Pace ${esc(w.targetPace)}` : '', targetMaxHr ? `FC ≤ ${targetMaxHr} bpm` : '', distPdf && w.distKm ? `${w.distKm} km` : ''].filter(Boolean).join(' · ');
           // v13 — prescrição COMPLETA do desc, em linhas, sem truncar: todos
           // os exercícios, repetições e tempos aparecem no PDF.
@@ -4669,6 +4699,8 @@
       const hrW = parts.filter(x => x.hrAvg && x.actualMin);
       brick.status = 'completed'; brick.sport = 'brick';
       brick.actualMin = mins || brick.actualMin;
+      const secs = parts.reduce((a, x) => a + (Number(x.actualSec) || (Number(x.actualMin) || 0) * 60), 0);
+      if (secs) brick.actualSec = secs;
       brick.distKm = dist ? Number(dist.toFixed(2)) : brick.distKm;
       const bike = parts.find(x => x.sport === 'bike'), run = parts.find(x => x.sport === 'run');
       if (bike?.distKm != null) brick.brickBkm = bike.distKm;
@@ -4688,6 +4720,16 @@
     // concluidas soltas no mesmo dia (a corrida pode ter roubado o
     // planejado de amanha pelo fallback antigo). Funde no brick e
     // restaura o planejado futuro roubado.
+    function tombstoneWorkout(w) {
+      if (!Array.isArray(state.deletedWorkoutIds)) state.deletedWorkoutIds = [];
+      [w?.id, w?.intervalsId != null ? 'icu:' + w.intervalsId : null].filter(Boolean).forEach(k => {
+        if (!state.deletedWorkoutIds.includes(String(k))) state.deletedWorkoutIds.push(String(k));
+      });
+    }
+    function isTombstoned(id, intervalsId) {
+      const list = Array.isArray(state.deletedWorkoutIds) ? state.deletedWorkoutIds : [];
+      return list.includes(String(id)) || (intervalsId != null && list.includes('icu:' + intervalsId));
+    }
     function repairBrickMisassignment() {
       let changed = 0;
       const today = localISO();
@@ -4696,15 +4738,30 @@
       // inicial — sem isso o historico mostra brick + bike + corrida.
       // So remove o que casa com uma perna do brick (intervalsId ou
       // modalidade + duracao quase igual), nunca um 2o treino legitimo do dia.
-      state.workouts.filter(w => w.sport === 'brick' && w.status === 'completed' && Array.isArray(w.brickParts) && w.brickParts.length).forEach(brick => {
+      state.workouts.filter(w => w.sport === 'brick' && w.status === 'completed').forEach(brick => {
         const d = (brick.date || '').split('T')[0];
         const fbBase = cleanUrl(state.config?.firebaseUrl);
-        brick.brickParts.forEach(part => {
-          const dup = state.workouts.find(w => w !== brick && w.sport === part.sport && (w.status === 'completed' || w.status === 'partial')
-            && (w.date || '').split('T')[0] === d
-            && ((part.intervalsId != null && String(w.intervalsId) === String(part.intervalsId))
-              || (part.actualMin != null && Math.abs((Number(w.actualMin) || 0) - Number(part.actualMin)) <= 2)));
-          if (!dup) return;
+        const legs = state.workouts.filter(w => w !== brick && (w.sport === 'bike' || w.sport === 'run')
+          && (w.status === 'completed' || w.status === 'partial') && (w.date || '').split('T')[0] === d);
+        const parts = Array.isArray(brick.brickParts) ? brick.brickParts : [];
+        // v29: fontes divergem na duracao (Intervals recalcula, Health Sync
+        // traz o fiel) — casa por intervalsId, distancia da perna, ou pela
+        // SOMA das duas pernas perto do total do brick. Sem brickParts
+        // tambem absorve. Segundo treino legitimo (soma longe do total)
+        // fica intacto.
+        const bikeLeg = legs.find(w => w.sport === 'bike'), runLeg = legs.find(w => w.sport === 'run');
+        const sumMin = (Number(bikeLeg?.actualMin) || 0) + (Number(runLeg?.actualMin) || 0);
+        const brickMin = Number(brick.actualMin) || 0;
+        const sumMatches = bikeLeg && runLeg && brickMin > 0 && Math.abs(sumMin - brickMin) <= Math.max(8, brickMin * 0.18) && (!parts.length || legs.some(w => { const pt = parts.find(x => x.sport === w.sport); const km = w.sport === 'bike' ? brick.brickBkm : brick.brickRkm; return (pt?.intervalsId != null && String(w.intervalsId) === String(pt.intervalsId)) || (km != null && w.distKm != null && Math.abs(Number(w.distKm) - Number(km)) <= Math.max(0.5, Number(km) * 0.15)); }));
+        legs.forEach(dup => {
+          const part = parts.find(x => x.sport === dup.sport);
+          const legKm = dup.sport === 'bike' ? brick.brickBkm : brick.brickRkm;
+          const isDup = sumMatches
+            || (part?.intervalsId != null && String(dup.intervalsId) === String(part.intervalsId))
+            || (part?.actualMin != null && Math.abs((Number(dup.actualMin) || 0) - Number(part.actualMin)) <= Math.max(5, Number(part.actualMin) * 0.4))
+            || (legKm != null && dup.distKm != null && Math.abs(Number(dup.distKm) - Number(legKm)) <= Math.max(0.5, Number(legKm) * 0.15));
+          if (!isDup) return;
+          tombstoneWorkout(dup);
           state.workouts = state.workouts.filter(w => w !== dup);
           if (fbBase && dup.id) fetch(`${fbBase}/treinos/${encodeURIComponent(dup.id)}.json`, { method: 'DELETE' }).catch(() => {});
           changed++;
@@ -4730,6 +4787,7 @@
           }
         });
         mergeBrickParts(brick, [bike, run]);
+        tombstoneWorkout(bike); tombstoneWorkout(run);
         state.workouts = state.workouts.filter(w => w !== bike && w !== run);
         const fbBase = cleanUrl(state.config?.firebaseUrl);
         if (fbBase) [bike, run].forEach(part => fetch(`${fbBase}/treinos/${encodeURIComponent(part.id)}.json`, { method: 'DELETE' }).catch(() => {}));
@@ -4764,7 +4822,7 @@
             const bikeA = norm.find(x => x.sp === 'bike'), runA = norm.find(x => x.sp === 'run');
             if (!bikeA || !runA) return;
             const partOf = ({ a, sp }) => ({ intervalsId: a.id, sport: sp,
-              actualMin: Math.max(1, Math.round(Number(a.moving_time || a.elapsed_time || 0) / 60)),
+              actualMin: Math.max(1, Math.round(Number(a.moving_time || a.elapsed_time || 0) / 60)), actualSec: Number(a.moving_time || a.elapsed_time || 0) || null,
               distKm: a.distance ? Number((a.distance / 1000).toFixed(2)) : null,
               hrAvg: a.average_heartrate ? Math.round(a.average_heartrate) : null,
               hrMax: a.max_heartrate ? Math.round(a.max_heartrate) : null,
@@ -4777,6 +4835,7 @@
           });
           for (const a of acts) {
             if (skipActIds.has(String(a.id))) continue;
+            if (isTombstoned('icu-' + a.id, a.id) && !state.workouts.some(w => w.sport === 'brick' && Array.isArray(w.brickParts) && w.brickParts.some(x => String(x.intervalsId) === String(a.id)))) continue; // v29 lapide
             if (!a?.id) continue;
             const sec = Number(a.moving_time || a.elapsed_time || 0);
             if (sec < 300) continue;
@@ -4805,7 +4864,7 @@
             // 40 min, FC máx 121; Intervals 14 min). gpxCorrected vira um subconjunto.
             const hsGpx = old && old.gpxCorrected && old.distKm != null && old.actualMin != null;
             const keepMeasured = hsGpx || isHealthSyncRecord(old);
-            const nw = { ...(old||{}), id: old?old.id:('icu-'+a.id), intervalsId: a.id, week: getWeekFromDate(dStr), date: dStr, sport: sp, title: (old&&!String(old.id||'').startsWith('icu-'))?old.title:(a.name||'Treino'), desc: old?.desc||'Intervals.icu', planMin: old?.planMin||mins, actualMin: (keepMeasured && old.actualMin != null) ? old.actualMin : mins, distKm: (keepMeasured && old.distKm != null) ? old.distKm : distKm, hrAvg: (keepMeasured && old.hrAvg != null) ? old.hrAvg : (a.average_heartrate?Math.round(a.average_heartrate):(old?.hrAvg||null)), hrMax: (keepMeasured && old.hrMax != null) ? old.hrMax : (a.max_heartrate?Math.round(a.max_heartrate):(old?.hrMax||null)), cal: (keepMeasured && old.cal != null) ? old.cal : (a.calories!=null?Math.round(a.calories):(old?.cal??null)), decoupling: a.decoupling!=null?Number(Number(a.decoupling).toFixed(1)):(old?.decoupling??null), rpe: old?.rpe!=null?old.rpe:(a.perceived_exertion!=null?Math.round(a.perceived_exertion):null), zones: zonesFromIntervals(a, old), bikeWatts: a.icu_average_watts?Math.round(a.icu_average_watts):(a.average_watts?Math.round(a.average_watts):(old?.bikeWatts||null)), bikeNP: a.icu_weighted_avg_watts?Math.round(a.icu_weighted_avg_watts):(a.weighted_avg_watts?Math.round(a.weighted_avg_watts):(old?.bikeNP||null)), bikeCad: (sp==='bike'||sp==='brick')&&a.average_cadence?Math.round(a.average_cadence):(old?.bikeCad||null), bikeElev: (sp==='bike'||sp==='brick')&&a.total_elevation_gain!=null?Math.round(a.total_elevation_gain):(old?.bikeElev??null), bikeTemp: (sp==='bike'||sp==='brick')&&a.average_temp!=null?Math.round(a.average_temp):(old?.bikeTemp??null), runCad: sp==='run'&&a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):(old?.runCad||null), status: 'completed', comments: old?.comments||[], updatedAt: Date.now() };
+            const nw = { ...(old||{}), id: old?old.id:('icu-'+a.id), intervalsId: a.id, week: getWeekFromDate(dStr), date: dStr, sport: sp, title: (old&&!String(old.id||'').startsWith('icu-'))?old.title:(a.name||'Treino'), desc: old?.desc||'Intervals.icu', planMin: old?.planMin||mins, actualMin: (keepMeasured && old.actualMin != null) ? old.actualMin : mins, actualSec: (keepMeasured && old.actualSec != null) ? old.actualSec : sec, distKm: (keepMeasured && old.distKm != null) ? old.distKm : distKm, hrAvg: (keepMeasured && old.hrAvg != null) ? old.hrAvg : (a.average_heartrate?Math.round(a.average_heartrate):(old?.hrAvg||null)), hrMax: (keepMeasured && old.hrMax != null) ? old.hrMax : (a.max_heartrate?Math.round(a.max_heartrate):(old?.hrMax||null)), cal: (keepMeasured && old.cal != null) ? old.cal : (a.calories!=null?Math.round(a.calories):(old?.cal??null)), decoupling: a.decoupling!=null?Number(Number(a.decoupling).toFixed(1)):(old?.decoupling??null), rpe: old?.rpe!=null?old.rpe:(a.perceived_exertion!=null?Math.round(a.perceived_exertion):null), zones: zonesFromIntervals(a, old), bikeWatts: a.icu_average_watts?Math.round(a.icu_average_watts):(a.average_watts?Math.round(a.average_watts):(old?.bikeWatts||null)), bikeNP: a.icu_weighted_avg_watts?Math.round(a.icu_weighted_avg_watts):(a.weighted_avg_watts?Math.round(a.weighted_avg_watts):(old?.bikeNP||null)), bikeCad: (sp==='bike'||sp==='brick')&&a.average_cadence?Math.round(a.average_cadence):(old?.bikeCad||null), bikeElev: (sp==='bike'||sp==='brick')&&a.total_elevation_gain!=null?Math.round(a.total_elevation_gain):(old?.bikeElev??null), bikeTemp: (sp==='bike'||sp==='brick')&&a.average_temp!=null?Math.round(a.average_temp):(old?.bikeTemp??null), runCad: sp==='run'&&a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):(old?.runCad||null), status: 'completed', comments: old?.comments||[], updatedAt: Date.now() };
             const c = calcWorkoutMetrics(nw); nw.tss = a.icu_training_load?Math.round(a.icu_training_load):c.tss; nw.ifactor = a.icu_intensity?Number((a.icu_intensity/100).toFixed(2)):c.ifactor; nw.vi = a.icu_variability_index?Number(Number(a.icu_variability_index).toFixed(2)):c.vi; nw.ef = c.ef;
             autoLogGearForWorkout(nw);
             if (idx >= 0) state.workouts[idx] = nw; else state.workouts.push(nw);
@@ -4865,7 +4924,7 @@
         // uma edição local mais nova; empate/sem carimbo prefere o local.
         const newerWins = (local, remote) => { const lTs = Number(local?.updatedAt) || 0, rTs = Number(remote?.updatedAt) || 0; return rTs > lTs || (rTs > 0 && !lTs); };
         if (r1.ok) { const d = await r1.json(); if (d) Object.values(d).forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); if (i>=0) { if (newerWins(state.readiness[i], r)) state.readiness[i]=r; } else state.readiness.push(r); }); state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); }
-        if (r2.ok) { const d = await r2.json(); if (d) Object.values(d).forEach(w => { if (!w?.id) return; const i = state.workouts.findIndex(x=>x.id===w.id); if (i>=0) { if (newerWins(state.workouts[i], w)) state.workouts[i]=w; } else state.workouts.push(w); }); }
+        if (r2.ok) { const d = await r2.json(); if (d) Object.values(d).forEach(w => { if (!w?.id || isTombstoned(w.id, w.intervalsId)) return; const i = state.workouts.findIndex(x=>x.id===w.id); if (i>=0) { if (newerWins(state.workouts[i], w)) state.workouts[i]=w; } else state.workouts.push(w); }); }
         if (r3 && r3.ok) { const d = await r3.json(); if (d) { const remote = Array.isArray(d) ? d : Object.values(d); remote.forEach(g => { if (!g?.id) return; const i = state.gear.findIndex(x=>x.id===g.id); if (i>=0) { if (newerWins(state.gear[i], g)) state.gear[i]=g; } else state.gear.push(g); }); } }
         dedupeWorkouts(); repairBrickMisassignment(); // v25
         saveState(); renderAll(); if (!silent) toast('Firebase sincronizado.', 'ok');
