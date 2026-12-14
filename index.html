@@ -4525,6 +4525,10 @@
         const sorted = [...list].sort((a, b) => workoutRichness(b) - workoutRichness(a));
         const keep = sorted[0];
         for (const dup of sorted.slice(1)) {
+          // v33: identidades distintas no Intervals = treinos distintos
+          // no mesmo dia (ex.: 2 corridas). Nunca fundir.
+          if (keep.intervalsId && dup.intervalsId && String(keep.intervalsId) !== String(dup.intervalsId)) continue;
+          if (keep.intervalsEventId && dup.intervalsEventId && String(keep.intervalsEventId) !== String(dup.intervalsEventId)) continue;
           mergeMissingFields(keep, dup);
           removeIds.add(dup.id);
           if (fb && dup.id) fetch(`${fb}/treinos/${encodeURIComponent(dup.id)}.json`, { method: 'DELETE' }).catch(() => {});
@@ -4829,7 +4833,7 @@
     // mostra a linha de zonas do treino quando marcada.
     function generateWeeklyPDF() {
       const v = document.getElementById('pdf-week-select').value, incD = document.getElementById('pdf-inc-done').checked, incZ = document.getElementById('pdf-inc-zones').checked;
-      const list = (v==='all'?[...state.workouts]:state.workouts.filter(w=>String(w.week)===String(v))).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+      const list = (v==='all'?[...state.workouts]:state.workouts.filter(w=>String(w.week)===String(v))).sort((a,b)=>{ const ka=(a.date||'')+'T'+(String(a.startLocal||'').split('T')[1]||'99:99'), kb=(b.date||'')+'T'+(String(b.startLocal||'').split('T')[1]||'99:99'); return ka.localeCompare(kb); }); // v33: manha antes da tarde
       const WEEKDAYS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
       const byDay = {};
       list.forEach(w => { const d = (w.date||'').split('T')[0]; if (!d) return; (byDay[d] = byDay[d] || []).push(w); });
@@ -5017,6 +5021,15 @@
     // - Retorna { created, updated } para o toast do sync.
     function mergeIntervalsEvents(events) {
       let created = 0, updated = 0;
+      // v33 — INVARIANTE: planejados distintos do mesmo dia coexistem.
+      // Um treino ja casado/criado para um evento NESTE sync (ou ja
+      // vinculado a OUTRO intervalsEventId) nunca pode ser recasado por
+      // outro evento. Sem isso, o fallback da v22 (unico planejado do
+      // dia) fazia o evento da tarde sobrescrever o da manha quando o
+      // dia comecava com um unico planejado local (seed): semana 2
+      // perdeu bike/limiar/bike longa/corrida longa/brick no PDF.
+      const claimed = new Set();
+      const freeForEvent = (w, evId) => !claimed.has(w) && (w.intervalsEventId == null || String(w.intervalsEventId) === String(evId));
       if (!Array.isArray(events)) return { created, updated };
       const WORKOUT_TYPES = ['Ride', 'Run', 'Swim', 'Workout'];
       for (const ev of events) {
@@ -5039,7 +5052,7 @@
         if (idx < 0) {
           const sameDay = state.workouts
             .map((w, i) => ({ w, i }))
-            .filter(({ w }) => w.sport === sp && String(w.date || '').split('T')[0] === dStr);
+            .filter(({ w }) => freeForEvent(w, ev.id) && w.sport === sp && String(w.date || '').split('T')[0] === dStr);
           if (sameDay.length) {
             const isPlanned = ({ w }) => w.status === 'planned';
             const byName = sameDay.find(({ w }) => isPlanned({ w }) && ev.name && String(w.title || '').trim().toLowerCase() === String(ev.name).trim().toLowerCase());
@@ -5049,7 +5062,7 @@
             // evento de forca atualizado no Intervals). Se houver um
             // unico planejado no dia, ele e o mesmo treino: casa nele.
             const plannedDay = state.workouts.map((w, i) => ({ w, i }))
-              .filter(({ w }) => w.status === 'planned' && String(w.date || '').split('T')[0] === dStr);
+              .filter(({ w }) => freeForEvent(w, ev.id) && w.status === 'planned' && String(w.date || '').split('T')[0] === dStr);
             if (plannedDay.length === 1) idx = plannedDay[0].i;
             else if (plannedDay.length > 1) {
               const rest = plannedDay.find(({ w }) => /descanso|mobilidade|recupera/i.test(w.title || ''));
@@ -5062,6 +5075,8 @@
           // v24: nao sobrescreve o executado (duracao/FC/status ficam),
           // mas titulo e descricao sao a PRESCRICAO: se o treinador
           // mudou o evento no Intervals, o programa mostra a nova.
+          claimed.add(w);
+          if (ev.start_date_local) w.startLocal = ev.start_date_local;
           if (w.status === 'completed' || w.status === 'partial') {
             w.intervalsEventId = ev.id;
             if (ev.name) w.title = ev.name;
@@ -5086,7 +5101,9 @@
             blocks: makeBlocks(15, 70, 15, 'Aquec.', 'Principal', 'Solto'),
             comments: [], updatedAt: Date.now()
           };
+          if (ev.start_date_local) nw.startLocal = ev.start_date_local;
           state.workouts.push(nw);
+          claimed.add(nw);
           created++;
         }
       }
