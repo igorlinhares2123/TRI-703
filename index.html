@@ -723,7 +723,7 @@
 
       <div class="sidebar-footer">
         <div class="meta-row"><span>FC Máx / FTP</span><strong class="mono" id="sb-zones">192 bpm / 200 W</strong></div>
-        <button class="btn-3d btn-3d-blue btn-3d-sm" style="width:100%;" onclick="copyAllForGemini()">Copiar resumo</button>
+        <button class="btn-3d btn-3d-blue btn-3d-sm" style="width:100%;" onclick="openCopyWeekModal()">Copiar semana</button>
         <button class="btn-3d btn-3d-green btn-3d-sm" style="width:100%;" onclick="quickPasteGeminiUpdate()">Colar plano</button>
         <button class="btn-3d btn-3d-light btn-3d-sm" style="width:100%;" onclick="openWeeklyPdfModal()">PDF da semana</button>
         <button class="btn-3d btn-3d-light btn-3d-sm" style="width:100%;" onclick="openGlossaryList()">Glossário</button>
@@ -774,9 +774,9 @@
 
             <div class="card full-telemetry-block" style="padding:14px 16px;">
               <div class="grid-3" style="gap:10px;">
-                <button class="btn-3d btn-3d-blue" onclick="copyAllForGemini()">
+                <button class="btn-3d btn-3d-blue" onclick="openCopyWeekModal()">
                   <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                  <span>Copiar resumo</span>
+                  <span>Copiar semana</span>
                 </button>
                 <button class="btn-3d btn-3d-green" onclick="quickPasteGeminiUpdate()">
                   <svg class="ico" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
@@ -1233,6 +1233,23 @@
           <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeGeminiImportModal()">Cancelar</button>
           <button type="button" class="btn-3d btn-3d-green" onclick="applyPastedGeminiJson()">Salvar</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="copy-week-modal" onclick="if(event.target===this) closeCopyWeekModal()">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-head">
+        <div><strong style="font-size:14px;">Copiar semana</strong></div>
+        <button class="btn-3d btn-3d-light btn-3d-sm" onclick="closeCopyWeekModal()">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="label">Qual semana copiar?</label>
+          <select class="select" id="copy-week-select" onchange="updateCopyWeekPreview()"></select>
+        </div>
+        <div class="banner banner-blue" id="copy-week-info">--</div>
+        <div class="flex-between"><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeCopyWeekModal()">Cancelar</button><button type="button" class="btn-3d btn-3d-blue" onclick="copySelectedWeek()">Copiar</button></div>
       </div>
     </div>
   </div>
@@ -4884,8 +4901,8 @@
     }
     function copyWeeklyReportForGemini() {
       const wk = parseInt(document.getElementById('rep-week-select').value, 10)||1;
-      copyTextFallback(`# FECHAMENTO SEMANA ${wk}\n` + state.workouts.filter(w=>w.week===wk).map(w=>`- [${w.date}] (${w.id}) ${w.title} -> ${auditWorkout(w).label} (${w.actualMin||0}/${w.planMin}m)`).join('\n'));
-      toast('Fechamento copiado.', 'ok');
+      copyTextFallback(buildWeekCopyText(wvAddDaysISO('2026-12-07', (wk - 1) * 7)));
+      toast('Semana copiada.', 'ok');
     }
 
     function cleanUrl(u) { return (u||'').trim().replace(/\/+$/,''); }
@@ -4917,29 +4934,170 @@
     }
     function saveAthleteProfileNotes() { state.config.athleteNotes = document.getElementById('cfg-athlete-notes').value.trim(); saveState(); toast('Regras salvas.', 'ok'); }
 
-    function copyAllForGemini() {
-      const pmc = computePMC(), sortedRd = [...state.readiness].sort((a,b)=>b.date.localeCompare(a.date));
-      const done = state.workouts.filter(w=>w.status==='completed'||w.status==='partial').sort((a,b)=>a.date.localeCompare(b.date));
-      const planned = state.workouts.filter(w=>w.status==='planned').sort((a,b)=>a.date.localeCompare(b.date));
-      const md = [
-        `# TRI 70.3 (${new Date().toLocaleDateString('pt-BR')})`,
-        `FC Máx: ${state.config.hrMax} bpm · FTP: ${state.config.ftp} W`,
-        state.config.athleteNotes ? `Regras Fixas: ${state.config.athleteNotes}` : '',
-        `## Prontidão (7d)`,
-        ...sortedRd.slice(0,7).map(r => { const ev = evaluateReadiness(r); return `- [${r.date}] Score ${ev.total}/100 (${ev.status}) | VFC ${fmtVal(r.hrv, 'ms')} (${ev.hrvPct != null ? ev.hrvPct + '%' : 'sem dado'}) | FCR ${fmtVal(r.rhr, 'bpm')} (${ev.rhrDelta != null ? ev.rhrDelta : 'sem dado'}) | Sono ${fmtHM(totalSleepHrs(r))}${napLabel(r) ? ' · ' + napLabel(r) : ''} (${fmtVal(r.sleepEff, '%')}) | Joelho ${r.knee ?? '—'}/10`; }),
-        `## PMC & Peaks`,
-        `CTL ${pmc.current.ctl} · ATL ${pmc.current.atl} · TSB ${pmc.current.tsb} · Ramp ${pmc.rampRate}/sem`,
-        `Peaks Bike: ${state.peaks.bike.p5}/${state.peaks.bike.p20}/${state.peaks.bike.p60}W | Peaks Run: ${fmtPace(state.peaks.run.r1k)}/${fmtPace(state.peaks.run.r5k)}/${fmtPace(state.peaks.run.r10k)}`,
-        `## Realizados (${done.length})`,
-        ...done.slice(-12).map(w => `- [${w.date}] (${w.id}) ${SPORT_META[w.sport]?.label}: ${w.title} | ${w.distKm?w.distKm+'km ':''}${w.actualMin||w.planMin}m | FC ${w.hrAvg||'--'} | TSS ${w.tss||calcWorkoutMetrics(w).tss} | Nota ${getExecutionScore(w)}/100`),
-        `## Planejados (${planned.length})`,
-        ...planned.map(w => `- [${w.date}] (ID:${w.id} | Sem ${w.week}) ${SPORT_META[w.sport]?.label}: ${w.title} | ${w.planMin}m | ${w.zone||'Z2'} | ${w.desc}`),
-        `---`,
-        `Devolva o JSON com "workouts": [...] para eu aplicar no programa.`
-      ].filter(Boolean).join('\n');
-      copyTextFallback(md);
-      toast('Copiado. Cole na conversa.', 'ok');
+    /* CW34-START — v34: "Copiar semana" (pedido de Igor, 16/12/2026).
+       Causa raiz do formato antigo: copyAllForGemini despejava prontidao
+       solta, PMC, peaks, ultimos 12 treinos de qualquer semana e todos os
+       planejados futuros com IDs/JSON — numero sem contexto do dia.
+       Trava: o texto sai SOMENTE da semana escolhida (seg-dom), dia a dia,
+       com como acordei + planejado x feito + reacao do dia seguinte;
+       sem IDs internos, peaks, PMC detalhado ou pedido de JSON.
+       Sem dado fiel = "sem dado", nunca numero inventado. */
+    function cwWeekLabel(monday) {
+      const start = new Date('2026-12-07T12:00:00'), cur = new Date(monday + 'T12:00:00');
+      const diff = Math.round((cur - start) / 86400000);
+      const fmtD = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+      const range = fmtD(monday) + ' a ' + fmtD(wvAddDaysISO(monday, 6));
+      return (diff >= 0 && diff % 7 === 0) ? `Semana ${diff / 7 + 1} (${range})` : `Semana de ${range}`;
     }
+    function cwAvailableMondays() {
+      const set = new Set();
+      for (let i = 0; i < 4; i++) set.add(wvAddDaysISO('2026-12-07', i * 7));
+      set.add(wvMondayISO(localISO()));
+      (state.workouts || []).forEach(w => { const d = String(w.date || '').split('T')[0]; if (d) set.add(wvMondayISO(d)); });
+      (state.readiness || []).forEach(r => { if (r && r.date) set.add(wvMondayISO(r.date)); });
+      return [...set].sort();
+    }
+    function openCopyWeekModal() {
+      const sel = document.getElementById('copy-week-select');
+      const cur = wvMondayISO(localISO());
+      sel.innerHTML = cwAvailableMondays().map(m =>
+        `<option value="${m}"${m === cur ? ' selected' : ''}>${cwWeekLabel(m)}${m === cur ? ' — atual' : ''}</option>`).join('');
+      updateCopyWeekPreview();
+      document.getElementById('copy-week-modal').classList.add('open');
+    }
+    function closeCopyWeekModal() { document.getElementById('copy-week-modal').classList.remove('open'); }
+    function updateCopyWeekPreview() {
+      const monday = document.getElementById('copy-week-select').value;
+      const sunday = wvAddDaysISO(monday, 6), today = localISO();
+      const list = (state.workouts || []).filter(w => { const d = String(w.date || '').split('T')[0]; return d >= monday && d <= sunday; });
+      const done = list.filter(w => w.status === 'completed' || w.status === 'partial').length;
+      const estado = today < monday ? 'semana futura, só planejado' : today > sunday ? 'semana encerrada' : 'semana em andamento, com o resto planejado';
+      document.getElementById('copy-week-info').textContent =
+        `${cwWeekLabel(monday)} · ${list.length} treinos (${done} feitos) · ${estado}.`;
+    }
+    function copySelectedWeek() {
+      const monday = document.getElementById('copy-week-select').value;
+      copyTextFallback(buildWeekCopyText(monday));
+      closeCopyWeekModal();
+      toast('Semana copiada. Cole na conversa.', 'ok');
+    }
+    // Compatibilidade: qualquer chamador antigo abre o seletor novo.
+    function copyAllForGemini() { openCopyWeekModal(); }
+
+    function buildWeekCopyText(mondayISO, todayISO) {
+      const monday = wvMondayISO(mondayISO), sunday = wvAddDaysISO(monday, 6);
+      const today = todayISO || localISO();
+      const fmtD = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+      const WD = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+      const sd = v => (v === null || v === undefined || v === '' || (typeof v === 'number' && isNaN(v))) ? 'sem dado' : v;
+      const pmcByDay = {};
+      try { computePMC().days.forEach(d => { pmcByDay[d.date] = d; }); } catch (e) { /* sem PMC: ATL/CTL viram sem dado */ }
+      const rdByDay = {};
+      (state.readiness || []).forEach(r => { if (r && r.date && !r.isDemo) rdByDay[r.date] = r; });
+      const wkByDay = {};
+      (state.workouts || []).forEach(w => {
+        const d = String(w.date || '').split('T')[0];
+        if (d >= monday && d <= sunday) (wkByDay[d] = wkByDay[d] || []).push(w);
+      });
+      Object.values(wkByDay).forEach(l => l.sort((a, b) =>
+        String(a.startLocal || '').localeCompare(String(b.startLocal || ''))));
+      const morningLine = iso => {
+        const r = rdByDay[iso], pmc = pmcByDay[iso];
+        const atlCtl = pmc ? `ATL ${pmc.atl} · CTL ${pmc.ctl}` : 'ATL/CTL sem dado';
+        if (!r) return `Como acordei: sem dado · ${atlCtl}`;
+        let ev = null; try { ev = evaluateReadiness(r, pmc ? pmc.atl : null); } catch (e) { ev = null; }
+        const bio = ev && ev.bioScore != null ? ev.bioScore + (ev.bioEstimated ? ' (calculado)' : '') : 'sem dado';
+        const sleep = totalSleepHrs(r);
+        return `Como acordei: prontidão ${ev ? ev.total + '/100' : 'sem dado'} · BioCharge ${bio} · sono ${sleep != null ? fmtHM(sleep) : 'sem dado'}${napLabel(r) ? ' (' + napLabel(r).toLowerCase() + ')' : ''} · VFC ${sd(r.hrv != null ? r.hrv + 'ms' : null)} · FCR ${sd(r.rhr != null ? r.rhr + 'bpm' : null)} · respiração ${sd(r.respRate != null ? String(r.respRate).replace('.', ',') + ' rpm' : null)} · joelho ${r.knee != null ? r.knee + '/10' : 'sem dado'} · ${atlCtl}`;
+      };
+      const plannedLine = w => {
+        const sp = (SPORT_META[w.sport] || {}).label || w.sport || 'Treino';
+        const desc = String(w.desc || '').replace(/\s+/g, ' ').trim();
+        return `Planejado: ${sp} — ${w.title || 'sem título'} · ${w.planMin || 'sem dado'} min${w.zone ? ' · ' + w.zone : ''}${desc ? ' · ' + (desc.length > 220 ? desc.slice(0, 220) + '…' : desc) : ''}`;
+      };
+      const doneLine = w => {
+        if (w.status === 'skipped') return `Feito: PULADO${w.deviationReason ? ' · motivo: ' + w.deviationReason : ''}`;
+        if (w.status === 'planned') {
+          const d = String(w.date || '').split('T')[0];
+          return d < today ? 'Feito: sem registro (planejado vencido)' : 'Feito: ainda não';
+        }
+        const parts = [fmtDur(w)];
+        if (w.distKm) parts.push(String(w.distKm).replace('.', ',') + ' km');
+        if (w.hrAvg) parts.push('FC média ' + w.hrAvg + (w.hrMax ? ' (máx ' + w.hrMax + ')' : ''));
+        const z = w.zones || {}, zSum = ['z1','z2','z3','z4','z5'].reduce((a,k)=>a+(Number(z[k])||0),0);
+        if (zSum > 0) parts.push('zonas ' + ['z1','z2','z3','z4','z5'].filter(k=>Number(z[k])>0)
+          .map(k => k.toUpperCase() + ' ' + Math.round(Number(z[k]) / zSum * 100) + '%').join(' '));
+        const tss = w.tss || calcWorkoutMetrics(w).tss;
+        if (tss) parts.push('TSS ' + tss);
+        const nota = getExecutionScore(w);
+        if (nota != null) parts.push('nota ' + nota + '/100');
+        if (w.status === 'partial') parts.push('PARCIAL');
+        const db = wvDoneBarraRemador(w);
+        if (db.barra.reps != null) parts.push('barra ' + db.barra.reps + ' reps');
+        if (db.remador.sec != null) parts.push('remador ' + db.remador.sec + 's');
+        else if (db.remador.reps != null) parts.push('remador ' + db.remador.reps + ' reps');
+        if (w.pain != null) parts.push('joelho no treino ' + w.pain + '/10');
+        const reason = w.deviationReason || w.note || '';
+        return `Feito: ${parts.join(' · ')}${reason ? ' · ' + reason : ''}`;
+      };
+      const estado = today < monday ? 'semana futura' : today > sunday ? 'semana encerrada' : 'semana em andamento';
+      const out = [`${cwWeekLabel(monday).toUpperCase()} — TRI 70.3`,
+        `Gerado em ${fmtD(today)} · ${estado}`, ''];
+      const rest = [];
+      for (let i = 0; i < 7; i++) {
+        const iso = wvAddDaysISO(monday, i), list = wkByDay[iso] || [];
+        if (iso > today) { list.forEach(w => rest.push({ iso, w })); continue; }
+        const wd = WD[new Date(iso + 'T12:00:00').getDay()];
+        out.push(`${wd} ${fmtD(iso)}`);
+        out.push(morningLine(iso));
+        if (!list.length) out.push('Treino: nenhum planejado/registrado');
+        list.forEach(w => { out.push(plannedLine(w)); out.push(doneLine(w)); });
+        const hadSession = list.some(w => ['completed','partial','skipped'].includes(w.status));
+        if (hadSession) {
+          const next = wvAddDaysISO(iso, 1), nr = rdByDay[next];
+          if (next > today || !nr) out.push('Reação no dia seguinte: sem dado');
+          else {
+            let ev = null; try { ev = evaluateReadiness(nr, pmcByDay[next] ? pmcByDay[next].atl : null); } catch (e) { ev = null; }
+            out.push(`Reação no dia seguinte: joelho ${nr.knee != null ? nr.knee + '/10' : 'sem dado'} · prontidão ${ev ? ev.total + '/100' : 'sem dado'}`);
+          }
+        }
+        out.push('');
+      }
+      if (rest.length) {
+        out.push('RESTO DA SEMANA (planejado)');
+        rest.forEach(({ iso, w }) => {
+          const wd = WD[new Date(iso + 'T12:00:00').getDay()];
+          out.push(`${wd} ${fmtD(iso)} — ${plannedLine(w).replace(/^Planejado: /, '')}`);
+        });
+        out.push('');
+      }
+      // Resumo da semana (mesma conta do painel de volume)
+      const v = computeWeeklyVolume(state.workouts || [], monday);
+      const modLine = (label, mod, km) => {
+        const doneMin = mod.doneSec / 60;
+        const pct = mod.planMin > 0 ? ' (' + Math.round(doneMin / mod.planMin * 100) + '%)' : '';
+        return `${label} ${wvFmtMinSec(mod.doneSec)} de ${mod.planMin} min${pct}` +
+          (km ? ` · ${wvFmtKm(mod.doneKm)} de ${wvFmtKm(mod.planKm)}` : '');
+      };
+      const zPct = z => { const known = z.z1+z.z2+z.z3+z.z4+z.z5; return known > 0 ? Math.round(z.z2 / known * 100) + '%' : 'sem dado'; };
+      const due = Object.entries(wkByDay).filter(([d]) => d <= today).flatMap(([, l]) => l);
+      const adh = due.length ? Math.round(due.reduce((a, w) =>
+        a + (w.status === 'completed' ? 1 : w.status === 'partial' ? 0.5 : 0), 0) / due.length * 100) : null;
+      const debts = (state.debts || []).filter(d => d.status === 'open');
+      out.push('RESUMO DA SEMANA' + (estado === 'semana em andamento' ? ' ATÉ AQUI' : ''));
+      out.push(modLine('Bike', v.mods.bike, true));
+      out.push(modLine('Corrida', v.mods.run, true));
+      out.push(modLine('Natação', v.mods.swim, true));
+      out.push(modLine('Força/circuito', v.mods.strength, false));
+      out.push(modLine('Mobilidade/descanso', v.mods.mobility, false));
+      out.push(`Barra ${v.barra.doneReps != null ? v.barra.doneReps : 'sem dado'} de ${v.barra.planReps != null ? v.barra.planReps : 'sem dado'} reps · Remador ${v.remador.doneSec != null ? v.remador.doneSec + 's' : (v.remador.doneReps != null ? v.remador.doneReps + ' reps' : 'sem dado')} de ${v.remador.planSec != null ? v.remador.planSec + 's' : 'sem dado'}`);
+      out.push(`Z2 feito ${zPct(v.zonesDone)} · Z2 planejado ${zPct(v.zonesPlan)}`);
+      out.push(`Sessões ${v.doneSessions}/${v.sessions} · Adesão ${adh != null ? adh + '%' : 'sem dado'}`);
+      out.push(debts.length ? 'Dívidas abertas: ' + debts.map(d =>
+        `${d.label} (vence ${fmtD(d.dueDate)})`).join(' · ') : 'Dívidas abertas: nenhuma');
+      return out.join('\n');
+    }
+    /* CW34-END */
 
     function openGeminiImportModal() { document.getElementById('gemini-paste-area').value = ''; document.getElementById('gemini-preview-box').classList.add('hidden'); document.getElementById('gemini-import-modal').classList.add('open'); }
     function closeGeminiImportModal() { document.getElementById('gemini-import-modal').classList.remove('open'); }
