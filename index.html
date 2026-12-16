@@ -11,6 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
+  <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados e dividas preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
   <!-- v32: painel de volume semanal (planejado x feito por modalidade, zonas, barra fixa e remador; semana seg-dom com navegacao; sem dado nunca inventado; brick pelas pernas sem duplicar). -->
   <!-- v31: brick fundido absorve tambem o fantasma generico do mesmo dia (Morning Workout/TRAINING, modalidade generica) que casa com o todo/perna/janela, com lapide; segundos de ponta a ponta (merge, salvar manual e todas as telas mostram min:seg). -->
   <!-- v30: exercicios em sequencia de 3 quadros, parados por padrao; toque toca uma repeticao e para; tocar outro pausa o anterior; tamanho proporcional celular/tablet/PC. -->
@@ -1215,7 +1216,7 @@
   <div class="modal-backdrop" id="gemini-import-modal" onclick="if(event.target===this) closeGeminiImportModal()">
     <div class="modal-card">
       <div class="modal-head">
-        <div><strong style="font-size:14px;">Receber atualização</strong><div style="font-size:11px; color:var(--text-muted);">Cole o JSON ou anexe o arquivo.</div></div>
+        <div><strong style="font-size:14px;">Receber atualização</strong><div style="font-size:11px; color:var(--text-muted);">Cole o JSON ou anexe o arquivo. O plano novo <strong>substitui os planejados da semana</strong> (seg–dom); treinos já feitos são preservados.</div></div>
         <button class="btn-3d btn-3d-light btn-3d-sm" onclick="closeGeminiImportModal()">Fechar</button>
       </div>
       <div class="modal-body">
@@ -1227,11 +1228,11 @@
         <div id="gemini-preview-box" class="hidden"></div>
         <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;">
           <input type="checkbox" id="gemini-replace-mode" onchange="previewGeminiJson()" />
-          <span>Substituir toda a agenda</span>
+          <span>Substituir os planejados de <strong>todas</strong> as semanas (não só a do plano)</span>
         </label>
         <div class="flex-between" style="padding-top:8px; border-top:1px solid var(--border);">
           <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeGeminiImportModal()">Cancelar</button>
-          <button type="button" class="btn-3d btn-3d-green" onclick="applyPastedGeminiJson()">Salvar</button>
+          <button type="button" class="btn-3d btn-3d-green" onclick="applyPastedGeminiJson()">Substituir e salvar</button>
         </div>
       </div>
     </div>
@@ -1757,6 +1758,7 @@
         state.seedBaseline = [];
       }
       backfillTimestamps();
+      state.workouts = state.workouts.filter(w => !isTombstoned(w?.id, w?.intervalsId, w?.intervalsEventId)); // v35: lapidado nao volta na abertura
       try { learnFromHistory(); } catch {} // v21: calibra com o historico ja salvo
       if (state.config.dark) document.documentElement.classList.add('dark');
     }
@@ -4547,6 +4549,7 @@
           if (keep.intervalsId && dup.intervalsId && String(keep.intervalsId) !== String(dup.intervalsId)) continue;
           if (keep.intervalsEventId && dup.intervalsEventId && String(keep.intervalsEventId) !== String(dup.intervalsEventId)) continue;
           mergeMissingFields(keep, dup);
+          tombstoneWorkout(dup); // v35: duplicado unido nao ressuscita por sync
           removeIds.add(dup.id);
           if (fb && dup.id) fetch(`${fb}/treinos/${encodeURIComponent(dup.id)}.json`, { method: 'DELETE' }).catch(() => {});
         }
@@ -4716,6 +4719,7 @@
         comments: modalCommentsTemp, gearId, gearLoggedKm: (gearId && distKm && (status==='completed'||status==='partial')) ? distKm : 0
       };
       const m = calcWorkoutMetrics(w); w.tss = m.tss; w.ifactor = m.ifactor; w.vi = m.vi; w.ef = m.ef;
+      untombstoneWorkout(id); // v35: salvar a mao e decisao explicita do Igor
       const idx = state.workouts.findIndex(x => x.id === id);
       const prevStatus = idx >= 0 ? state.workouts[idx].status : null;
       if (idx >= 0) state.workouts[idx] = w; else state.workouts.push(w);
@@ -4728,6 +4732,8 @@
 
     async function deleteModalWorkout() {
       const id = document.getElementById('wf-id').value;
+      const gone = state.workouts.find(x => x.id === id);
+      if (gone) tombstoneWorkout(gone, { fingerprint: true }); // v35: apagado a mao nao volta por Intervals/Firebase
       state.workouts = state.workouts.filter(x => x.id !== id); saveState(); closeModal(); renderAll();
       const base = cleanUrl(state.config.firebaseUrl);
       if (base && id) fetch(`${base}/treinos/${encodeURIComponent(id)}.json`, { method: 'DELETE' }).catch(() => {});
@@ -5113,17 +5119,95 @@
       if (!silent) toast('Cole no campo.');
     }
 
+    // ===== v35 — Colar plano SUBSTITUI a semana =====
+    // Causa raiz da duplicacao (16/12): o import so mesclava por id; plano
+    // novo do Gemini (ids novos ou sem id -> id aleatorio) entrava AO LADO
+    // dos planejados antigos da semana (dias com 3 treinos), e nenhum sync
+    // tinha ordem de remover os antigos. Regra agora, documentada:
+    // - Para cada semana seg-dom coberta pelo JSON, todo PLANEJADO antigo
+    //   daquela semana que nao esta no plano novo sai, com lapide.
+    // - Executado/parcial/pulado (registro real) e dividas NUNCA sao
+    //   apagados. Se o plano novo cobre um slot (data+modalidade) ja
+    //   executado, nao nasce planejado fantasma ao lado do feito.
+    // - Sem id no JSON, o id e deterministico (data+modalidade+titulo+
+    //   ocorrencia): colar o mesmo JSON de novo e idempotente e limpa a
+    //   duplicacao ja existente. Colar explicitamente deslapida o que
+    //   entra (decisao do Igor vence lapide antiga).
+    // - Checkbox marcado amplia a substituicao para todas as semanas.
+    function planHash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; return h.toString(36); }
+    function normalizeIncomingPlan(incW) {
+      const seen = {};
+      return (Array.isArray(incW) ? incW : []).filter(w => w?.title).map(rawW => {
+        const isoDate = String(rawW.date || localISO()).split('T')[0];
+        const sport = SPORT_META[rawW.sport] ? rawW.sport : 'run';
+        let id = rawW.id ? String(rawW.id) : null;
+        if (!id) {
+          const base = 'gem-' + isoDate + '-' + sport + '-' + planHash(String(rawW.title).trim().toLowerCase() + '|' + (Number(rawW.planMin) || ''));
+          seen[base] = (seen[base] || 0) + 1;
+          id = seen[base] > 1 ? base + '-' + seen[base] : base;
+        }
+        return { rawW, id, date: isoDate, sport, status: rawW.status || 'planned', monday: wvMondayISO(isoDate) };
+      });
+    }
+    function isExecutedRecord(w) {
+      return !!w && (w.status === 'completed' || w.status === 'partial' || w.status === 'skipped'
+        || Number(w.actualMin) > 0 || Number(w.actualSec) > 0);
+    }
+    // Plano de importacao SEM mutar estado: previa e aplicacao usam o
+    // mesmo calculo, entao o que a previa promete e o que acontece.
+    function planImportPlan(incW, replaceAll) {
+      const incoming = normalizeIncomingPlan(incW);
+      const mondays = [...new Set(incoming.map(x => x.monday))].sort();
+      const covered = new Set(mondays);
+      const inScope = w => replaceAll || covered.has(wvMondayISO(String(w?.date || '').split('T')[0]));
+      const incomingIds = new Set(incoming.map(x => x.id));
+      const remove = state.workouts.filter(w => inScope(w) && !isExecutedRecord(w) && !incomingIds.has(String(w.id)));
+      const preserved = state.workouts.filter(w => inScope(w) && isExecutedRecord(w));
+      const consumed = new Set();
+      let add = 0, update = 0, ghostSkipped = 0;
+      const actions = incoming.map(x => {
+        const sameId = state.workouts.find(w => String(w.id) === x.id);
+        if (sameId) { consumed.add(sameId); update++; return { ...x, action: 'update', target: sameId }; }
+        if (x.status === 'planned') {
+          const doneSlot = preserved.find(w => !consumed.has(w)
+            && String(w.date || '').split('T')[0] === x.date && w.sport === x.sport
+            && (w.status === 'completed' || w.status === 'partial'));
+          if (doneSlot) { consumed.add(doneSlot); ghostSkipped++; return { ...x, action: 'ghost', target: doneSlot }; }
+        }
+        add++; return { ...x, action: 'add', target: null };
+      });
+      const perWeek = mondays.map(m => ({
+        monday: m, sunday: wvAddDaysISO(m, 6),
+        enters: incoming.filter(x => x.monday === m).length,
+        leaves: remove.filter(w => wvMondayISO(String(w.date || '').split('T')[0]) === m).length,
+        kept: preserved.filter(w => wvMondayISO(String(w.date || '').split('T')[0]) === m).length
+      }));
+      return { incoming, actions, mondays, perWeek, remove, preserved, add, update, ghostSkipped, replaceAll: !!replaceAll };
+    }
+    function parseGeminiRaw(raw) {
+      return JSON.parse(String(raw || '').replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim());
+    }
     function previewGeminiJson() {
-      const box = document.getElementById('gemini-preview-box'), raw = (document.getElementById('gemini-paste-area')?.value||'').trim();
+      const box = document.getElementById('gemini-preview-box'), raw = (document.getElementById('gemini-paste-area')?.value || '').trim();
       if (!raw) { box.classList.add('hidden'); return; }
       try {
-        const parsed = JSON.parse(raw.replace(/^```json\s*/i,'').replace(/^```\s*/i,'').replace(/```\s*$/i,'').trim());
-        const replaceMode = document.getElementById('gemini-replace-mode')?.checked || false;
+        const parsed = parseGeminiRaw(raw);
+        const replaceAll = document.getElementById('gemini-replace-mode')?.checked || false;
         const incW = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.workouts) ? parsed.workouts : []);
-        let upd = 0, add = 0;
-        incW.forEach(w => { if (!w?.title) return; if (!replaceMode && w.id && state.workouts.some(x=>x.id===w.id)) upd++; else add++; });
+        if (!incW.length) {
+          box.className = 'preview-diff-box';
+          box.innerHTML = '<strong>Sem treinos no JSON</strong><div style="font-size:11px;">Prontidão/configurações serão aplicadas sem mexer na agenda.</div>';
+          box.classList.remove('hidden'); return;
+        }
+        const p = planImportPlan(incW, replaceAll);
+        const weekLines = p.perWeek.map(w =>
+          `Semana ${fmtDate(w.monday)}–${fmtDate(w.sunday)}: <strong>${w.enters} entram</strong> · <strong>${w.leaves} planejado(s) antigo(s) saem</strong> · ${w.kept} feito(s) preservado(s)`).join('<br>');
+        const removedTitles = p.remove.slice(0, 8).map(w => `• sai [${fmtDate(w.date)}] ${esc(w.title)}`).join('<br>');
         box.className = 'preview-diff-box';
-        box.innerHTML = `<strong>Prévia: ${upd} alterado(s) · ${add} novo(s)</strong><div style="font-size:11px;">${incW.slice(0,4).map(w=>`• [${fmtDate(w.date)}] ${esc(w.title)} (${w.planMin||'--'}m)`).join('<br>')}</div>`;
+        box.innerHTML = `<strong>Substituição ${p.replaceAll ? 'de toda a agenda' : 'da semana'} — confira antes de salvar</strong>`
+          + `<div style="font-size:11px; margin-top:4px;">${weekLines}</div>`
+          + `<div style="font-size:11px; margin-top:4px;">${p.add} novo(s) · ${p.update} atualizado(s)${p.ghostSkipped ? ` · ${p.ghostSkipped} já feito(s) no dia (sem duplicar)` : ''}. Os planejados removidos <strong>não voltam</strong> por Intervals/Firebase.</div>`
+          + (removedTitles ? `<div style="font-size:11px; margin-top:4px;">${removedTitles}${p.remove.length > 8 ? `<br>… e mais ${p.remove.length - 8}` : ''}</div>` : '');
         box.classList.remove('hidden');
       } catch { box.className = 'banner banner-amber'; box.textContent = 'Aguardando JSON válido...'; box.classList.remove('hidden'); }
     }
@@ -5133,18 +5217,47 @@
       const incR = !Array.isArray(parsed) && Array.isArray(parsed.readiness) ? parsed.readiness : null;
       if (!incW && !incR && !parsed.peaks && !parsed.config && !parsed.gear) throw new Error('JSON sem dados válidos.');
       const fbBase = cleanUrl(state.config.firebaseUrl);
-      let cnt = 0;
-      if (incW) {
-        if (replaceMode) state.workouts = [];
-        for (const rawW of incW) {
-          if (!rawW?.title) continue;
-          const isoDate = (rawW.date || localISO()).split('T')[0], id = rawW.id || ('gem-' + isoDate + '-' + Math.random().toString(36).slice(2,6));
-          const idx = state.workouts.findIndex(x => x.id === id), old = idx >= 0 ? state.workouts[idx] : null;
-          const merged = { ...(old||{}), ...rawW, id, date: isoDate, week: Number(rawW.week)||getWeekFromDate(isoDate), sport: SPORT_META[rawW.sport]?rawW.sport:(old?.sport||'run'), planMin: Number(rawW.planMin)||old?.planMin||45, status: rawW.status||old?.status||'planned', blocks: rawW.blocks||old?.blocks||makeBlocks(15,70,15,'Aquec.','Principal','Solto'), comments: rawW.comments||old?.comments||[], updatedAt: Date.now() };
-          const m = calcWorkoutMetrics(merged); merged.tss = rawW.tss||m.tss; merged.ifactor = rawW.ifactor||m.ifactor; merged.vi = rawW.vi||m.vi; merged.ef = m.ef;
+      let cnt = 0, removedCount = 0, keptCount = 0, ghostCount = 0;
+      if (incW && incW.length) {
+        const p = planImportPlan(incW, replaceMode);
+        removedCount = p.remove.length; keptCount = p.preserved.length; ghostCount = p.ghostSkipped;
+        // 1) lapida os antigos removidos (id + Intervals + impressao) e
+        //    tira do estado e do Firebase: nenhum sync os traz de volta.
+        p.remove.forEach(w => tombstoneWorkout(w, { fingerprint: true }));
+        const removeIds = new Set(p.remove.map(w => String(w.id)));
+        state.workouts = state.workouts.filter(w => !removeIds.has(String(w.id)));
+        // 2) o que entra por decisao explicita deslapida o proprio id.
+        p.incoming.forEach(x => untombstoneWorkout(x.id, x.date, x.sport, x.rawW.title));
+        const puts = [];
+        for (const x of p.actions) {
+          if (x.action === 'ghost') continue; // slot ja executado: historico intacto, sem fantasma
+          const rawW = x.rawW, old = x.action === 'update' ? x.target : null;
+          const merged = { ...(old || {}), ...rawW, id: x.id, date: x.date,
+            week: Number(rawW.week) || getWeekFromDate(x.date),
+            sport: SPORT_META[rawW.sport] ? rawW.sport : (old?.sport || x.sport),
+            planMin: Number(rawW.planMin) || old?.planMin || 45,
+            status: rawW.status || old?.status || 'planned',
+            blocks: rawW.blocks || old?.blocks || makeBlocks(15, 70, 15, 'Aquec.', 'Principal', 'Solto'),
+            comments: rawW.comments || old?.comments || [], updatedAt: Date.now() };
+          if (old && isExecutedRecord(old)) {
+            // prescricao atualiza, executado nao: status/valores medidos ficam
+            merged.status = old.status; merged.actualMin = old.actualMin; merged.actualSec = old.actualSec;
+            merged.distKm = old.distKm; merged.hrAvg = old.hrAvg; merged.hrMax = old.hrMax; merged.cal = old.cal;
+            merged.intervalsId = old.intervalsId; merged.intervalsEventId = old.intervalsEventId;
+            merged.comments = old.comments || merged.comments;
+          }
+          const m = calcWorkoutMetrics(merged); merged.tss = rawW.tss || m.tss; merged.ifactor = rawW.ifactor || m.ifactor; merged.vi = rawW.vi || m.vi; merged.ef = m.ef;
+          const idx = state.workouts.findIndex(w => String(w.id) === x.id);
           if (idx >= 0) state.workouts[idx] = merged; else state.workouts.push(merged);
           cnt++;
-          if (fbBase) fetch(`${fbBase}/treinos/${encodeURIComponent(merged.id)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(merged) }).catch(() => {});
+          if (fbBase) puts.push(fetch(`${fbBase}/treinos/${encodeURIComponent(merged.id)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(merged) }).catch(() => {}));
+        }
+        if (fbBase) {
+          await Promise.allSettled([
+            ...puts,
+            ...p.remove.map(w => fetch(`${fbBase}/treinos/${encodeURIComponent(w.id)}.json`, { method: 'DELETE' }).catch(() => {})),
+            pushTombstonesToFirebase()
+          ]);
         }
       }
       if (incR) incR.forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); const mergedR = i>=0 ? {...state.readiness[i],...r,isDemo:false,updatedAt:Date.now()} : {...r,isDemo:false,updatedAt:Date.now()}; if (i>=0) state.readiness[i]=mergedR; else state.readiness.push(mergedR); if (fbBase) fetch(`${fbBase}/prontidao/${encodeURIComponent(r.date)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(mergedR) }).catch(()=>{}); });
@@ -5152,13 +5265,13 @@
       if (parsed.config) { if (parsed.config.hrMax) state.config.hrMax = Number(parsed.config.hrMax); if (parsed.config.ftp) state.config.ftp = Number(parsed.config.ftp); }
       if (parsed.gear) { state.gear = parsed.gear.map(g => ({ ...g, updatedAt: Date.now() })); if (fbBase) fetch(`${fbBase}/gear.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(state.gear) }).catch(()=>{}); }
       saveState(); renderAll(); closeGeminiImportModal();
-      toast(`Atualização aplicada (${cnt} treino(s)).`, 'ok');
+      toast(`Semana substituída: ${cnt} treino(s) do plano novo · ${removedCount} antigo(s) removido(s)${keptCount ? ` · ${keptCount} feito(s) preservado(s)` : ''}${ghostCount ? ` · ${ghostCount} já feito(s) sem duplicar` : ''}.`, 'ok');
     }
 
     function applyPastedGeminiJson() {
       const raw = document.getElementById('gemini-paste-area').value.trim();
       if (!raw) { toast('Cole o JSON antes.', 'err'); return; }
-      try { processGeminiUpdateObject(JSON.parse(raw.replace(/^```json\s*/i,'').replace(/^```\s*/i,'').replace(/```\s*$/i,'').trim()), document.getElementById('gemini-replace-mode').checked); }
+      try { processGeminiUpdateObject(parseGeminiRaw(raw), document.getElementById('gemini-replace-mode').checked); }
       catch (err) { toast('JSON inválido: ' + err.message, 'err'); }
     }
 
@@ -5199,6 +5312,14 @@
         const dStr = String(ev.start_date_local || ev.start_date || '').split('T')[0];
         if (!dStr) continue;
         const sp = mapIntervalsSport(((type || '') + ' ' + (ev.name || '')).trim()); // v7: nome entra no mapeamento (brick vem como type 'Workout')
+        // v35: evento lapidado (plano substituido/apagado) nunca volta.
+        // A impressao data+modalidade+titulo pega o evento antigo mesmo
+        // sem vinculo previo; se o plano atual tem o mesmo titulo no dia,
+        // e a mesma prescricao e o casamento normal segue.
+        if (isTombstoned('icu-ev-' + ev.id, null, ev.id)) continue;
+        if (isFingerprintTombstoned(dStr, sp, ev.name || '')
+          && !state.workouts.some(w => String(w.date || '').split('T')[0] === dStr && w.sport === sp
+            && String(w.title || '').trim().toLowerCase() === String(ev.name || '').trim().toLowerCase())) continue;
         const mins = ev.moving_time ? Math.max(1, Math.round(Number(ev.moving_time) / 60)) : null;
         const load = ev.icu_training_load != null ? Math.round(Number(ev.icu_training_load)) : (ev.training_load != null ? Math.round(Number(ev.training_load)) : null);
         // 1) match por intervalsEventId
@@ -5314,6 +5435,7 @@
         const byDaySport = evs.some(e => e.date === dStr && e.sport === w.sport);
         if (byId || byDaySport) return true;
         removed.push(w);
+        tombstoneWorkout(w); // v35: podado nao ressuscita pelo Firebase
         return false;
       });
       if (removed.length && fbBase) {
@@ -5351,15 +5473,63 @@
     // concluidas soltas no mesmo dia (a corrida pode ter roubado o
     // planejado de amanha pelo fallback antigo). Funde no brick e
     // restaura o planejado futuro roubado.
-    function tombstoneWorkout(w) {
-      if (!Array.isArray(state.deletedWorkoutIds)) state.deletedWorkoutIds = [];
-      [w?.id, w?.intervalsId != null ? 'icu:' + w.intervalsId : null].filter(Boolean).forEach(k => {
-        if (!state.deletedWorkoutIds.includes(String(k))) state.deletedWorkoutIds.push(String(k));
-      });
+    // v35 — lapides completas: id local, atividade Intervals (icu:),
+    // evento planejado Intervals (icu-ev:) e, quando pedido, a impressao
+    // data|modalidade|titulo do planejado removido. Persistidas no
+    // localStorage (state) e no Firebase (/lapides), verificadas em
+    // abertura/render, Firebase, Intervals, import JSON e import local.
+    // Treino novo legitimo (outro id/titulo/modalidade) nao e bloqueado.
+    function workoutFingerprint(date, sport, title) {
+      return 'fp:' + String(date || '').split('T')[0] + '|' + String(sport || '') + '|'
+        + String(title || '').trim().toLowerCase().replace(/\s+/g, ' ');
     }
-    function isTombstoned(id, intervalsId) {
+    function tombstoneWorkout(w, opts) {
+      if (!Array.isArray(state.deletedWorkoutIds)) state.deletedWorkoutIds = [];
+      const keys = [w?.id,
+        w?.intervalsId != null ? 'icu:' + w.intervalsId : null,
+        w?.intervalsEventId != null ? 'icu-ev:' + w.intervalsEventId : null];
+      if (opts?.fingerprint && w?.status === 'planned') keys.push(workoutFingerprint(w.date, w.sport, w.title));
+      let changed = false;
+      keys.filter(Boolean).forEach(k => {
+        if (!state.deletedWorkoutIds.includes(String(k))) { state.deletedWorkoutIds.push(String(k)); changed = true; }
+      });
+      if (changed) pushTombstonesToFirebase();
+      return changed;
+    }
+    function isTombstoned(id, intervalsId, intervalsEventId) {
       const list = Array.isArray(state.deletedWorkoutIds) ? state.deletedWorkoutIds : [];
-      return list.includes(String(id)) || (intervalsId != null && list.includes('icu:' + intervalsId));
+      return (id != null && list.includes(String(id)))
+        || (intervalsId != null && list.includes('icu:' + intervalsId))
+        || (intervalsEventId != null && list.includes('icu-ev:' + intervalsEventId));
+    }
+    function isFingerprintTombstoned(date, sport, title) {
+      const list = Array.isArray(state.deletedWorkoutIds) ? state.deletedWorkoutIds : [];
+      return list.includes(workoutFingerprint(date, sport, title));
+    }
+    function untombstoneWorkout(id, date, sport, title) {
+      if (!Array.isArray(state.deletedWorkoutIds)) return;
+      const drop = new Set([String(id)]);
+      if (date && sport && title) drop.add(workoutFingerprint(date, sport, title));
+      const before = state.deletedWorkoutIds.length;
+      state.deletedWorkoutIds = state.deletedWorkoutIds.filter(k => !drop.has(String(k)));
+      if (state.deletedWorkoutIds.length !== before) pushTombstonesToFirebase();
+    }
+    function pushTombstonesToFirebase() {
+      try {
+        const base = cleanUrl(state.config.firebaseUrl);
+        if (!base) return Promise.resolve();
+        return fetch(`${base}/lapides.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state.deletedWorkoutIds || []) }).catch(() => {});
+      } catch { return Promise.resolve(); }
+    }
+    // Invariante v35 (toda renderizacao/abertura): lapidado nao coexiste
+    // no estado, venha de onde vier. Impressao NAO purga local (registro
+    // manual legitimo com mesmo titulo fica); ela so barra entrada externa.
+    function purgeTombstonedWorkouts() {
+      const before = state.workouts.length;
+      state.workouts = state.workouts.filter(w => !isTombstoned(w?.id, w?.intervalsId, w?.intervalsEventId));
+      if (state.workouts.length !== before) saveState();
+      return before - state.workouts.length;
     }
 
     // v31: fantasma generico do brick — a mesma sessao volta disfarcada de
@@ -5599,12 +5769,25 @@
       const base = cleanUrl(state.config.firebaseUrl);
       if (!base) { if (!silent) toast('Falta a URL do Firebase.', 'err'); return; }
       try {
-        const [r1, r2, r3] = await Promise.all([fetch(`${base}/prontidao.json`), fetch(`${base}/treinos.json`), fetch(`${base}/gear.json`).catch(() => null)]);
+        const [r1, r2, r3, r4] = await Promise.all([fetch(`${base}/prontidao.json`), fetch(`${base}/treinos.json`), fetch(`${base}/gear.json`).catch(() => null), fetch(`${base}/lapides.json`).catch(() => null)]);
         // v4 — newest-wins por updatedAt: um remoto MAIS VELHO nunca apaga
         // uma edição local mais nova; empate/sem carimbo prefere o local.
         const newerWins = (local, remote) => { const lTs = Number(local?.updatedAt) || 0, rTs = Number(remote?.updatedAt) || 0; return rTs > lTs || (rTs > 0 && !lTs); };
         if (r1.ok) { const d = await r1.json(); if (d) Object.values(d).forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); if (i>=0) { if (newerWins(state.readiness[i], r)) state.readiness[i]=r; } else state.readiness.push(r); }); state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); }
-        if (r2.ok) { const d = await r2.json(); if (d) Object.values(d).forEach(w => { if (!w?.id || isTombstoned(w.id, w.intervalsId)) return; const i = state.workouts.findIndex(x=>x.id===w.id); if (i>=0) { if (newerWins(state.workouts[i], w)) state.workouts[i]=w; } else state.workouts.push(w); }); }
+        // v35: lapides remotas unem com as locais ANTES dos treinos, para
+        // outro aparelho nao ressuscitar planejado substituido/apagado.
+        if (r4 && r4.ok) { const lap = await r4.json(); if (Array.isArray(lap)) { if (!Array.isArray(state.deletedWorkoutIds)) state.deletedWorkoutIds = []; lap.forEach(k => { if (!state.deletedWorkoutIds.includes(String(k))) state.deletedWorkoutIds.push(String(k)); }); } }
+        if (r2.ok) { const d = await r2.json(); if (d) Object.values(d).forEach(w => {
+          if (!w?.id) return;
+          const localIdx = state.workouts.findIndex(x => x.id === w.id);
+          const fpBlocked = w.status === 'planned' && localIdx < 0 && isFingerprintTombstoned(w.date, w.sport, w.title);
+          if (isTombstoned(w.id, w.intervalsId, w.intervalsEventId) || fpBlocked) {
+            fetch(`${base}/treinos/${encodeURIComponent(w.id)}.json`, { method: 'DELETE' }).catch(() => {}); // v35: apaga a copia remota lapidada
+            return;
+          }
+          if (localIdx >= 0) { if (newerWins(state.workouts[localIdx], w)) state.workouts[localIdx] = w; } else state.workouts.push(w);
+        }); }
+        purgeTombstonedWorkouts(); // v35
         if (r3 && r3.ok) { const d = await r3.json(); if (d) { const remote = Array.isArray(d) ? d : Object.values(d); remote.forEach(g => { if (!g?.id) return; const i = state.gear.findIndex(x=>x.id===g.id); if (i>=0) { if (newerWins(state.gear[i], g)) state.gear[i]=g; } else state.gear.push(g); }); } }
         dedupeWorkouts(); repairBrickMisassignment(); // v25
         saveState(); renderAll(); if (!silent) toast('Firebase sincronizado.', 'ok');
@@ -5622,7 +5805,7 @@
     }
 
     function exportLocalJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download = `tri703-${localISO()}.json`; a.click(); }
-    function importLocalJson(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { state = {...state, ...JSON.parse(ev.target.result)}; backfillTimestamps(); saveState(); renderAll(); toast('Importado.', 'ok'); } catch { toast('JSON inválido', 'err'); } }; r.readAsText(f); }
+    function importLocalJson(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { const parsed = JSON.parse(ev.target.result); const lapides = [...new Set([...(state.deletedWorkoutIds || []), ...(Array.isArray(parsed.deletedWorkoutIds) ? parsed.deletedWorkoutIds : [])].map(String))]; state = {...state, ...parsed, deletedWorkoutIds: lapides}; state.workouts = (state.workouts || []).filter(w => !isTombstoned(w?.id, w?.intervalsId, w?.intervalsEventId)); backfillTimestamps(); saveState(); renderAll(); toast('Importado.', 'ok'); } catch { toast('JSON inválido', 'err'); } }; r.readAsText(f); }
 
     function renderChat() { document.getElementById('chat-messages').innerHTML = state.chat.map(m => `<div class="msg ${m.role}"><div class="msg-role mono">${m.role==='user'?'Você':'API'}</div><div class="msg-bubble">${esc(m.text)}</div></div>`).join(''); }
     function clearChat() { state.chat = [{ role:'model', text:'Chat limpo.' }]; saveState(); renderChat(); }
@@ -5664,6 +5847,7 @@
     }
 
     function renderAll() {
+      purgeTombstonedWorkouts(); // v35: lapidado nunca coexiste (abertura, Firebase, Intervals, manual, importacao)
       repairBrickMisassignment(); // v28: invariante — brick fundido nunca coexiste com as pernas soltas, venha o dado de onde vier (abertura, Firebase, Intervals, manual, importacao)
       updateConnectionsUI(); renderDashboard(); renderReadinessTab(); renderCalendar();
       renderPerformanceTab(); calcRaceSim(); renderGearList(); renderChat();
