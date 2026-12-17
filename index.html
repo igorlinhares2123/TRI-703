@@ -2997,7 +2997,7 @@
       if (a.code === 'overdue' || a.code === 'skipped') return 0;
       let sc = 100;
       const plan = Number(w.planMin) || 0, real = Number(w.actualMin) || plan;
-      if (plan > 0 && real > 0 && (real / plan) < 0.8) sc -= Math.min(35, Math.round((0.8 - (real / plan)) * 100));
+      if (plan > 0 && real > 0 && (real / plan) < 0.65) sc -= Math.min(35, Math.round((0.65 - (real / plan)) * 100)); // v38: nota so cai em fracao pequena
       const { targetPaceSec, targetMaxHr } = inferWorkoutTargets(w);
       if (w.sport === 'run' && targetPaceSec && w.distKm > 0 && real > 0) {
         const diff = Math.round(((real * 60) / w.distKm) - targetPaceSec);
@@ -3019,7 +3019,7 @@
         return { level: 'neutral', code: 'planned', label: 'Pendente', score: null, issues: [], cardCls: '', badgeCls: '' };
       }
       const plan = Number(w.planMin) || 0, real = Number(w.actualMin) || 0;
-      if (plan > 0 && real > 0 && (real / plan) < 0.80) issues.push(`Tempo ${Math.round((real/plan)*100)}% (${real}/${plan}m)`);
+      if (plan > 0 && real > 0 && (real / plan) < 0.65) issues.push(`Tempo ${Math.round((real/plan)*100)}% (${real}/${plan}m)`);
       else if (w.status === 'partial') issues.push('Parcial');
 
       const { targetPaceSec, targetMaxHr } = inferWorkoutTargets(w);
@@ -3031,7 +3031,7 @@
       if (w.pain != null && w.pain >= 4) issues.push(`Joelho ${w.pain}/10`);
 
       if (issues.length > 0 || w.status === 'partial') {
-        const obj = { level: 'warn', code: 'deviation', label: 'Fora do Alvo', score: 75, issues, cardCls: 'audit-warn', badgeCls: 'badge-amber' };
+        const obj = { level: 'warn', code: 'deviation', label: w.status === 'partial' ? 'Parcial' : 'Feito c/ desvio', score: 75, issues, cardCls: 'audit-warn', badgeCls: 'badge-amber' }; // v38
         obj.score = getExecutionScore(w, obj);
         return obj;
       }
@@ -4804,6 +4804,7 @@
         sessionParts: old?.sessionParts, brickParts: old?.brickParts,
         matchCheck: old?.matchCheck, matchPending: old?.matchPending,
         avulso: old?.avulso, plannedLinked: old?.plannedLinked,
+        userMarkedPartial: status === 'partial', // v38: parcial a mao nao e desfeito pela regua
         unmatchedCandidate: (!old && (status === 'completed' || status === 'partial')) ? true : old?.unmatchedCandidate
       };
       const m = calcWorkoutMetrics(w); w.tss = m.tss; w.ifactor = m.ifactor; w.vi = m.vi; w.ef = m.ef;
@@ -5811,20 +5812,30 @@
       if (starts.length) base.startLocal = starts[0];
       // Feito/parcial pela soma vs planejado (sem planejado = feito).
       const plan = Number(base.planMin) || 0, doneMin = secs / 60;
-      base.status = (plan > 0 && doneMin < plan * 0.8) ? 'partial' : 'completed';
+      // v38: parcial so fracao pequena (<50%) ou marcado a mao pelo Igor;
+      // desvio moderado continua treino do dia feito.
+      base.status = (base.userMarkedPartial || (plan > 0 && doneMin < plan * 0.5)) ? 'partial' : 'completed';
       base.updatedAt = Date.now();
       return base;
     }
-    /* ===== v37 — conferencia planejado x entregue + treino avulso =====
+    /* ===== v37/v38 — conferencia planejado x entregue + treino avulso =====
        Pedido Igor 17/12: o programa avalia se as partes entregues batem
-       com o planejado do dia (duracao, distancia, estrutura de blocos,
-       intensidade do principal, horario) e confirma que e AQUELE treino,
-       mesmo dividido. Confianca: confirmado / provavel / nao bate.
-       Nao bate com nenhum planejado = treino AVULSO: entra no historico
-       e soma km/min da semana, sem marcar planejado como feito e sem
-       criar divida. Ambiguidade (2 planejados da modalidade, soma longe
-       dos dois) nao chuta: pede confirmacao e a escolha vira regra
-       aprendida (state.matchPrefs). */
+       com o planejado do dia e confirma que e AQUELE treino, mesmo
+       dividido. v38 (feedback dele no mesmo dia): menos rigor — o
+       casamento e por INTENCAO/CONTEXTO primeiro (mesma modalidade +
+       mesmo dia + sessao dividida, horario proximo ou unico planejado
+       da modalidade no dia = treino do dia). Desvio de duracao,
+       distancia ou intensidade vira INFORMACAO descritiva, nunca veto:
+       estados sao "confirmado" (bate bem) e "e o treino do dia (com
+       desvio)". Parcial so quando a entrega e fracao pequena (<50% do
+       total ou do principal) ou ele marcou parcial a mao — e mesmo
+       assim consta como treino do dia parcial, nao avulso. AVULSO so
+       sem planejado da modalidade no dia, quando o planejado ja foi
+       casado com outra entrega (extra), ou desvio extremo incompativel
+       (duracao <20% ou >350% do planejado). Intensidade fora da zona
+       nunca desfaz casamento. Ambiguidade real (2 planejados da
+       modalidade) so pergunta em empate proximo (<10 pontos); a melhor
+       pontuacao vence mesmo com desvio moderado. */
     function plannedBlocksMin(planned) {
       const planMin = Number(planned?.planMin) || 0;
       if (!planMin) return null;
@@ -5882,15 +5893,15 @@
       if (planMin > 0 && agg.durSec > 0) {
         const r = doneMin / planMin;
         criteria.push([ratioScore(r), 35]);
-        if (r < 0.8) issues.push(`entregue ${fmtDur({ actualSec: agg.durSec })} de ${planMin} min planejados`);
-        else if (r > 1.25) issues.push(`entregue ${fmtDur({ actualSec: agg.durSec })} contra ${planMin} min planejados (bem acima)`);
+        if (r < 0.85) issues.push(`feito mais curto: ${fmtDur({ actualSec: agg.durSec })} de ${planMin} min`);
+        else if (r > 1.3) issues.push(`feito mais longo: ${fmtDur({ actualSec: agg.durSec })} de ${planMin} min`);
         else positives.push(`${fmtDur({ actualSec: agg.durSec })} de ${planMin} min`);
       }
       const planKm = wvPlannedKm(planned);
       if (planKm && agg.distKm) {
         const r = Number(agg.distKm) / planKm;
         criteria.push([ratioScore(r), 20]);
-        if (r < 0.8 || r > 1.25) issues.push(`distância ${String(Number(agg.distKm).toFixed(1)).replace('.', ',')} km de ${String(planKm).replace('.', ',')} km planejados`);
+        if (r < 0.85 || r > 1.3) issues.push(`distância ${String(Number(agg.distKm).toFixed(1)).replace('.', ',')} km de ${String(planKm).replace('.', ',')} km planejados`);
         else positives.push(`${String(Number(agg.distKm).toFixed(1)).replace('.', ',')} km`);
       }
       const blocksMin = plannedBlocksMin(planned);
@@ -5899,7 +5910,7 @@
         const r = mainPlan > 0 ? mainDone / mainPlan : null;
         if (r != null) {
           criteria.push([ratioScore(r), 25]);
-          if (r < 0.8) issues.push(`principal ${Math.round(mainDone)} de ${Math.round(mainPlan)} min`);
+          if (r < 0.85) issues.push(`principal ${Math.round(mainDone)} de ${Math.round(mainPlan)} min`);
           else if (r <= 1.25) positives.push(`principal ${fmtDur({ actualSec: agg.mainSec })} de ${Math.round(mainPlan)} min`);
         }
         // Estrutura: nº de partes vs blocos da prescricao.
@@ -5917,16 +5928,17 @@
       if (targetZones && mz) {
         const tot = ['z1','z2','z3','z4','z5'].reduce((a, k) => a + mz[k], 0);
         if (tot > 0) {
-          // Zona alvo ou acima conta como intensidade entregue (limiar
-          // Z4 com um pe em Z5 continua limiar); abaixo, nao.
-          const minTarget = Math.min(...targetZones);
-          const share = ['z1','z2','z3','z4','z5'].filter((k, i) => i + 1 >= minTarget)
-            .reduce((a, k) => a + mz[k], 0) / tot;
+          // Zona alvo conta como intensidade entregue; um pe acima so
+          // em treino duro (limiar Z4 com Z5 continua limiar). Z3 num
+          // Z2 planejado e desvio descrito, nao acerto.
+          const maxTarget = Math.max(...targetZones);
+          const okZones = maxTarget >= 4 ? [...targetZones, maxTarget + 1] : targetZones;
+          const share = okZones.reduce((a, z) => a + (mz['z' + z] || 0), 0) / tot;
           const dom = ['z1','z2','z3','z4','z5'].sort((a, b) => mz[b] - mz[a])[0].toUpperCase();
           const lbl = 'Z' + targetZones.join('/Z');
           if (share >= 0.4) { criteria.push([100, 20]); positives.push(`principal em ${lbl} como prescrito`); }
           else if (share >= 0.15) { criteria.push([60, 20]); issues.push(`principal pouco tempo em ${lbl} (${dom} predominante)`); }
-          else { criteria.push([25, 20]); issues.push(`principal fora de ${lbl} (${dom} predominante)`); }
+          else { criteria.push([25, 20]); issues.push(`principal abaixo de ${lbl} (${dom} predominante)`); }
         }
       }
       const planStart = workoutStartMin(planned);
@@ -5937,12 +5949,20 @@
       }
       const wSum = criteria.reduce((a, c) => a + c[1], 0);
       const score = wSum ? Math.round(criteria.reduce((a, c) => a + c[0] * c[1], 0) / wSum) : null;
-      // Confirmado so sem desvio: principal curto nao pode sair como
-      // "bate" escondendo o motivo (teste v37 pegou score 75 com issue).
-      const level = score == null ? 'provavel'
-        : score >= 75 && !issues.length ? 'confirmado'
-        : score >= 50 ? 'provavel' : 'nao-bate';
-      return { score, level, issues, positives, agg };
+      // v38: desvio moderado NAO e veto. So o extremo incompativel
+      // (ordem de grandeza diferente) impede o casamento; o resto e
+      // treino do dia com o desvio descrito.
+      const durRatio = (planMin > 0 && agg.durSec > 0) ? doneMin / planMin : null;
+      const mainRatio = (blocksMin && agg.parts.length > 1 && blocksMin.Principal > 0)
+        ? (agg.mainSec / 60) / blocksMin.Principal : null;
+      const distRatio = (planKm && agg.distKm) ? Number(agg.distKm) / planKm : null;
+      const extreme = durRatio != null ? (durRatio < 0.2 || durRatio > 3.5)
+        : (distRatio != null && (distRatio < 0.15 || distRatio > 4));
+      const partial = (durRatio != null && durRatio < 0.5)
+        || (mainRatio != null && mainRatio < 0.5);
+      const level = extreme ? 'incompativel'
+        : (score != null && score >= 70 && !issues.length) ? 'confirmado' : 'desvio';
+      return { score, level, issues, positives, agg, durRatio, mainRatio, extreme, partial };
     }
     function matchCheckLine(w) {
       if (!w) return '';
@@ -5956,9 +5976,13 @@
       const head = nParts > 1 ? `Entregue em ${nParts} partes` : 'Entregue';
       if (res.level === 'confirmado')
         return `${head} · bate com o planejado${res.positives.length ? ': ' + res.positives.join(' · ') : ''}`;
-      if (res.level === 'provavel')
-        return `${head} · provavelmente o planejado, mas ${res.issues.join(' · ') || 'algo destoou'}`;
-      return `${head} · não bate com o planejado (${planned?.title || 'do dia'}): ${res.issues.join(' · ') || 'soma longe da prescrição'} · marcado avulso`;
+      if (res.level === 'incompativel')
+        return `Treino avulso · bem diferente do planejado do dia (${planned?.title || 'do dia'}): ${res.issues.join(' · ') || 'ordem de grandeza diferente'} · soma no volume da semana`;
+      // v38: estado normal, sem punicao — e o treino do dia, com o
+      // desvio descrito pra ele e pra IA entenderem o que saiu.
+      const detail = res.issues.length ? res.issues.join(' · ')
+        : res.positives.join(' · ');
+      return `${head} · é o treino do dia${res.partial ? ' (parcial)' : ''}${detail ? ' · ' + detail : ''}`;
     }
     function plannedSnapshot(planned) {
       return planned ? { id: planned.id, title: planned.title, desc: planned.desc,
@@ -5966,7 +5990,8 @@
         intervalsEventId: planned.intervalsEventId ?? null, startLocal: planned.startLocal || null } : null;
     }
     // Aplica o casamento: herda prescricao, lapida o planejado solto,
-    // grava a conferencia. Parcial quando a soma fica abaixo de 80%.
+    // grava a conferencia. v38: parcial so abaixo de 50% (total ou
+    // principal) ou marcado a mao; desvio moderado = feito.
     function applyPlannedMatch(done, planned, res) {
       done.title = planned.title || done.title;
       done.desc = planned.desc || done.desc;
@@ -5985,9 +6010,9 @@
       const plan = Number(done.planMin) || 0, agg = doneAggregate(done), doneMin = agg.durSec / 60;
       const blocksMin = plannedBlocksMin(planned);
       const mainShort = blocksMin && agg.parts.length > 1
-        && (agg.mainSec / 60) < blocksMin.Principal * 0.8;
+        && (agg.mainSec / 60) < blocksMin.Principal * 0.5;
       if (plan > 0 && doneMin > 0)
-        done.status = (doneMin < plan * 0.8 || mainShort) ? 'partial' : 'completed';
+        done.status = (done.userMarkedPartial || doneMin < plan * 0.5 || mainShort) ? 'partial' : 'completed';
       done.updatedAt = Date.now();
       tombstoneWorkout({ id: planned.id });
       state.workouts = state.workouts.filter(w => w !== planned);
@@ -6011,6 +6036,14 @@
       done.updatedAt = Date.now();
       return done;
     }
+    // v38: contexto desempata — horario proximo do planejado pesa a
+    // favor, horario bem distante pesa contra (intencao do dia).
+    function matchContextBonus(done, planned) {
+      const ds = workoutStartMin(done), ps = workoutStartMin(planned);
+      if (ds == null || ps == null) return 0;
+      const diff = Math.abs(ds - ps);
+      return diff <= 90 ? 15 : diff > 180 ? -15 : 0;
+    }
     function matchPrefBonus(done, planned) {
       const prefs = state.matchPrefs || {};
       const key = done.sport + '|' + String(planned.title || '').trim().toLowerCase();
@@ -6025,12 +6058,16 @@
       if (!candidates.length) { markAvulso(done, null, null); return 'avulso'; }
       const scored = candidates.map(planned => {
         const res = scorePlannedMatch(done, planned);
-        return { planned, res, adj: (res.score ?? 50) + matchPrefBonus(done, planned) };
+        return { planned, res, adj: (res.score ?? 50) + matchPrefBonus(done, planned) + matchContextBonus(done, planned) };
       }).sort((a, b) => b.adj - a.adj);
-      const top = scored[0], second = scored[1];
-      if (top.res.level === 'nao-bate' && top.adj < 50) { markAvulso(done, top.res, top.planned); return 'avulso'; }
-      if (second && top.adj - second.adj < 20) {
-        done.matchPending = { at: Date.now(), options: scored.map(({ planned, res }) => ({
+      // v38: so o extremo incompativel nao casa. Havendo candidato
+      // compativel, ele vence mesmo com desvio moderado; pergunta so
+      // em empate proximo entre compativeis.
+      const compat = scored.filter(x => !x.res.extreme);
+      if (!compat.length) { markAvulso(done, scored[0].res, scored[0].planned); return 'avulso'; }
+      const top = compat[0], second = compat[1];
+      if (second && top.adj - second.adj < 10) {
+        done.matchPending = { at: Date.now(), options: compat.map(({ planned, res }) => ({
           id: planned.id, title: planned.title, planMin: planned.planMin,
           score: res.score, level: res.level, issues: res.issues })) };
         done.matchCheck = { level: 'ambiguo', score: top.res.score, issues: [],
@@ -6074,7 +6111,7 @@
       const line = matchCheckLine(w);
       if (!line) return '';
       const color = w.matchPending ? 'var(--bike)' : w.avulso ? 'var(--text-muted)'
-        : w.matchCheck?.level === 'confirmado' ? '#16A34A' : 'var(--bike)';
+        : w.matchCheck?.level === 'confirmado' ? '#16A34A' : 'var(--text-secondary)'; // v38: desvio e informacao, nao alerta
       return `<div class="mono" style="font-size:11px;color:${color};margin-top:2px;">${esc(line)}</div>`;
     }
     /* V37-MATCH-END */
@@ -6256,11 +6293,14 @@
                 zones: zonesFromIntervals(a, null), title: a.name || '' };
               const pickPlanned = (cands) => {
                 if (!cands.length) return -1;
-                const scored = cands.map(({ w, i }) => ({ w, i, res: scorePlannedMatch(pseudo, w) }))
-                  .sort((x, y) => (y.res.score ?? 50) - (x.res.score ?? 50));
-                const top = scored[0];
-                if (top.res.level === 'nao-bate') return -1;
-                if (scored[1] && (top.res.score ?? 50) - (scored[1].res.score ?? 50) < 20) return -1;
+                const scored = cands.map(({ w, i }) => { const res = scorePlannedMatch(pseudo, w); return { w, i, res, adj: (res.score ?? 50) + matchContextBonus(pseudo, w) }; })
+                  .sort((x, y) => y.adj - x.adj);
+                // v38: desvio moderado casa (intencao/contexto); so o
+                // extremo entra proprio e a conferencia decide depois.
+                const compat = scored.filter(x => !x.res.extreme);
+                if (!compat.length) return -1;
+                const top = compat[0];
+                if (compat[1] && top.adj - compat[1].adj < 10) return -1;
                 return top.i;
               };
               idx = pickPlanned(state.workouts.map((w, i) => ({ w, i }))
@@ -6471,19 +6511,36 @@
           const d = String(w.date || '').split('T')[0];
           const cands = state.workouts.filter(x => x !== w && x.status === 'planned'
             && x.sport === w.sport && String(x.date || '').split('T')[0] === d);
-          if (cands.some(c => scorePlannedMatch(w, c).level !== 'nao-bate')) {
+          // v38: avulso da regua rigorosa da v37 volta a ser treino do
+          // dia se ha planejado compativel esperando no mesmo dia.
+          if (cands.some(c => !scorePlannedMatch(w, c).extreme)) {
             w.avulso = false; delete w.matchCheck;
             resolveDoneMatch(w); changed++; return;
           }
+          if (w.matchCheck && (w.matchCheck.level === 'nao-bate' || /não bate/.test(w.matchCheck.line || ''))) {
+            w.matchCheck = { level: 'avulso', score: w.matchCheck.score ?? null, issues: [],
+              plannedId: null, plannedTitle: null,
+              line: 'Treino avulso (sem planejado) · soma no volume da semana', at: Date.now() };
+            changed++;
+          }
+          return;
         }
-        if (!w.matchCheck && !w.avulso
+        if (!w.avulso
             && (w.plannedLinked || w.intervalsEventId != null
                 || (Array.isArray(w.sessionParts) && w.sessionParts.length > 1))) {
           const res = scorePlannedMatch(w, w);
-          w.matchCheck = { level: res.level, score: res.score, issues: res.issues,
-            plannedId: w.id, plannedTitle: w.title,
-            line: buildMatchLine(w, w, res), at: Date.now() };
-          changed++;
+          const line = buildMatchLine(w, w, res);
+          // v38: linha/status gravados pela regua antiga sao refeitos —
+          // parcial de desvio moderado volta a feito, "nao bate" some.
+          const wantStatus = (w.userMarkedPartial || res.partial) ? 'partial' : 'completed';
+          if (!w.matchCheck || w.matchCheck.line !== line || w.matchCheck.level !== res.level
+              || w.status !== wantStatus) {
+            w.matchCheck = { level: res.level, score: res.score, issues: res.issues,
+              plannedId: w.matchCheck?.plannedId || w.id, plannedTitle: w.title,
+              line, at: Date.now() };
+            w.status = wantStatus;
+            changed++;
+          }
         }
       });
       if (changed) saveState();
