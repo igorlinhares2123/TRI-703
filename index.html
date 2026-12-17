@@ -11,6 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
+  <!-- v36: sessao dividida no relogio (aquecimento/principal/desaquecimento como atividades separadas da mesma modalidade, proximas no tempo) vira UMA sessao com sessionParts somadas (duracao min:seg, distancia, FC ponderada, zonas, cal/TSS), casada com o planejado do dia; parte principal nunca some nem e sobrescrita no sync do Intervals; invariante em abertura/render/Firebase/Intervals/manual/import reabsorve partes que voltam sem duplicar soma (lapides); 2 treinos legitimos bem separados (manha/tarde) e brick intactos. -->
   <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados e dividas preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
   <!-- v32: painel de volume semanal (planejado x feito por modalidade, zonas, barra fixa e remador; semana seg-dom com navegacao; sem dado nunca inventado; brick pelas pernas sem duplicar). -->
   <!-- v31: brick fundido absorve tambem o fantasma generico do mesmo dia (Morning Workout/TRAINING, modalidade generica) que casa com o todo/perna/janela, com lapide; segundos de ponta a ponta (merge, salvar manual e todas as telas mostram min:seg). -->
@@ -4536,6 +4537,7 @@
     // mais rico (o do tablet, com Joelho/PSE/nota), funde o que faltar e apaga o
     // duplicado também no Firebase, para celular e tablet convergirem.
     function dedupeWorkouts() {
+      groupSplitSessions(); // v36: partes proximas viram sessao unica ANTES do dedupe
       const groups = {};
       state.workouts.forEach(w => { if (w.status !== 'completed' && w.status !== 'partial') return; const k = ((w.date || '').split('T')[0]) + '|' + w.sport; (groups[k] = groups[k] || []).push(w); });
       const removeIds = new Set(), fb = cleanUrl(state.config.firebaseUrl);
@@ -4548,6 +4550,13 @@
           // no mesmo dia (ex.: 2 corridas). Nunca fundir.
           if (keep.intervalsId && dup.intervalsId && String(keep.intervalsId) !== String(dup.intervalsId)) continue;
           if (keep.intervalsEventId && dup.intervalsEventId && String(keep.intervalsEventId) !== String(dup.intervalsEventId)) continue;
+          // v36: sessao ja fundida nunca e desfeita/absorvida pelo dedupe,
+          // e atividades com horario sem sobreposicao sao treinos/partes
+          // distintos (o agrupamento decide), nao duplicatas.
+          if ((Array.isArray(keep.sessionParts) && keep.sessionParts.length > 1)
+              || (Array.isArray(dup.sessionParts) && dup.sessionParts.length > 1)) continue;
+          if (workoutStartMin(keep) != null && workoutStartMin(dup) != null
+              && !isSameSessionDuplicate(keep, dup)) continue;
           mergeMissingFields(keep, dup);
           tombstoneWorkout(dup); // v35: duplicado unido nao ressuscita por sync
           removeIds.add(dup.id);
@@ -4578,7 +4587,8 @@
       const sumLine = hasDistance(w)
         ? `TSS ${tss} · IF ${ifTxt} · ${Number(w.distKm) || '--'} km em ${fmtDur(w)}`
         : `TSS ${tss} · IF ${ifTxt} · ${fmtDur(w)} · FC ${w.hrAvg || '—'} · máx ${w.hrMax || '—'} · ${w.cal || '—'} kcal`;
-      box.innerHTML = `<div style="display:flex;align-items:center;gap:14px;"><div class="v3-score-num" style="color:${sc >= 90 ? '#16A34A' : sc >= 70 ? '#D97706' : '#DC2626'};">${sc}<span style="font-size:13px;color:var(--text-muted);">/100</span></div><div style="min-width:0;"><div style="font-weight:800;font-size:14px;">${esc(a.label || 'Treino feito')}</div><div style="font-size:12px;color:var(--text-secondary);">${esc(why)}</div><div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${sumLine}</div></div></div>`;
+      const partsLine = sessionPartsLabel(w);
+      box.innerHTML = `<div style="display:flex;align-items:center;gap:14px;"><div class="v3-score-num" style="color:${sc >= 90 ? '#16A34A' : sc >= 70 ? '#D97706' : '#DC2626'};">${sc}<span style="font-size:13px;color:var(--text-muted);">/100</span></div><div style="min-width:0;"><div style="font-weight:800;font-size:14px;">${esc(a.label || 'Treino feito')}</div><div style="font-size:12px;color:var(--text-secondary);">${esc(why)}</div><div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${sumLine}</div>${partsLine ? `<div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(partsLine)}</div>` : ''}</div></div>`;
       box.style.display = 'block';
       const z = w.zones || {}, vals = ['z1','z2','z3','z4','z5'].map(k => Number(z[k]) || 0), total = vals.reduce((s, v) => s + v, 0);
       const bar = document.getElementById('m-zones-bar'), leg = document.getElementById('m-zones-legend');
@@ -4797,7 +4807,7 @@
         return `<tr onclick="openWorkoutModal('${w.id}')" style="cursor:pointer;">
           <td class="mono"><strong>${fmtDate(w.date)}</strong></td>
           <td style="font-weight:700;color:${m.color};">${m.label}</td>
-          <td><div style="font-weight:700;">${esc(w.title)}</div><div class="flex-wrap" style="margin-top:2px;"><span class="badge ${aud.badgeCls}">${aud.label}</span>${aud.score!=null&&aud.code!=='planned'?`<span class="score-pill ${aud.score>=85?'pill-good':aud.score>=60?'pill-warn':'pill-bad'}">${aud.score}/100</span>`:''}</div></td>
+          <td><div style="font-weight:700;">${esc(w.title)}</div>${sessionPartsLabel(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(sessionPartsLabel(w))}</div>` : ''}<div class="flex-wrap" style="margin-top:2px;"><span class="badge ${aud.badgeCls}">${aud.label}</span>${aud.score!=null&&aud.code!=='planned'?`<span class="score-pill ${aud.score>=85?'pill-good':aud.score>=60?'pill-warn':'pill-bad'}">${aud.score}/100</span>`:''}</div></td>
           <td class="mono text-right">${hasDistance(w)?dist.toFixed(1)+' km':'—'}</td>
           <td class="mono text-right">${fmtDur(w)}</td>
           <td class="mono text-right">${pv}</td>
@@ -5038,6 +5048,8 @@
         const nota = getExecutionScore(w);
         if (nota != null) parts.push('nota ' + nota + '/100');
         if (w.status === 'partial') parts.push('PARCIAL');
+        const spLabel = sessionPartsLabel(w);
+        if (spLabel) parts.push('partes: ' + spLabel);
         const db = wvDoneBarraRemador(w);
         if (db.barra.reps != null) parts.push('barra ' + db.barra.reps + ' reps');
         if (db.remador.sec != null) parts.push('remador ' + db.remador.sec + 's');
@@ -5640,6 +5652,199 @@
       return changed;
     }
 
+
+    // ===== v36 — sessao dividida no relogio =====
+    // Igor 17/12: corrida gravada em 3 atividades (aquecimento, principal,
+    // desaquecimento). Causa raiz do sumico do principal: (1) no sync do
+    // Intervals a 1a parte casava com o planejado e as seguintes caiam no
+    // fallback "ja executado data+modalidade", SOBRESCREVENDO o mesmo
+    // registro — sobrava so a ultima parte; (2) o dedupe fundia registros
+    // sem intervalsId (Health Sync) so preenchendo campos vazios, sem
+    // somar — os numeros do principal eram descartados; (3) atividade
+    // < 5 min (desaquecimento curto) era ignorada no sync.
+    // Regra: atividades concluidas da mesma modalidade no mesmo dia,
+    // proximas no tempo (gap <= 30 min entre fim de uma e inicio da
+    // seguinte), sao UMA sessao com sessionParts somadas. Sem horario,
+    // agrupa quando ha no maximo 1 planejado da modalidade no dia ou os
+    // titulos indicam partes. Sobreposicao grande = mesma sessao vinda de
+    // duas fontes (dedupe), nunca soma. Manha/tarde bem separados ficam
+    // dois treinos. Brick nao entra (regra propria).
+    let _groupingSplit = false;
+    function workoutDurSec(w) { return Number(w?.actualSec) || (Number(w?.actualMin) ? Number(w.actualMin) * 60 : 0); }
+    function workoutEndMin(w) { const st = workoutStartMin(w); return st == null ? null : st + workoutDurSec(w) / 60; }
+    function isSameSessionDuplicate(a, b) {
+      const as = workoutStartMin(a), bs = workoutStartMin(b);
+      if (as == null || bs == null) return false;
+      const ae = workoutEndMin(a), be = workoutEndMin(b);
+      const overlap = Math.min(ae, be) - Math.max(as, bs);
+      const shorter = Math.min(ae - as, be - bs);
+      return shorter > 0 && overlap > shorter * 0.5;
+    }
+    function partRoleOf(title) {
+      const t = String(title || '').toLowerCase();
+      if (/aquec|warm/.test(t)) return 'Aquecimento';
+      if (/desaquec|cool|volta (a|à) calma|soltura/.test(t)) return 'Desaquecimento';
+      if (/principal|limiar|interval|tiro|bloco/.test(t)) return 'Principal';
+      return null;
+    }
+    function sessionPartOf(w, idx, total) {
+      // Com 3+ partes a posicao manda: o titulo da parte casada com o
+      // planejado e a prescricao ("Corrida Limiar"), nao o papel dela.
+      let role = total >= 3
+        ? (idx === 0 ? 'Aquecimento' : (idx === total - 1 ? 'Desaquecimento' : 'Principal'))
+        : partRoleOf(w.title);
+      if (!role) role = 'Parte ' + (idx + 1);
+      return { id: w.id || null, intervalsId: w.intervalsId ?? null, sport: w.sport, role,
+        title: w.title || null, startLocal: w.startLocal || null,
+        actualMin: w.actualMin ?? null, actualSec: workoutDurSec(w) || null,
+        distKm: w.distKm ?? null, hrAvg: w.hrAvg ?? null, hrMax: w.hrMax ?? null,
+        cal: w.cal ?? null, tss: w.tss ?? null, zones: w.zones || null, source: w.source || null };
+    }
+    function sessionPartsLabel(w) {
+      const parts = Array.isArray(w?.sessionParts) ? w.sessionParts : [];
+      if (parts.length < 2) return '';
+      return parts.map(x => x.role + ' ' + fmtDur(x)).join(' · ');
+    }
+    function recomputeSessionFromParts(base) {
+      const parts = base.sessionParts || [];
+      const secs = parts.reduce((a, x) => a + (Number(x.actualSec) || (Number(x.actualMin) || 0) * 60), 0);
+      if (secs) { base.actualSec = Math.round(secs); base.actualMin = Math.max(1, Math.round(secs / 60)); }
+      const dists = parts.map(x => x.distKm).filter(v => v != null);
+      if (dists.length) base.distKm = Number(dists.reduce((a, b) => a + Number(b), 0).toFixed(2));
+      const hrW = parts.filter(x => x.hrAvg && (Number(x.actualSec) || Number(x.actualMin)));
+      if (hrW.length) base.hrAvg = Math.round(hrW.reduce((a, x) => a + x.hrAvg * (Number(x.actualSec) || x.actualMin * 60), 0)
+        / hrW.reduce((a, x) => a + (Number(x.actualSec) || x.actualMin * 60), 0));
+      const hrs = parts.map(x => x.hrMax).filter(Boolean);
+      if (hrs.length) base.hrMax = Math.max(...hrs);
+      const cals = parts.map(x => x.cal).filter(v => v != null);
+      if (cals.length) base.cal = Math.round(cals.reduce((a, b) => a + Number(b), 0));
+      const tsss = parts.map(x => x.tss).filter(v => v != null);
+      if (tsss.length) base.tss = Math.round(tsss.reduce((a, b) => a + Number(b), 0));
+      const zSum = { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0 }; let zAny = false;
+      parts.forEach(x => { if (x.zones) ['z1','z2','z3','z4','z5'].forEach(k => { const v = Number(x.zones[k]) || 0; if (v > 0) zAny = true; zSum[k] += v; }); });
+      if (zAny) base.zones = normalizeZonesInt(zSum, base.actualMin);
+      const starts = parts.map(x => x.startLocal).filter(Boolean).sort();
+      if (starts.length) base.startLocal = starts[0];
+      // Feito/parcial pela soma vs planejado (sem planejado = feito).
+      const plan = Number(base.planMin) || 0, doneMin = secs / 60;
+      base.status = (plan > 0 && doneMin < plan * 0.8) ? 'partial' : 'completed';
+      base.updatedAt = Date.now();
+      return base;
+    }
+    function groupSplitSessions() {
+      if (_groupingSplit || !Array.isArray(state.workouts)) return 0;
+      _groupingSplit = true;
+      let changed = 0;
+      try {
+        const fb = cleanUrl(state.config?.firebaseUrl);
+        const doneW = w => w && (w.status === 'completed' || w.status === 'partial') && w.sport !== 'brick';
+        const dayOf = w => String(w.date || '').split('T')[0];
+        const removeLoose = (loose, base) => {
+          tombstoneWorkout(loose); // parte absorvida nao ressuscita por sync
+          state.workouts = state.workouts.filter(w => w !== loose);
+          if (fb && loose.id) fetch(`${fb}/treinos/${encodeURIComponent(loose.id)}.json`, { method: 'DELETE' }).catch(() => {});
+          if (fb && base?.id) fetch(`${fb}/treinos/${encodeURIComponent(base.id)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(base) }).catch(() => {});
+          changed++;
+        };
+        // 1) Sessao ja fundida reabsorve parte solta que voltou por sync,
+        //    sem duplicar a soma (idempotente).
+        state.workouts.filter(w => doneW(w) && Array.isArray(w.sessionParts) && w.sessionParts.length > 1).forEach(base => {
+          const d = dayOf(base);
+          state.workouts.filter(w => w !== base && doneW(w) && w.sport === base.sport && dayOf(w) === d
+            && !(Array.isArray(w.sessionParts) && w.sessionParts.length > 1)).forEach(loose => {
+            const known = base.sessionParts.some(x =>
+              (x.id && loose.id && String(x.id) === String(loose.id))
+              || (x.intervalsId != null && loose.intervalsId != null && String(x.intervalsId) === String(loose.intervalsId))
+              || (x.startLocal && loose.startLocal && Math.abs((workoutStartMin(x) ?? -999) - (workoutStartMin(loose) ?? 999)) <= 2
+                  && Math.abs(workoutDurSec(x) - workoutDurSec(loose)) <= Math.max(120, workoutDurSec(x) * 0.25)));
+            if (known) { removeLoose(loose, base); return; }
+            const bs = workoutStartMin(base), be = workoutEndMin(base), ls = workoutStartMin(loose), le = workoutEndMin(loose);
+            const close = bs != null && ls != null && ls >= bs - 30 && ls <= be + 30 && le >= bs - 30;
+            const dupOfPart = base.sessionParts.some(x => isSameSessionDuplicate(x, loose));
+            if (close && !dupOfPart) {
+              base.sessionParts.push(sessionPartOf(loose, base.sessionParts.length, base.sessionParts.length + 1));
+              base.sessionParts.sort((a, b) => String(a.startLocal || '').localeCompare(String(b.startLocal || '')));
+              base.sessionParts = base.sessionParts.map((x, i, arr) => ({ ...x, role: arr.length >= 3 ? (i === 0 ? 'Aquecimento' : (i === arr.length - 1 ? 'Desaquecimento' : 'Principal')) : (partRoleOf(x.title) || x.role) }));
+              mergeMissingFields(base, loose);
+              recomputeSessionFromParts(base);
+              removeLoose(loose, base);
+            }
+          });
+        });
+        // 2) Agrupa partes soltas proximas da mesma modalidade/dia.
+        const groups = {};
+        state.workouts.forEach(w => {
+          if (!doneW(w) || (Array.isArray(w.sessionParts) && w.sessionParts.length > 1)) return;
+          const k = dayOf(w) + '|' + w.sport; (groups[k] = groups[k] || []).push(w);
+        });
+        Object.entries(groups).forEach(([k, list]) => {
+          if (list.length < 2) return;
+          const [d, sport] = k.split('|');
+          const plannedCount = state.workouts.filter(w => w.status === 'planned' && w.sport === sport && dayOf(w) === d).length
+            + list.filter(w => w.intervalsEventId != null).length;
+          const roleOrder = w => { const r = partRoleOf(w.title); return r === 'Aquecimento' ? 0 : r === 'Principal' ? 1 : r === 'Desaquecimento' ? 2 : 1.5; };
+          const sorted = [...list].sort((a, b) => {
+            const as = workoutStartMin(a), bs = workoutStartMin(b);
+            if (as != null && bs != null) return as - bs;
+            if (as != null) return -1; if (bs != null) return 1;
+            return roleOrder(a) - roleOrder(b);
+          });
+          const clusters = [];
+          sorted.forEach(w => {
+            const cur = clusters[clusters.length - 1];
+            if (!cur) { clusters.push([w]); return; }
+            const prev = cur[cur.length - 1];
+            const ps = workoutStartMin(prev), ws = workoutStartMin(w);
+            let join = false;
+            if (ps != null && ws != null) {
+              const gap = ws - workoutEndMin(prev);
+              join = gap >= -2 && gap <= 30 && !isSameSessionDuplicate(prev, w);
+            } else {
+              // Sem horario: so agrupa se o dia tem 1 sessao da modalidade
+              // planejada ou os titulos indicam partes; duracoes quase
+              // iguais sem papel = mesma sessao de duas fontes (dedupe).
+              const durA = workoutDurSec(prev), durB = workoutDurSec(w);
+              const similar = durA > 0 && durB > 0 && Math.abs(durA - durB) <= Math.max(120, Math.max(durA, durB) * 0.15);
+              const hasRole = partRoleOf(prev.title) || partRoleOf(w.title);
+              join = (plannedCount <= 1 || hasRole) && !(similar && !hasRole);
+            }
+            if (join) cur.push(w); else clusters.push([w]);
+          });
+          clusters.filter(c => c.length > 1).forEach(cluster => {
+            // Base: o registro casado com o planejado (prescricao); senao a
+            // parte mais longa (principal nunca some); senao o mais rico.
+            const base = [...cluster].sort((a, b) =>
+              ((b.intervalsEventId != null) - (a.intervalsEventId != null))
+              || ((!/^(icu|hs)-/.test(String(b.id || ''))) - (!/^(icu|hs)-/.test(String(a.id || ''))))
+              || (workoutDurSec(b) - workoutDurSec(a))
+              || (workoutRichness(b) - workoutRichness(a)))[0];
+            const partsSnapshot = cluster.map((w, i) => sessionPartOf(w, i, cluster.length));
+            cluster.forEach(w => { if (w !== base) mergeMissingFields(base, w); });
+            // Planejado ainda solto do dia/modalidade: a sessao herda a
+            // prescricao e o planejado sai (sem fantasma ao lado do feito).
+            if (base.intervalsEventId == null) {
+              const planned = state.workouts.find(w => w.status === 'planned' && w.sport === sport && dayOf(w) === d);
+              if (planned) {
+                base.title = planned.title || base.title; base.desc = planned.desc || base.desc;
+                base.planMin = planned.planMin || base.planMin; base.zone = planned.zone || base.zone;
+                base.week = planned.week || base.week;
+                if (planned.intervalsEventId != null) base.intervalsEventId = planned.intervalsEventId;
+                tombstoneWorkout({ id: planned.id });
+                state.workouts = state.workouts.filter(w => w !== planned);
+                if (fb && planned.id) fetch(`${fb}/treinos/${encodeURIComponent(planned.id)}.json`, { method: 'DELETE' }).catch(() => {});
+              }
+            }
+            base.sessionParts = partsSnapshot;
+            recomputeSessionFromParts(base);
+            cluster.forEach(w => { if (w !== base) removeLoose(w, base); });
+            if (fb && base.id) fetch(`${fb}/treinos/${encodeURIComponent(base.id)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(base) }).catch(() => {});
+          });
+        });
+        if (changed) saveState();
+      } finally { _groupingSplit = false; }
+      return changed;
+    }
+
     async function syncIntervalsIcu(silent = false) {
       persistConnectionInputs(); // v4: ID/chave digitados mas não salvos também valem
       const id = (state.config.intervalsAthleteId || '').trim();
@@ -5651,6 +5856,7 @@
         const [aRes, wRes, eRes] = await Promise.all([fetch(`${base}/activities?oldest=${oldest}&newest=${newest}`, {headers}), fetch(`${base}/wellness?oldest=${oldest}&newest=${newest}`, {headers}), fetch(`${base}/events?oldest=${oldest}&newest=${newestEvents}`, {headers}).catch(() => null)]);
         if (!aRes.ok) throw new Error('Falha Intervals.icu');
         const acts = await aRes.json();
+        if (Array.isArray(acts)) acts.sort((x, y) => String(x.start_date_local || x.start_date || '').localeCompare(String(y.start_date_local || y.start_date || ''))); // v36: partes em ordem (aquecimento antes do principal)
         let cnt = 0, matched = 0;
         if (Array.isArray(acts)) {
           // v25: pre-passo do brick — bike+corrida do mesmo dia com brick
@@ -5688,7 +5894,7 @@
             if (isTombstoned('icu-' + a.id, a.id) && !state.workouts.some(w => w.sport === 'brick' && Array.isArray(w.brickParts) && w.brickParts.some(x => String(x.intervalsId) === String(a.id)))) continue; // v29 lapide
             if (!a?.id) continue;
             const sec = Number(a.moving_time || a.elapsed_time || 0);
-            if (sec < 300) continue;
+            if (sec < 60) continue; // v36: desaquecimento/aquecimento curto e parte da sessao, nao lixo
             const sp = mapIntervalsSport(((a.type || '') + ' ' + (a.name || '')).trim()), dStr = (a.start_date_local||a.start_date||localISO()).split('T')[0], mins = Math.max(1, Math.round(sec/60)), distKm = a.distance ? Number((a.distance/1000).toFixed(2)) : null;
             let idx = state.workouts.findIndex(w => String(w.intervalsId) === String(a.id));
             if (idx < 0) {
@@ -5697,7 +5903,14 @@
               // v3: já executado sem intervalsId (ex.: registrado à mão no tablet, com Joelho/PSE/nota).
               // Casa por data+modalidade e funde nele, em vez de criar um segundo registro.
               if (idx < 0) {
-                const done = state.workouts.map((w, i) => ({ w, i })).filter(({ w }) => (w.status === 'completed' || w.status === 'partial') && w.sport === sp && (w.date || '').split('T')[0] === dStr);
+                // v36: NUNCA sobrescrever um executado com outra atividade
+                // (era assim que o principal sumia: cada parte apagava a
+                // anterior). So funde no executado sem intervalsId quando
+                // e a MESMA sessao (duracao parecida); senao entra como
+                // registro proprio e o agrupamento funde as partes.
+                const done = state.workouts.map((w, i) => ({ w, i })).filter(({ w }) => (w.status === 'completed' || w.status === 'partial') && w.sport === sp && (w.date || '').split('T')[0] === dStr
+                  && w.intervalsId == null && !(Array.isArray(w.sessionParts) && w.sessionParts.length > 1)
+                  && Math.abs(workoutDurSec(w) - sec) <= Math.max(180, Math.max(workoutDurSec(w), sec) * 0.25));
                 if (done.length) { done.sort((x, y) => workoutRichness(y.w) - workoutRichness(x.w)); idx = done[0].i; }
               }
               if (idx >= 0) matched++;
@@ -5722,7 +5935,7 @@
             if (fb) fetch(`${fb}/treinos/${encodeURIComponent(nw.id)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(nw) }).catch(()=>{});
           }
         }
-        const deduped = dedupeWorkouts(); repairBrickMisassignment(); // v27
+        const deduped = dedupeWorkouts(); repairBrickMisassignment(); groupSplitSessions(); // v27+v36
         if (wRes.ok) {
           const wells = await wRes.json();
           if (Array.isArray(wells)) wells.forEach(w => {
@@ -5789,7 +6002,7 @@
         }); }
         purgeTombstonedWorkouts(); // v35
         if (r3 && r3.ok) { const d = await r3.json(); if (d) { const remote = Array.isArray(d) ? d : Object.values(d); remote.forEach(g => { if (!g?.id) return; const i = state.gear.findIndex(x=>x.id===g.id); if (i>=0) { if (newerWins(state.gear[i], g)) state.gear[i]=g; } else state.gear.push(g); }); } }
-        dedupeWorkouts(); repairBrickMisassignment(); // v25
+        dedupeWorkouts(); repairBrickMisassignment(); groupSplitSessions(); // v25+v36
         saveState(); renderAll(); if (!silent) toast('Firebase sincronizado.', 'ok');
       } catch { if (!silent) toast('Erro no Firebase.', 'err'); }
     }
@@ -5849,6 +6062,7 @@
     function renderAll() {
       purgeTombstonedWorkouts(); // v35: lapidado nunca coexiste (abertura, Firebase, Intervals, manual, importacao)
       repairBrickMisassignment(); // v28: invariante — brick fundido nunca coexiste com as pernas soltas, venha o dado de onde vier (abertura, Firebase, Intervals, manual, importacao)
+      groupSplitSessions(); // v36: invariante — sessao dividida fundida nunca coexiste com as partes soltas, venha o dado de onde vier
       updateConnectionsUI(); renderDashboard(); renderReadinessTab(); renderCalendar();
       renderPerformanceTab(); calcRaceSim(); renderGearList(); renderChat();
     }
@@ -5857,6 +6071,7 @@
       loadState();
       dedupeWorkouts(); // v3: une na abertura duplicados locais (mesma data+modalidade).
       repairBrickMisassignment(); // v25: corrige brick ja gravado errado
+      groupSplitSessions(); // v36: funde sessao dividida ja gravada em partes
       document.getElementById('theme-text').textContent = state.config.dark ? 'Modo claro' : 'Modo escuro';
       setViewMode(state.config.focusMode !== false);
       renderAll();
