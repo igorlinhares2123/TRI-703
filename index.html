@@ -812,12 +812,7 @@
                     </div>
                     <div class="flex-wrap">
                       <span class="badge mono" id="dash-compliance-badge">0%</span>
-                      <select class="select" style="width:auto;" id="dash-week-select" onchange="renderDashboard()">
-                        <option value="1">Semana 1 (07/12)</option>
-                        <option value="2">Semana 2 (14/12)</option>
-                        <option value="3">Semana 3 (21/12)</option>
-                        <option value="4">Semana 4 (28/12)</option>
-                      </select>
+                      <select class="select" style="width:auto;" id="dash-week-select" onchange="this.dataset.touched='1';renderDashboard()"></select>
                       <button class="btn-3d btn-3d-light btn-3d-sm" onclick="openWeeklyReportModal()">Fechar semana</button>
                     </div>
                   </div>
@@ -1001,7 +996,7 @@
 
           <section id="tab-calendar" class="tab-view stack hidden">
             <div class="section-head">
-              <div><div class="kicker mono">07/12 a 02/01</div><h1 class="page-title">Calendário</h1></div>
+              <div><div class="kicker mono" id="cal-kicker">Semana atual</div><h1 class="page-title">Calendário</h1></div>
               <div class="flex-wrap">
                 <button class="btn-3d btn-3d-light btn-3d-sm" onclick="openWeeklyPdfModal(state.calWeek)">PDF da semana</button>
                 <button class="btn-3d btn-3d-light btn-3d-sm" onclick="openWeeklyReportModal(state.calWeek)">Fechar semana</button>
@@ -1011,11 +1006,9 @@
               </div>
             </div>
 
-            <div class="week-tabs" id="cal-week-tabs">
-              <button class="week-tab active" data-wk="1" onclick="selectCalWeek(1)">Semana 1 <span class="mono">07/12</span></button>
-              <button class="week-tab" data-wk="2" onclick="selectCalWeek(2)">Semana 2 <span class="mono">14/12</span></button>
-              <button class="week-tab" data-wk="3" onclick="selectCalWeek(3)">Semana 3 <span class="mono">21/12</span></button>
-              <button class="week-tab" data-wk="4" onclick="selectCalWeek(4)">Semana 4 <span class="mono">28/12</span></button>
+            <div class="flex-wrap" style="gap:8px;align-items:center;">
+              <button type="button" class="btn-3d btn-3d-dark btn-3d-sm" onclick="selectCalWeek(currentWeekNum())">Semana atual</button>
+              <select class="select" style="width:auto;" id="cal-week-select" onchange="selectCalWeek(parseInt(this.value,10))" aria-label="Outras semanas"></select>
             </div>
 
             <div id="cal-list" class="stack" style="gap:12px;"></div>
@@ -1036,6 +1029,7 @@
               <div style="padding:14px 16px; border-bottom:1px solid var(--border);" class="flex-between">
                 <div><div class="card-title">Sessões</div><div class="card-sub">Toque numa linha para editar.</div></div>
                 <div class="flex-wrap">
+                  <select class="select" style="width:auto;" id="hist-week-select" onchange="this.dataset.touched='1';renderHistoryTable()" aria-label="Semana do histórico"></select>
                   <select class="select" style="width:auto;" id="hist-status-filter" onchange="renderHistoryTable()">
                     <option value="done">Concluídos</option>
                     <option value="issues">Desvios / Atrasos</option>
@@ -1265,11 +1259,7 @@
       <div class="modal-body">
         <div>
           <label class="label">Semana</label>
-          <select class="select" id="pdf-week-select" onchange="updateWeeklyPdfPreviewInfo()">
-            <option value="1">Semana 1 (07/12)</option><option value="2">Semana 2 (14/12)</option>
-            <option value="3">Semana 3 (21/12)</option><option value="4">Semana 4 (28/12)</option>
-            <option value="all">Todas as Semanas</option>
-          </select>
+          <select class="select" id="pdf-week-select" onchange="this.dataset.touched='1';updateWeeklyPdfPreviewInfo()"></select>
         </div>
         <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;"><input type="checkbox" id="pdf-inc-zones" checked /><span>Incluir zonas</span></label>
         <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;"><input type="checkbox" id="pdf-inc-done" checked /><span>Incluir status</span></label>
@@ -1286,7 +1276,7 @@
         <button class="btn-3d btn-3d-light btn-3d-sm" onclick="closeWeeklyReportModal()">Fechar</button>
       </div>
       <div class="modal-body">
-        <div class="flex-between"><label class="label" style="margin:0;">Semana:</label><select class="select" style="width:auto;" id="rep-week-select" onchange="renderWeeklyReportContent()"><option value="1">Semana 1</option><option value="2">Semana 2</option><option value="3">Semana 3</option><option value="4">Semana 4</option></select></div>
+        <div class="flex-between"><label class="label" style="margin:0;">Semana:</label><select class="select" style="width:auto;" id="rep-week-select" onchange="this.dataset.touched='1';renderWeeklyReportContent()"></select></div>
         <div id="weekly-report-body" class="stack" style="gap:10px;"></div>
         <div class="flex-between" style="padding-top:8px; border-top:1px solid var(--border);">
           <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="openWeeklyPdfModal(document.getElementById('rep-week-select').value)">PDF da semana</button>
@@ -1354,9 +1344,9 @@
         <div class="m-sec"><div class="m-sec-lbl">Treino</div>
         <div class="flex-between" style="margin-bottom:8px;"><span></span><div class="flex-wrap"><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="exportCurrentZWO()">.ZWO</button><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="copyCurrentWorkoutSheet()">Copiar ficha</button></div></div>
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-          <div><label class="label">Data</label><input class="input mono" type="date" id="wf-date" required onchange="document.getElementById('wf-week').value=getWeekFromDate(this.value)" /></div>
+          <div><label class="label">Data</label><input class="input mono" type="date" id="wf-date" required onchange="syncWfWeek(this.value)" /></div>
           <div><label class="label">Modalidade</label><select class="select" id="wf-sport" onchange="toggleModalityFields()"><option value="swim">Natação</option><option value="bike">Bike</option><option value="run">Corrida</option><option value="brick">Brick</option><option value="strength">Força</option></select></div>
-          <div><label class="label">Semana</label><select class="select" id="wf-week"><option value="1">Sem 1</option><option value="2">Sem 2</option><option value="3">Sem 3</option><option value="4">Sem 4</option></select></div>
+          <div><label class="label">Semana</label><select class="select" id="wf-week"></select></div>
         </div>
         <div><label class="label">Título</label><input class="input" type="text" id="wf-title" required /></div>
         <div><label class="label">Prescrição</label><textarea class="textarea" rows="2" id="wf-desc"></textarea></div>
@@ -1653,14 +1643,66 @@
       return `${y}-${m}-${d}`;
     }
 
+    // v37 — semanas sem teto: numeracao continua a partir da segunda
+    // 07/12/2026 (semana 1), janeiro em diante incluido. Antes havia
+    // Math.min(4, ...) e seletores fixos 1-4: semana de janeiro caia na
+    // semana 4 e sumia dos seletores. Semana e SEMPRE derivada da data.
+    const PROGRAM_START_MONDAY = '2026-12-07';
     function getWeekFromDate(isoDate) {
       if (!isoDate) return state.calWeek || 1;
-      const start = new Date('2026-12-07T12:00:00');
-      const cur = new Date(isoDate.split('T')[0] + 'T12:00:00');
+      const start = new Date(PROGRAM_START_MONDAY + 'T12:00:00');
+      const cur = new Date(String(isoDate).split('T')[0] + 'T12:00:00');
       if (isNaN(cur.getTime())) return state.calWeek || 1;
       const diffDays = Math.floor((cur - start) / 86400000);
       if (diffDays < 0) return 1;
-      return Math.min(4, Math.floor(diffDays / 7) + 1);
+      return Math.floor(diffDays / 7) + 1;
+    }
+    function mondayFromWeekNum(n) { return wvAddDaysISO(PROGRAM_START_MONDAY, (Math.max(1, Number(n) || 1) - 1) * 7); }
+    function currentWeekNum() { return getWeekFromDate(localISO()); }
+    // Semanas que existem de verdade (treino/prontidao) + a atual. Nada de
+    // lista fixa: colar plano de janeiro cria a semana dele aqui.
+    function availableWeekNums() {
+      const set = new Set([currentWeekNum()]);
+      (state.workouts || []).forEach(w => { const d = String(w?.date || '').split('T')[0]; if (d) set.add(getWeekFromDate(d)); });
+      (state.readiness || []).forEach(r => { if (r?.date && !r.isDemo) set.add(getWeekFromDate(r.date)); });
+      return [...set].sort((a, b) => a - b);
+    }
+    function weekOptionLabel(n) {
+      const mon = mondayFromWeekNum(n), fmtD = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+      return `Semana ${n} (${fmtD(mon)} a ${fmtD(wvAddDaysISO(mon, 6))})` + (n === currentWeekNum() ? ' — atual' : '');
+    }
+    // Popula um seletor de semanas preservando a escolha do Igor; sem
+    // escolha previa, abre na semana ATUAL (nunca na semana 1 passada).
+    function populateWeekSelect(selId, opts = {}) {
+      const sel = document.getElementById(selId);
+      if (!sel) return currentWeekNum();
+      const prev = sel.dataset.touched ? sel.value : null;
+      const weeks = availableWeekNums();
+      if (opts.extraWeek && !weeks.includes(opts.extraWeek)) weeks.push(opts.extraWeek);
+      weeks.sort((a, b) => a - b);
+      sel.innerHTML = weeks.map(n => `<option value="${n}">${weekOptionLabel(n)}</option>`).join('')
+        + (opts.all ? '<option value="all">Todas as semanas</option>' : '');
+      const want = (prev != null && [...sel.options].some(o => o.value === String(prev)))
+        ? String(prev) : String(opts.defaultWeek || currentWeekNum());
+      sel.value = [...sel.options].some(o => o.value === want) ? want : String(currentWeekNum());
+      return sel.value;
+    }
+    function syncWfWeek(dateIso) {
+      const wk = getWeekFromDate(dateIso);
+      populateWeekSelect('wf-week', { defaultWeek: wk, extraWeek: wk });
+      document.getElementById('wf-week').value = String(wk);
+    }
+    // Invariante v37: w.week nunca diverge da data (registro de janeiro
+    // gravado com week=4 pelo teto antigo se corrige na abertura/render).
+    function normalizeWorkoutWeeks() {
+      let changed = 0;
+      (state.workouts || []).forEach(w => {
+        const d = String(w?.date || '').split('T')[0];
+        if (!d) return;
+        const wk = getWeekFromDate(d);
+        if (w.week !== wk) { w.week = wk; changed++; }
+      });
+      return changed;
     }
 
     function buildSeedReadiness() {
@@ -1700,7 +1742,8 @@
         athleteNotes: 'Prefiro limiar contínuo; proteger tendão patelar; cadência alvo >85 rpm na bike e >=170 spm na corrida.'
       },
       chat: [{ role: 'model', text: 'Pode perguntar.' }],
-      calWeek: 1
+      calWeek: 1,
+      matchPrefs: {}, // v37: regra aprendida de casamento planejado x entregue
     };
 
     let rdFormSubj = { soreness: 2, energy: 4, stress: 2, mood: 4 };
@@ -1744,6 +1787,7 @@
           if (p.calibration) state.calibration = p.calibration;
           if (Array.isArray(p.debts)) state.debts = p.debts;
           if (Array.isArray(p.deletedWorkoutIds)) state.deletedWorkoutIds = p.deletedWorkoutIds;
+          if (p.matchPrefs && typeof p.matchPrefs === 'object') state.matchPrefs = p.matchPrefs;
           state.config = { ...state.config, ...(p.config || {}) };
           if (p.chat?.length) state.chat = p.chat;
         } else {
@@ -1759,6 +1803,8 @@
         state.seedBaseline = [];
       }
       backfillTimestamps();
+      normalizeWorkoutWeeks(); // v37: semana derivada da data, sem teto de dezembro
+      state.calWeek = currentWeekNum(); // v37: calendario/historico abrem na semana atual
       state.workouts = state.workouts.filter(w => !isTombstoned(w?.id, w?.intervalsId, w?.intervalsEventId)); // v35: lapidado nao volta na abertura
       try { learnFromHistory(); } catch {} // v21: calibra com o historico ja salvo
       if (state.config.dark) document.documentElement.classList.add('dark');
@@ -2947,7 +2993,7 @@
 
     function getExecutionScore(w, a) {
       if (!a) a = auditWorkout(w);
-      if (a.code === 'planned') return null;
+      if (a.code === 'planned' || a.code === 'avulso' || a.code === 'matchpending') return null;
       if (a.code === 'overdue' || a.code === 'skipped') return 0;
       let sc = 100;
       const plan = Number(w.planMin) || 0, real = Number(w.actualMin) || plan;
@@ -2964,6 +3010,9 @@
 
     function auditWorkout(w) {
       const today = localISO(), dateStr = (w.date || '').split('T')[0], issues = [];
+      if (w.matchPending) return { level: 'warn', code: 'matchpending', label: 'Confirmar', score: null, issues: ['Qual planejado foi esse?'], cardCls: 'audit-warn', badgeCls: 'badge-amber' };
+      if (w.avulso && (w.status === 'completed' || w.status === 'partial'))
+        return { level: 'ok', code: 'avulso', label: 'Avulso', score: null, issues: [], cardCls: '', badgeCls: '' }; // v37: sem planejado, sem desvio
       if (w.status === 'skipped') return { level: 'bad', code: 'skipped', label: 'Não Cumprido', score: 0, issues: ['Treino pulado'], cardCls: 'audit-bad', badgeCls: 'badge-red' };
       if (w.status === 'planned') {
         if (dateStr && dateStr < today) return { level: 'bad', code: 'overdue', label: 'Atrasado', score: 0, issues: [`Era dia ${fmtDate(dateStr)}`], cardCls: 'audit-bad', badgeCls: 'badge-red' };
@@ -3065,6 +3114,7 @@
     }
     // Nasce divida ao salvar treino pulado/parcial sem motivo de saude.
     function registerDebtFromWorkout(w, prevStatus) {
+      if (w?.avulso) return; // v37: avulso nao cria divida
       if (!w || !['skipped','partial'].includes(w.status)) return;
       if (prevStatus === w.status) return;
       const reason = String(w.deviationReason || '').toLowerCase();
@@ -3324,6 +3374,8 @@
           <span class="badge" style="color:${m.color};">${m.label}</span>
         </div>
         ${renderWorkoutStepsHTML(w, true)}
+        ${sessionPartsLabel(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);">${esc(sessionPartsLabel(w))}</div>` : ''}
+        ${matchLineHTML(w)}${matchPendingHTML(w)}
         ${renderIntensityBar(w)}
         <div class="mono" style="font-size:11px; color:var(--text-muted);">${meta}</div>
         ${(() => { const n = renderCoachNotesHTML(w, 2); return n ? `<div><div class="m-sec-lbl" style="margin-bottom:6px;">Notas do treino</div>${n}</div>` : ''; })()}
@@ -3556,7 +3608,7 @@
       const barra = { planReps: null, doneReps: null, planSess: 0, doneSess: 0 };
       const remador = { planSeries: null, planSec: null, planReps: null,
         doneSeries: null, doneSec: null, doneReps: null, planSess: 0, doneSess: 0 };
-      let totalPlanMin = 0, totalDoneSec = 0, totalDoneMissing = 0, sessions = 0, doneSessions = 0;
+      let totalPlanMin = 0, totalDoneSec = 0, totalDoneMissing = 0, sessions = 0, doneSessions = 0, avulsoSessions = 0;
       const addKm = (mod, kind, km) => {
         if (km != null && km > 0) mod[kind] = (mod[kind] || 0) + km;
         else mod[kind + 'Missing'] += 1;
@@ -3564,15 +3616,18 @@
       for (const w of (Array.isArray(workouts) ? workouts : [])) {
         const date = String((w && w.date) || '').split('T')[0];
         if (!date || date < monday || date > sunday) continue;
-        sessions += 1;
         const done = wvIsDone(w);
+        // v37: avulso entra no feito (min/km/zonas feitas) mas nao inventa
+        // planejado: planMin dele e a propria duracao, nao prescricao.
+        const isAvulso = done && !!w.avulso;
+        if (isAvulso) avulsoSessions += 1; else sessions += 1;
         if (done) doneSessions += 1;
-        const planMin = wvNum(w.planMin) || 0;
+        const planMin = isAvulso ? 0 : (wvNum(w.planMin) || 0);
         totalPlanMin += planMin;
         const doneSec = done ? wvDoneSec(w) : null;
         if (done) { if (doneSec != null) totalDoneSec += doneSec; else totalDoneMissing += 1; }
         // Zonas
-        const zp = wvPlannedZones(w);
+        const zp = isAvulso ? { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0, unknown: 0 } : wvPlannedZones(w);
         ['z1', 'z2', 'z3', 'z4', 'z5', 'unknown'].forEach(k => { zonesPlan[k] += zp[k] || 0; });
         if (done && ['swim', 'bike', 'run', 'brick'].includes(w.sport)) {
           const z = w.zones || {};
@@ -3581,7 +3636,7 @@
           else zonesDone.unknown += (doneSec != null ? doneSec / 60 : planMin);
         }
         // Barra / remador (planejado da prescrição; feito só do registro)
-        const pb = wvPlannedBarraRemador(w);
+        const pb = isAvulso ? wvParseBarraRemador('') : wvPlannedBarraRemador(w);
         if (pb.barra.present) { barra.planSess += 1; if (pb.barra.reps != null) barra.planReps = (barra.planReps || 0) + pb.barra.reps; }
         if (pb.remador.present) {
           remador.planSess += 1;
@@ -3604,9 +3659,11 @@
           const legs = wvBrickPlannedLegs(w);
           [['bike', legs.bikeMin, legs.bikeKm], ['run', legs.runMin, legs.runKm]].forEach(([sp, mins, km]) => {
             const mod = mods[sp];
-            mod.planSess += 1;
-            if (mins != null) mod.planMin += mins; else mod.doneMinMissing += 0; // divisão sem dado: não soma
-            addKm(mod, 'planKm', km);
+            if (!isAvulso) {
+              mod.planSess += 1;
+              if (mins != null) mod.planMin += mins;
+              addKm(mod, 'planKm', km);
+            }
             if (done) mod.doneSess += 1;
           });
           if (done) {
@@ -3625,9 +3682,11 @@
         const modKey = wvModalityOf(w);
         if (!modKey) continue;
         const mod = mods[modKey];
-        mod.planSess += 1;
-        mod.planMin += planMin;
-        if (['bike', 'run', 'swim'].includes(modKey)) addKm(mod, 'planKm', wvPlannedKm(w));
+        if (!isAvulso) {
+          mod.planSess += 1;
+          mod.planMin += planMin;
+          if (['bike', 'run', 'swim'].includes(modKey)) addKm(mod, 'planKm', wvPlannedKm(w));
+        }
         if (done) {
           mod.doneSess += 1;
           if (doneSec != null) mod.doneSec += doneSec; else mod.doneMinMissing += 1;
@@ -3635,7 +3694,7 @@
         }
       }
       return { monday, sunday, mods, zonesPlan, zonesDone, barra, remador,
-        totalPlanMin, totalDoneSec, totalDoneMissing, sessions, doneSessions };
+        totalPlanMin, totalDoneSec, totalDoneMissing, sessions, doneSessions, avulsoSessions };
     }
     /* WV32-CALC-END */
 
@@ -3729,7 +3788,7 @@
           <div>
             <div class="kicker mono">${isCurrent ? 'Semana atual' : 'Semana'} · seg ${fmtD(v.monday)} a dom ${fmtD(v.sunday)}</div>
             <div class="card-title" style="font-size:16px;">Volume da semana</div>
-            <div class="wv-sub mono"><strong style="color:var(--text-primary);font-size:15px;">${wvFmtMinSec(v.totalDoneSec)}</strong> de ${Math.round(v.totalPlanMin)} min planejados${totalPct != null ? ' · ' + totalPct + '%' : ''} · ${v.doneSessions}/${v.sessions} treinos${v.totalDoneMissing ? ' · feito sem duração registrada' : ''}</div>
+            <div class="wv-sub mono"><strong style="color:var(--text-primary);font-size:15px;">${wvFmtMinSec(v.totalDoneSec)}</strong> de ${Math.round(v.totalPlanMin)} min planejados${totalPct != null ? ' · ' + totalPct + '%' : ''} · ${v.doneSessions}/${v.sessions + (v.avulsoSessions || 0)} treinos${v.avulsoSessions ? ' · ' + v.avulsoSessions + ' avulso(s) somando no feito' : ''}${v.totalDoneMissing ? ' · feito sem duração registrada' : ''}</div>
           </div>
           <div class="flex-wrap" style="gap:6px;">
             <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="moveWeeklyVolume(-1)" aria-label="Semana anterior">‹ Anterior</button>
@@ -3807,12 +3866,12 @@
         nBox.innerHTML = `<div style="height:5px;background:${m.color};"></div><div style="padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;flex:1;"><div><span class="badge" style="color:${m.color};">${m.label} · ${fmtDate(next.date)}</span><div style="font-size:16px;font-weight:800;margin-top:6px;">${esc(next.title)}</div><div style="font-size:12px;color:var(--text-secondary);">${renderWorkoutStepsHTML(next)}</div><div style="margin-top:8px;">${renderIntensityBar(next, false)}</div></div><div class="flex-between" style="padding-top:8px;border-top:1px solid var(--border);"><span class="mono" style="font-size:11px;">${next.planMin} min</span><button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openWorkoutModal('${next.id}')">Abrir</button></div></div>`;
       }
 
-      const wk = parseInt(document.getElementById('dash-week-select')?.value || '1', 10);
+      const wk = parseInt(populateWeekSelect('dash-week-select'), 10) || currentWeekNum();
       const list = state.workouts.filter(w => w.week === wk);
       document.getElementById('weekly-bars').innerHTML = ['swim', 'bike', 'run', 'brick', 'strength'].map(sp => {
         const m = SPORT_META[sp], items = list.filter(w => w.sport === sp);
         if (!items.length && sp === 'brick') return '';
-        const plan = items.reduce((a, w) => a + (Number(w.planMin) || 0), 0);
+        const plan = items.filter(w => !w.avulso).reduce((a, w) => a + (Number(w.planMin) || 0), 0); // v37: avulso soma no feito, nao no planejado
         const done = items.filter(w => w.status === 'completed' || w.status === 'partial').reduce((a, w) => a + (Number(w.actualMin) || Number(w.planMin) || 0), 0);
         const pct = plan > 0 ? Math.min(100, Math.round((done / plan) * 100)) : 0;
         return `<div class="prog-row"><div class="prog-head"><span><span class="dot" style="background:${m.color};margin-right:6px;"></span>${m.label}</span><span class="mono"><strong>${done}</strong>/${plan}m (${pct}%)</span></div><div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${m.color};"></div></div></div>`;
@@ -3821,8 +3880,10 @@
       const doneList = list.filter(w => w.status === 'completed' || w.status === 'partial');
       const mins = doneList.reduce((a, w) => a + (Number(w.actualMin) || Number(w.planMin) || 0), 0);
       const wkTss = doneList.reduce((a, w) => a + (Number(w.tss) || calcWorkoutMetrics(w).tss), 0);
-      document.getElementById('dash-compliance-badge').textContent = `${list.length ? Math.round((doneList.length/list.length)*100) : 0}%`;
-      document.getElementById('stat-sess').textContent = `${doneList.length}/${list.length}`;
+      const plannedList = list.filter(w => !w.avulso);
+      const matchedDone = doneList.filter(w => !w.avulso);
+      document.getElementById('dash-compliance-badge').textContent = `${plannedList.length ? Math.round((matchedDone.length/plannedList.length)*100) : 0}%`;
+      document.getElementById('stat-sess').textContent = `${doneList.length}/${plannedList.length + doneList.filter(w => w.avulso).length}`;
       document.getElementById('stat-vol').textContent = `${Math.floor(mins/60)}h ${String(mins%60).padStart(2,'0')}m`;
       document.getElementById('stat-tss').textContent = wkTss;
 
@@ -4378,8 +4439,9 @@
     }
 
     function selectCalWeek(w) {
-      state.calWeek = w;
-      document.querySelectorAll('.week-tab').forEach(b => b.classList.toggle('active', parseInt(b.dataset.wk, 10) === w));
+      state.calWeek = Math.max(1, Number(w) || currentWeekNum());
+      const sel = document.getElementById('cal-week-select');
+      if (sel) sel.dataset.touched = '1';
       renderCalendar();
     }
 
@@ -4413,6 +4475,13 @@
     }
 
     function renderCalendar() {
+      if (!state.calWeek) state.calWeek = currentWeekNum();
+      populateWeekSelect('cal-week-select', { defaultWeek: state.calWeek });
+      const calSel = document.getElementById('cal-week-select');
+      if (calSel && calSel.value !== String(state.calWeek)
+          && [...calSel.options].some(o => o.value === String(state.calWeek))) calSel.value = String(state.calWeek);
+      const kicker = document.getElementById('cal-kicker');
+      if (kicker) kicker.textContent = weekOptionLabel(state.calWeek);
       const list = state.workouts.filter(w => w.week === state.calWeek).sort((a,b) => a.date.localeCompare(b.date));
       const box = document.getElementById('cal-list');
       box.innerHTML = list.map(w => {
@@ -4429,15 +4498,17 @@
                 <div>
                   <div class="flex-wrap"><strong class="mono">${fmtDate(w.date)}</strong><span style="font-weight:700;color:${m.color};font-size:12px;">${m.label}</span><span class="badge ${a.badgeCls}">${a.label}</span>${a.score!=null&&a.code!=='planned'?`<span class="score-pill ${a.score>=85?'pill-good':a.score>=60?'pill-warn':'pill-bad'}">${a.score}/100</span>`:''}${w.deviationReason?`<span class="badge badge-amber">${esc(w.deviationReason)}</span>`:''}</div>
                   <div style="font-size:14px;font-weight:800;margin-top:2px;">${esc(w.title)}</div>
+                  ${sessionPartsLabel(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);">${esc(sessionPartsLabel(w))}</div>` : ''}
+                  ${matchLineHTML(w)}
                   <div style="font-size:12px;color:var(--text-secondary);">${renderWorkoutStepsHTML(w)}</div>
                 </div>
               </div>
               <div class="flex-wrap" style="align-items:flex-start;"><button class="btn-3d btn-3d-light btn-3d-sm mono" onclick="quickMoveDay('${w.id}',-1,event)">-1d</button><button class="btn-3d btn-3d-light btn-3d-sm mono" onclick="quickMoveDay('${w.id}',1,event)">+1d</button></div>
             </div>
-            <div class="flex-between" style="flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border);">${renderIntensityBar(w, true)}<span class="mono" style="font-size:11px;">Plan ${plan}m · Real ${real||'--'}m · TSS ${w.tss||calcWorkoutMetrics(w).tss}</span></div>
-            ${actionBar}
+            <div class="flex-between" style="flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border);">${renderIntensityBar(w, true)}<span class="mono" style="font-size:11px;">${w.avulso ? 'Avulso · ' : 'Plan ' + plan + 'm · '}Real ${real||'--'}m · TSS ${w.tss||calcWorkoutMetrics(w).tss}</span></div>
+            ${actionBar}${matchPendingHTML(w)}
           </div>`;
-      }).join('');
+      }).join('') || '<div class="card" style="padding:16px;color:var(--text-muted);font-size:13px;">Sem treinos nesta semana. Cole o plano da semana ou sincronize.</div>';
     }
 
     function toggleModalityFields() {
@@ -4588,7 +4659,9 @@
         ? `TSS ${tss} · IF ${ifTxt} · ${Number(w.distKm) || '--'} km em ${fmtDur(w)}`
         : `TSS ${tss} · IF ${ifTxt} · ${fmtDur(w)} · FC ${w.hrAvg || '—'} · máx ${w.hrMax || '—'} · ${w.cal || '—'} kcal`;
       const partsLine = sessionPartsLabel(w);
-      box.innerHTML = `<div style="display:flex;align-items:center;gap:14px;"><div class="v3-score-num" style="color:${sc >= 90 ? '#16A34A' : sc >= 70 ? '#D97706' : '#DC2626'};">${sc}<span style="font-size:13px;color:var(--text-muted);">/100</span></div><div style="min-width:0;"><div style="font-weight:800;font-size:14px;">${esc(a.label || 'Treino feito')}</div><div style="font-size:12px;color:var(--text-secondary);">${esc(why)}</div><div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${sumLine}</div>${partsLine ? `<div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(partsLine)}</div>` : ''}</div></div>`;
+      const scoreHtml = sc != null
+        ? `<div class="v3-score-num" style="color:${sc >= 90 ? '#16A34A' : sc >= 70 ? '#D97706' : '#DC2626'};">${sc}<span style="font-size:13px;color:var(--text-muted);">/100</span></div>` : '';
+      box.innerHTML = `<div style="display:flex;align-items:center;gap:14px;">${scoreHtml}<div style="min-width:0;"><div style="font-weight:800;font-size:14px;">${esc(a.label || 'Treino feito')}</div><div style="font-size:12px;color:var(--text-secondary);">${esc(why)}</div><div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${sumLine}</div>${partsLine ? `<div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(partsLine)}</div>` : ''}${matchLineHTML(w)}${matchPendingHTML(w)}</div></div>`;
       box.style.display = 'block';
       const z = w.zones || {}, vals = ['z1','z2','z3','z4','z5'].map(k => Number(z[k]) || 0), total = vals.reduce((s, v) => s + v, 0);
       const bar = document.getElementById('m-zones-bar'), leg = document.getElementById('m-zones-legend');
@@ -4624,7 +4697,7 @@
         bw.style.display = 'none';
       }
       document.getElementById('wf-id').value = w.id; document.getElementById('wf-date').value = (w.date||'').split('T')[0];
-      document.getElementById('wf-sport').value = w.sport; document.getElementById('wf-week').value = w.week || 1;
+      document.getElementById('wf-sport').value = w.sport; populateWeekSelect('wf-week', { defaultWeek: w.week || getWeekFromDate(w.date), extraWeek: w.week || null }); document.getElementById('wf-week').value = String(w.week || getWeekFromDate(w.date));
       document.getElementById('wf-title').value = w.title; document.getElementById('wf-desc').value = w.desc || '';
       document.getElementById('wf-plan').value = w.planMin || ''; document.getElementById('wf-status').value = w.status || 'planned';
       document.getElementById('wf-amin').value = w.actualMin || ''; document.getElementById('wf-target-pace').value = w.targetPace || '';
@@ -4672,7 +4745,7 @@
       if (mIw2) mIw2.innerHTML = '';
       document.getElementById('m-blocks-wrap').style.display = 'none';
       document.getElementById('wf-id').value = ''; document.getElementById('wf-date').value = localISO();
-      document.getElementById('wf-sport').value = sp; document.getElementById('wf-week').value = state.calWeek;
+      document.getElementById('wf-sport').value = sp; populateWeekSelect('wf-week', { defaultWeek: state.calWeek || currentWeekNum() }); document.getElementById('wf-week').value = String(state.calWeek || currentWeekNum());
       document.getElementById('wf-title').value = ''; document.getElementById('wf-desc').value = '';
       document.getElementById('wf-plan').value = sp==='brick'?75:45; document.getElementById('wf-status').value = 'completed';
       ['wf-amin','wf-target-pace','wf-target-hr','wf-dev-reason','wf-distkm','wf-hravg','wf-hrmax','wf-cal','wf-rpe','wf-pain','wf-decouple','wf-z1','wf-z2','wf-z3','wf-z4','wf-z5','wf-sw-pace','wf-sw-spm','wf-sw-swolf','wf-bk-watts','wf-bk-np','wf-bk-cad','wf-bk-lr','wf-bk-elev','wf-bk-temp','wf-rn-ngp','wf-rn-cad','wf-rn-stride','wf-rn-gct','wf-rn-vo','wf-rn-pwr','wf-br-t1','wf-br-t2','wf-br-bkm','wf-br-rkm'].forEach(i => document.getElementById(i).value = '');
@@ -4726,7 +4799,12 @@
         bikeWatts: parseInt(document.getElementById('wf-bk-watts').value, 10)||null, bikeNP: parseInt(document.getElementById('wf-bk-np').value, 10)||null, bikeCad: parseInt(document.getElementById('wf-bk-cad').value, 10)||null, bikeLR: document.getElementById('wf-bk-lr').value.trim(), bikeElev: parseInt(document.getElementById('wf-bk-elev').value, 10)||null, bikeTemp: document.getElementById('wf-bk-temp').value !== '' ? Number(Number(document.getElementById('wf-bk-temp').value).toFixed(1)) : null,
         runNGP: document.getElementById('wf-rn-ngp').value.trim(), runCad: parseInt(document.getElementById('wf-rn-cad').value, 10)||null, runStride: parseFloat(document.getElementById('wf-rn-stride').value)||null, runGCT: parseInt(document.getElementById('wf-rn-gct').value, 10)||null, runVO: parseFloat(document.getElementById('wf-rn-vo').value)||null, runPwr: parseInt(document.getElementById('wf-rn-pwr').value, 10)||null,
         brickT1: document.getElementById('wf-br-t1').value.trim(), brickT2: document.getElementById('wf-br-t2').value.trim(), brickBkm: parseFloat(document.getElementById('wf-br-bkm').value)||null, brickRkm: parseFloat(document.getElementById('wf-br-rkm').value)||null,
-        comments: modalCommentsTemp, gearId, gearLoggedKm: (gearId && distKm && (status==='completed'||status==='partial')) ? distKm : 0
+        comments: modalCommentsTemp, gearId, gearLoggedKm: (gearId && distKm && (status==='completed'||status==='partial')) ? distKm : 0,
+        // v37: salvar nao apaga sessao dividida nem a conferencia
+        sessionParts: old?.sessionParts, brickParts: old?.brickParts,
+        matchCheck: old?.matchCheck, matchPending: old?.matchPending,
+        avulso: old?.avulso, plannedLinked: old?.plannedLinked,
+        unmatchedCandidate: (!old && (status === 'completed' || status === 'partial')) ? true : old?.unmatchedCandidate
       };
       const m = calcWorkoutMetrics(w); w.tss = m.tss; w.ifactor = m.ifactor; w.vi = m.vi; w.ef = m.ef;
       untombstoneWorkout(id); // v35: salvar a mao e decisao explicita do Igor
@@ -4790,9 +4868,13 @@
 
     function renderHistoryTable() {
       const f = document.getElementById('hist-filter').value, st = document.getElementById('hist-status-filter')?.value || 'done';
+      // v37: historico abre na semana ATUAL; semanas passadas ficam no
+      // seletor e so aparecem quando o Igor escolhe.
+      const wkSel = populateWeekSelect('hist-week-select', { all: true });
       const rows = state.workouts.filter(w => {
         const okSp = f === 'all' || w.sport === f, aud = auditWorkout(w);
-        return okSp && (st === 'all' ? true : st === 'issues' ? (aud.level==='bad'||aud.level==='warn') : (w.status==='completed'||w.status==='partial'));
+        const okWk = wkSel === 'all' || w.week === parseInt(wkSel, 10);
+        return okWk && okSp && (st === 'all' ? true : st === 'issues' ? (aud.level==='bad'||aud.level==='warn') : (w.status==='completed'||w.status==='partial'));
       }).sort((a,b) => b.date.localeCompare(a.date));
       const tbody = document.getElementById('hist-tbody');
       if (!rows.length) { tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:18px;color:var(--text-muted);">Sem registros neste filtro.</td></tr>`; return; }
@@ -4807,7 +4889,7 @@
         return `<tr onclick="openWorkoutModal('${w.id}')" style="cursor:pointer;">
           <td class="mono"><strong>${fmtDate(w.date)}</strong></td>
           <td style="font-weight:700;color:${m.color};">${m.label}</td>
-          <td><div style="font-weight:700;">${esc(w.title)}</div>${sessionPartsLabel(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(sessionPartsLabel(w))}</div>` : ''}<div class="flex-wrap" style="margin-top:2px;"><span class="badge ${aud.badgeCls}">${aud.label}</span>${aud.score!=null&&aud.code!=='planned'?`<span class="score-pill ${aud.score>=85?'pill-good':aud.score>=60?'pill-warn':'pill-bad'}">${aud.score}/100</span>`:''}</div></td>
+          <td><div style="font-weight:700;">${esc(w.title)}</div>${sessionPartsLabel(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(sessionPartsLabel(w))}</div>` : ''}${matchLineHTML(w)}${matchPendingHTML(w)}<div class="flex-wrap" style="margin-top:2px;"><span class="badge ${aud.badgeCls}">${aud.label}</span>${aud.score!=null&&aud.code!=='planned'?`<span class="score-pill ${aud.score>=85?'pill-good':aud.score>=60?'pill-warn':'pill-bad'}">${aud.score}/100</span>`:''}</div></td>
           <td class="mono text-right">${hasDistance(w)?dist.toFixed(1)+' km':'—'}</td>
           <td class="mono text-right">${fmtDur(w)}</td>
           <td class="mono text-right">${pv}</td>
@@ -4852,7 +4934,7 @@
       }).join('');
     }
 
-    function openWeeklyPdfModal(wk = null) { if (wk) document.getElementById('pdf-week-select').value = String(wk); updateWeeklyPdfPreviewInfo(); document.getElementById('weekly-pdf-modal').classList.add('open'); }
+    function openWeeklyPdfModal(wk = null) { if (!wk) { const s0 = document.getElementById('pdf-week-select'); if (s0) s0.dataset.touched = ''; } populateWeekSelect('pdf-week-select', { all: true, defaultWeek: wk || state.calWeek || currentWeekNum(), extraWeek: wk || null }); if (wk) { const s2 = document.getElementById('pdf-week-select'); s2.value = String(wk); s2.dataset.touched = '1'; } updateWeeklyPdfPreviewInfo(); document.getElementById('weekly-pdf-modal').classList.add('open'); }
     function closeWeeklyPdfModal() { document.getElementById('weekly-pdf-modal').classList.remove('open'); }
     function updateWeeklyPdfPreviewInfo() {
       const v = document.getElementById('pdf-week-select').value, list = v==='all'?state.workouts:state.workouts.filter(w=>String(w.week)===String(v));
@@ -4908,7 +4990,7 @@
       closeWeeklyPdfModal(); setTimeout(() => window.print(), 150);
     }
 
-    function openWeeklyReportModal(wk = null) { if (wk) document.getElementById('rep-week-select').value = String(wk); renderWeeklyReportContent(); document.getElementById('weekly-report-modal').classList.add('open'); }
+    function openWeeklyReportModal(wk = null) { if (!wk) { const s0 = document.getElementById('rep-week-select'); if (s0) s0.dataset.touched = ''; } populateWeekSelect('rep-week-select', { defaultWeek: wk || state.calWeek || currentWeekNum(), extraWeek: wk || null }); if (wk) { const s2 = document.getElementById('rep-week-select'); s2.value = String(wk); s2.dataset.touched = '1'; } renderWeeklyReportContent(); document.getElementById('weekly-report-modal').classList.add('open'); }
     function closeWeeklyReportModal() { document.getElementById('weekly-report-modal').classList.remove('open'); }
     function renderWeeklyReportContent() {
       const wk = parseInt(document.getElementById('rep-week-select').value, 10)||1, list = state.workouts.filter(w=>w.week===wk);
@@ -4917,7 +4999,7 @@
     }
     function copyWeeklyReportForGemini() {
       const wk = parseInt(document.getElementById('rep-week-select').value, 10)||1;
-      copyTextFallback(buildWeekCopyText(wvAddDaysISO('2026-12-07', (wk - 1) * 7)));
+      copyTextFallback(buildWeekCopyText(mondayFromWeekNum(wk)));
       toast('Semana copiada.', 'ok');
     }
 
@@ -4959,7 +5041,7 @@
        sem IDs internos, peaks, PMC detalhado ou pedido de JSON.
        Sem dado fiel = "sem dado", nunca numero inventado. */
     function cwWeekLabel(monday) {
-      const start = new Date('2026-12-07T12:00:00'), cur = new Date(monday + 'T12:00:00');
+      const start = new Date(PROGRAM_START_MONDAY + 'T12:00:00'), cur = new Date(monday + 'T12:00:00');
       const diff = Math.round((cur - start) / 86400000);
       const fmtD = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
       const range = fmtD(monday) + ' a ' + fmtD(wvAddDaysISO(monday, 6));
@@ -4967,8 +5049,7 @@
     }
     function cwAvailableMondays() {
       const set = new Set();
-      for (let i = 0; i < 4; i++) set.add(wvAddDaysISO('2026-12-07', i * 7));
-      set.add(wvMondayISO(localISO()));
+      set.add(wvMondayISO(localISO())); // v37: semanas das datas reais, sem teto
       (state.workouts || []).forEach(w => { const d = String(w.date || '').split('T')[0]; if (d) set.add(wvMondayISO(d)); });
       (state.readiness || []).forEach(r => { if (r && r.date) set.add(wvMondayISO(r.date)); });
       return [...set].sort();
@@ -5028,6 +5109,7 @@
       };
       const plannedLine = w => {
         const sp = (SPORT_META[w.sport] || {}).label || w.sport || 'Treino';
+        if (w.avulso) return `Avulso (sem planejado): ${sp} — ${w.title || 'sem título'}`;
         const desc = String(w.desc || '').replace(/\s+/g, ' ').trim();
         return `Planejado: ${sp} — ${w.title || 'sem título'} · ${w.planMin || 'sem dado'} min${w.zone ? ' · ' + w.zone : ''}${desc ? ' · ' + (desc.length > 220 ? desc.slice(0, 220) + '…' : desc) : ''}`;
       };
@@ -5056,7 +5138,8 @@
         else if (db.remador.reps != null) parts.push('remador ' + db.remador.reps + ' reps');
         if (w.pain != null) parts.push('joelho no treino ' + w.pain + '/10');
         const reason = w.deviationReason || w.note || '';
-        return `Feito: ${parts.join(' · ')}${reason ? ' · ' + reason : ''}`;
+        const conf = matchCheckLine(w);
+        return `Feito: ${parts.join(' · ')}${reason ? ' · ' + reason : ''}${conf ? '\nConferência: ' + conf : ''}`;
       };
       const estado = today < monday ? 'semana futura' : today > sunday ? 'semana encerrada' : 'semana em andamento';
       const out = [`${cwWeekLabel(monday).toUpperCase()} — TRI 70.3`,
@@ -5098,7 +5181,7 @@
           (km ? ` · ${wvFmtKm(mod.doneKm)} de ${wvFmtKm(mod.planKm)}` : '');
       };
       const zPct = z => { const known = z.z1+z.z2+z.z3+z.z4+z.z5; return known > 0 ? Math.round(z.z2 / known * 100) + '%' : 'sem dado'; };
-      const due = Object.entries(wkByDay).filter(([d]) => d <= today).flatMap(([, l]) => l);
+      const due = Object.entries(wkByDay).filter(([d]) => d <= today).flatMap(([, l]) => l).filter(w => !w.avulso); // v37: avulso fora da adesao
       const adh = due.length ? Math.round(due.reduce((a, w) =>
         a + (w.status === 'completed' ? 1 : w.status === 'partial' ? 0.5 : 0), 0) / due.length * 100) : null;
       const debts = (state.debts || []).filter(d => d.status === 'open');
@@ -5110,7 +5193,7 @@
       out.push(modLine('Mobilidade/descanso', v.mods.mobility, false));
       out.push(`Barra ${v.barra.doneReps != null ? v.barra.doneReps : 'sem dado'} de ${v.barra.planReps != null ? v.barra.planReps : 'sem dado'} reps · Remador ${v.remador.doneSec != null ? v.remador.doneSec + 's' : (v.remador.doneReps != null ? v.remador.doneReps + ' reps' : 'sem dado')} de ${v.remador.planSec != null ? v.remador.planSec + 's' : 'sem dado'}`);
       out.push(`Z2 feito ${zPct(v.zonesDone)} · Z2 planejado ${zPct(v.zonesPlan)}`);
-      out.push(`Sessões ${v.doneSessions}/${v.sessions} · Adesão ${adh != null ? adh + '%' : 'sem dado'}`);
+      out.push(`Sessões ${v.doneSessions}/${v.sessions + (v.avulsoSessions || 0)}${v.avulsoSessions ? ' (' + v.avulsoSessions + ' avulso(s))' : ''} · Adesão ${adh != null ? adh + '%' : 'sem dado'}`);
       out.push(debts.length ? 'Dívidas abertas: ' + debts.map(d =>
         `${d.label} (vence ${fmtD(d.dueDate)})`).join(' · ') : 'Dívidas abertas: nenhuma');
       return out.join('\n');
@@ -5245,7 +5328,7 @@
           if (x.action === 'ghost') continue; // slot ja executado: historico intacto, sem fantasma
           const rawW = x.rawW, old = x.action === 'update' ? x.target : null;
           const merged = { ...(old || {}), ...rawW, id: x.id, date: x.date,
-            week: Number(rawW.week) || getWeekFromDate(x.date),
+            week: getWeekFromDate(x.date), // v37: semana da data, sem teto (rawW.week pode vir capado)
             sport: SPORT_META[rawW.sport] ? rawW.sport : (old?.sport || x.sport),
             planMin: Number(rawW.planMin) || old?.planMin || 45,
             status: rawW.status || old?.status || 'planned',
@@ -5343,7 +5426,8 @@
         if (idx < 0) {
           const sameDay = state.workouts
             .map((w, i) => ({ w, i }))
-            .filter(({ w }) => freeForEvent(w, ev.id) && w.sport === sp && String(w.date || '').split('T')[0] === dStr);
+            .filter(({ w }) => freeForEvent(w, ev.id) && w.sport === sp && String(w.date || '').split('T')[0] === dStr
+              && !w.avulso && !w.matchPending); // v37: avulso/pendente nao absorve o planejado
           if (sameDay.length) {
             const isPlanned = ({ w }) => w.status === 'planned';
             const byName = sameDay.find(({ w }) => isPlanned({ w }) && ev.name && String(w.title || '').trim().toLowerCase() === String(ev.name).trim().toLowerCase());
@@ -5731,6 +5815,271 @@
       base.updatedAt = Date.now();
       return base;
     }
+    /* ===== v37 — conferencia planejado x entregue + treino avulso =====
+       Pedido Igor 17/12: o programa avalia se as partes entregues batem
+       com o planejado do dia (duracao, distancia, estrutura de blocos,
+       intensidade do principal, horario) e confirma que e AQUELE treino,
+       mesmo dividido. Confianca: confirmado / provavel / nao bate.
+       Nao bate com nenhum planejado = treino AVULSO: entra no historico
+       e soma km/min da semana, sem marcar planejado como feito e sem
+       criar divida. Ambiguidade (2 planejados da modalidade, soma longe
+       dos dois) nao chuta: pede confirmacao e a escolha vira regra
+       aprendida (state.matchPrefs). */
+    function plannedBlocksMin(planned) {
+      const planMin = Number(planned?.planMin) || 0;
+      if (!planMin) return null;
+      const blocks = Array.isArray(planned.blocks) ? planned.blocks : [];
+      const pctSum = blocks.reduce((a, b) => a + (Number(b?.pct) || 0), 0);
+      if (blocks.length >= 2 && pctSum > 0) {
+        const byRole = {};
+        blocks.forEach(b => {
+          const role = partRoleOf(b.name) || (/principal/i.test(String(b.name || '')) ? 'Principal' : null);
+          if (role) byRole[role] = (byRole[role] || 0) + planMin * (Number(b.pct) || 0) / pctSum;
+        });
+        if (byRole.Principal) return byRole;
+      }
+      // Sem blocks uteis: minutos explicitos por trecho da prescricao.
+      const byRole = {};
+      String(planned.desc || '').split(/[+;\n]/).forEach(seg => {
+        const role = partRoleOf(seg);
+        const m = seg.match(/(\d+(?:[.,]\d+)?)\s*min/i);
+        if (role && m) byRole[role] = (byRole[role] || 0) + Number(String(m[1]).replace(',', '.'));
+      });
+      return byRole.Principal ? byRole : null;
+    }
+    function doneAggregate(done) {
+      const parts = Array.isArray(done?.sessionParts) ? done.sessionParts : [];
+      const partSec = x => Number(x?.actualSec) || (Number(x?.actualMin) || 0) * 60;
+      const durSec = parts.length > 1 ? parts.reduce((a, x) => a + partSec(x), 0) : workoutDurSec(done);
+      const distKm = parts.length > 1
+        ? (parts.some(x => x.distKm != null) ? parts.reduce((a, x) => a + (Number(x.distKm) || 0), 0) : (done.distKm ?? null))
+        : (done.distKm ?? null);
+      const main = parts.length > 1
+        ? (parts.find(x => x.role === 'Principal') || [...parts].sort((a, b) => partSec(b) - partSec(a))[0])
+        : null;
+      const zonesOf = z => { const o = {}; let any = false;
+        ['z1','z2','z3','z4','z5'].forEach(k => { o[k] = Number(z?.[k]) || 0; if (o[k] > 0) any = true; });
+        return any ? o : null; };
+      return { durSec, distKm, parts, main,
+        mainSec: main ? partSec(main) : durSec,
+        zones: zonesOf(done.zones), mainZones: main ? zonesOf(main.zones) : zonesOf(done.zones),
+        startMin: workoutStartMin(done) };
+    }
+    function ratioScore(r) {
+      if (r == null || !isFinite(r)) return null;
+      if (r >= 0.9 && r <= 1.1) return 100;
+      if ((r >= 0.8 && r < 0.9) || (r > 1.1 && r <= 1.25)) return 80;
+      if ((r >= 0.6 && r < 0.8) || (r > 1.25 && r <= 1.4)) return 55;
+      return 25;
+    }
+    // Pontua o casamento entregue x planejado. Criterio sem dado fiel e
+    // pulado e os pesos renormalizam (nunca inventa numero).
+    function scorePlannedMatch(done, planned) {
+      const agg = doneAggregate(done);
+      const planMin = Number(planned?.planMin) || 0;
+      const criteria = [], issues = [], positives = [];
+      const doneMin = agg.durSec / 60;
+      if (planMin > 0 && agg.durSec > 0) {
+        const r = doneMin / planMin;
+        criteria.push([ratioScore(r), 35]);
+        if (r < 0.8) issues.push(`entregue ${fmtDur({ actualSec: agg.durSec })} de ${planMin} min planejados`);
+        else if (r > 1.25) issues.push(`entregue ${fmtDur({ actualSec: agg.durSec })} contra ${planMin} min planejados (bem acima)`);
+        else positives.push(`${fmtDur({ actualSec: agg.durSec })} de ${planMin} min`);
+      }
+      const planKm = wvPlannedKm(planned);
+      if (planKm && agg.distKm) {
+        const r = Number(agg.distKm) / planKm;
+        criteria.push([ratioScore(r), 20]);
+        if (r < 0.8 || r > 1.25) issues.push(`distância ${String(Number(agg.distKm).toFixed(1)).replace('.', ',')} km de ${String(planKm).replace('.', ',')} km planejados`);
+        else positives.push(`${String(Number(agg.distKm).toFixed(1)).replace('.', ',')} km`);
+      }
+      const blocksMin = plannedBlocksMin(planned);
+      if (blocksMin && agg.parts.length > 1) {
+        const mainPlan = blocksMin.Principal, mainDone = agg.mainSec / 60;
+        const r = mainPlan > 0 ? mainDone / mainPlan : null;
+        if (r != null) {
+          criteria.push([ratioScore(r), 25]);
+          if (r < 0.8) issues.push(`principal ${Math.round(mainDone)} de ${Math.round(mainPlan)} min`);
+          else if (r <= 1.25) positives.push(`principal ${fmtDur({ actualSec: agg.mainSec })} de ${Math.round(mainPlan)} min`);
+        }
+        // Estrutura: nº de partes vs blocos da prescricao.
+        const blockCount = Object.keys(blocksMin).length;
+        criteria.push([agg.parts.length === blockCount ? 100 : 60, 10]);
+      }
+      // Intensidade do principal vs zona prescrita.
+      const zoneTxt = String(planned?.zone || '') + ' ' + String(planned?.title || '');
+      let targetZones = wvSegmentZone(zoneTxt, wvText(planned));
+      if (!targetZones && blocksMin) {
+        const mainSeg = String(planned.desc || '').split(/[+;\n]/).find(seg => partRoleOf(seg) === 'Principal');
+        if (mainSeg) targetZones = wvSegmentZone(mainSeg, wvText(planned));
+      }
+      const mz = agg.mainZones;
+      if (targetZones && mz) {
+        const tot = ['z1','z2','z3','z4','z5'].reduce((a, k) => a + mz[k], 0);
+        if (tot > 0) {
+          // Zona alvo ou acima conta como intensidade entregue (limiar
+          // Z4 com um pe em Z5 continua limiar); abaixo, nao.
+          const minTarget = Math.min(...targetZones);
+          const share = ['z1','z2','z3','z4','z5'].filter((k, i) => i + 1 >= minTarget)
+            .reduce((a, k) => a + mz[k], 0) / tot;
+          const dom = ['z1','z2','z3','z4','z5'].sort((a, b) => mz[b] - mz[a])[0].toUpperCase();
+          const lbl = 'Z' + targetZones.join('/Z');
+          if (share >= 0.4) { criteria.push([100, 20]); positives.push(`principal em ${lbl} como prescrito`); }
+          else if (share >= 0.15) { criteria.push([60, 20]); issues.push(`principal pouco tempo em ${lbl} (${dom} predominante)`); }
+          else { criteria.push([25, 20]); issues.push(`principal fora de ${lbl} (${dom} predominante)`); }
+        }
+      }
+      const planStart = workoutStartMin(planned);
+      if (planStart != null && agg.startMin != null) {
+        const diff = Math.abs(agg.startMin - planStart);
+        criteria.push([diff <= 90 ? 100 : diff <= 180 ? 70 : 40, 10]);
+        if (diff > 180) issues.push('horário bem diferente do planejado');
+      }
+      const wSum = criteria.reduce((a, c) => a + c[1], 0);
+      const score = wSum ? Math.round(criteria.reduce((a, c) => a + c[0] * c[1], 0) / wSum) : null;
+      // Confirmado so sem desvio: principal curto nao pode sair como
+      // "bate" escondendo o motivo (teste v37 pegou score 75 com issue).
+      const level = score == null ? 'provavel'
+        : score >= 75 && !issues.length ? 'confirmado'
+        : score >= 50 ? 'provavel' : 'nao-bate';
+      return { score, level, issues, positives, agg };
+    }
+    function matchCheckLine(w) {
+      if (!w) return '';
+      if (w.matchPending) return 'Entrega aguardando sua confirmação: qual planejado foi esse?';
+      if (w.matchCheck?.line) return w.matchCheck.line;
+      if (w.avulso) return 'Treino avulso (sem planejado) · soma no volume da semana';
+      return '';
+    }
+    function buildMatchLine(done, planned, res) {
+      const nParts = Array.isArray(done.sessionParts) ? done.sessionParts.length : 0;
+      const head = nParts > 1 ? `Entregue em ${nParts} partes` : 'Entregue';
+      if (res.level === 'confirmado')
+        return `${head} · bate com o planejado${res.positives.length ? ': ' + res.positives.join(' · ') : ''}`;
+      if (res.level === 'provavel')
+        return `${head} · provavelmente o planejado, mas ${res.issues.join(' · ') || 'algo destoou'}`;
+      return `${head} · não bate com o planejado (${planned?.title || 'do dia'}): ${res.issues.join(' · ') || 'soma longe da prescrição'} · marcado avulso`;
+    }
+    function plannedSnapshot(planned) {
+      return planned ? { id: planned.id, title: planned.title, desc: planned.desc,
+        planMin: planned.planMin, zone: planned.zone, blocks: planned.blocks,
+        intervalsEventId: planned.intervalsEventId ?? null, startLocal: planned.startLocal || null } : null;
+    }
+    // Aplica o casamento: herda prescricao, lapida o planejado solto,
+    // grava a conferencia. Parcial quando a soma fica abaixo de 80%.
+    function applyPlannedMatch(done, planned, res) {
+      done.title = planned.title || done.title;
+      done.desc = planned.desc || done.desc;
+      done.planMin = planned.planMin || done.planMin;
+      done.zone = planned.zone || done.zone;
+      if (planned.blocks) done.blocks = planned.blocks;
+      if (planned.intervalsEventId != null) done.intervalsEventId = planned.intervalsEventId;
+      done.week = planned.week || done.week;
+      done.plannedLinked = true;
+      done.avulso = false;
+      delete done.matchPending;
+      delete done.unmatchedCandidate;
+      done.matchCheck = { level: res.level, score: res.score, issues: res.issues,
+        plannedId: planned.id, plannedTitle: planned.title,
+        line: buildMatchLine(done, planned, res), at: Date.now() };
+      const plan = Number(done.planMin) || 0, agg = doneAggregate(done), doneMin = agg.durSec / 60;
+      const blocksMin = plannedBlocksMin(planned);
+      const mainShort = blocksMin && agg.parts.length > 1
+        && (agg.mainSec / 60) < blocksMin.Principal * 0.8;
+      if (plan > 0 && doneMin > 0)
+        done.status = (doneMin < plan * 0.8 || mainShort) ? 'partial' : 'completed';
+      done.updatedAt = Date.now();
+      tombstoneWorkout({ id: planned.id });
+      state.workouts = state.workouts.filter(w => w !== planned);
+      const fb = cleanUrl(state.config?.firebaseUrl);
+      if (fb && planned.id) fetch(`${fb}/treinos/${encodeURIComponent(planned.id)}.json`, { method: 'DELETE' }).catch(() => {});
+      if (fb && done.id) fetch(`${fb}/treinos/${encodeURIComponent(done.id)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(done) }).catch(() => {});
+      return done;
+    }
+    function markAvulso(done, res, planned) {
+      done.avulso = true;
+      done.plannedLinked = false;
+      delete done.matchPending;
+      delete done.unmatchedCandidate;
+      done.matchCheck = { level: res ? res.level : 'avulso', score: res?.score ?? null,
+        issues: res?.issues || [], plannedId: planned?.id || null,
+        plannedTitle: planned?.title || null,
+        line: res ? buildMatchLine(done, planned, res)
+          : 'Treino avulso (sem planejado) · soma no volume da semana',
+        at: Date.now() };
+      done.status = 'completed'; // avulso nao e parcial de planejado nenhum
+      done.updatedAt = Date.now();
+      return done;
+    }
+    function matchPrefBonus(done, planned) {
+      const prefs = state.matchPrefs || {};
+      const key = done.sport + '|' + String(planned.title || '').trim().toLowerCase();
+      return Math.min(20, (Number(prefs[key]) || 0) * 10);
+    }
+    // Decide o destino de uma entrega sem casamento: casa, avulso ou
+    // pergunta (ambiguidade). Retorna 'matched'|'avulso'|'pending'.
+    function resolveDoneMatch(done) {
+      const d = String(done.date || '').split('T')[0];
+      const candidates = state.workouts.filter(w => w !== done && w.status === 'planned'
+        && w.sport === done.sport && String(w.date || '').split('T')[0] === d);
+      if (!candidates.length) { markAvulso(done, null, null); return 'avulso'; }
+      const scored = candidates.map(planned => {
+        const res = scorePlannedMatch(done, planned);
+        return { planned, res, adj: (res.score ?? 50) + matchPrefBonus(done, planned) };
+      }).sort((a, b) => b.adj - a.adj);
+      const top = scored[0], second = scored[1];
+      if (top.res.level === 'nao-bate' && top.adj < 50) { markAvulso(done, top.res, top.planned); return 'avulso'; }
+      if (second && top.adj - second.adj < 20) {
+        done.matchPending = { at: Date.now(), options: scored.map(({ planned, res }) => ({
+          id: planned.id, title: planned.title, planMin: planned.planMin,
+          score: res.score, level: res.level, issues: res.issues })) };
+        done.matchCheck = { level: 'ambiguo', score: top.res.score, issues: [],
+          line: 'Entrega aguardando sua confirmação: qual planejado foi esse?', at: Date.now() };
+        delete done.unmatchedCandidate;
+        done.updatedAt = Date.now();
+        return 'pending';
+      }
+      applyPlannedMatch(done, top.planned, top.res);
+      return 'matched';
+    }
+    // Confirmacao do Igor na ambiguidade: escolha vira regra aprendida.
+    function confirmMatch(doneId, plannedId, ev) {
+      if (ev) ev.stopPropagation();
+      const done = state.workouts.find(w => String(w.id) === String(doneId));
+      const planned = state.workouts.find(w => String(w.id) === String(plannedId) && w.status === 'planned');
+      if (!done || !planned) { toast('Planejado não encontrado mais.', 'err'); return; }
+      if (!state.matchPrefs) state.matchPrefs = {};
+      const key = done.sport + '|' + String(planned.title || '').trim().toLowerCase();
+      state.matchPrefs[key] = (Number(state.matchPrefs[key]) || 0) + 1;
+      applyPlannedMatch(done, planned, scorePlannedMatch(done, planned));
+      saveState(); renderAll();
+      toast('Casamento confirmado. Vou lembrar dessa escolha.', 'ok');
+    }
+    function confirmAvulso(doneId, ev) {
+      if (ev) ev.stopPropagation();
+      const done = state.workouts.find(w => String(w.id) === String(doneId));
+      if (!done) return;
+      markAvulso(done, null, null);
+      done.userConfirmedAvulso = true;
+      saveState(); pushWorkoutToFirebase(done); renderAll();
+      toast('Marcado como treino avulso.', 'ok');
+    }
+    function matchPendingHTML(w) {
+      if (!w?.matchPending?.options?.length) return '';
+      const btns = w.matchPending.options.map(o =>
+        `<button type="button" class="btn-3d btn-3d-dark btn-3d-sm" onclick="confirmMatch('${w.id}','${o.id}',event)">Foi: ${esc(o.title || 'planejado')} (${o.planMin || '?'} min${o.score != null ? ' · ' + o.score + '%' : ''})</button>`).join('');
+      return `<div class="audit-action-bar" style="flex-wrap:wrap;"><span style="font-size:12px;font-weight:700;">Qual planejado foi esse?</span>${btns}<button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="confirmAvulso('${w.id}',event)">Nenhum — é avulso</button></div>`;
+    }
+    function matchLineHTML(w) {
+      const line = matchCheckLine(w);
+      if (!line) return '';
+      const color = w.matchPending ? 'var(--bike)' : w.avulso ? 'var(--text-muted)'
+        : w.matchCheck?.level === 'confirmado' ? '#16A34A' : 'var(--bike)';
+      return `<div class="mono" style="font-size:11px;color:${color};margin-top:2px;">${esc(line)}</div>`;
+    }
+    /* V37-MATCH-END */
+
+
     function groupSplitSessions() {
       if (_groupingSplit || !Array.isArray(state.workouts)) return 0;
       _groupingSplit = true;
@@ -5820,22 +6169,22 @@
               || (workoutRichness(b) - workoutRichness(a)))[0];
             const partsSnapshot = cluster.map((w, i) => sessionPartOf(w, i, cluster.length));
             cluster.forEach(w => { if (w !== base) mergeMissingFields(base, w); });
-            // Planejado ainda solto do dia/modalidade: a sessao herda a
-            // prescricao e o planejado sai (sem fantasma ao lado do feito).
-            if (base.intervalsEventId == null) {
-              const planned = state.workouts.find(w => w.status === 'planned' && w.sport === sport && dayOf(w) === d);
-              if (planned) {
-                base.title = planned.title || base.title; base.desc = planned.desc || base.desc;
-                base.planMin = planned.planMin || base.planMin; base.zone = planned.zone || base.zone;
-                base.week = planned.week || base.week;
-                if (planned.intervalsEventId != null) base.intervalsEventId = planned.intervalsEventId;
-                tombstoneWorkout({ id: planned.id });
-                state.workouts = state.workouts.filter(w => w !== planned);
-                if (fb && planned.id) fetch(`${fb}/treinos/${encodeURIComponent(planned.id)}.json`, { method: 'DELETE' }).catch(() => {});
-              }
-            }
             base.sessionParts = partsSnapshot;
             recomputeSessionFromParts(base);
+            // v37: conferencia antes de herdar. A soma das partes pontua
+            // contra o(s) planejado(s) do dia: confirmado/provavel herda a
+            // prescricao; nao bate = avulso (planejado fica); ambiguidade
+            // pede confirmacao. Base que ja carrega a prescricao (casada
+            // antes) so ganha a linha de conferencia.
+            if (base.intervalsEventId != null || base.plannedLinked) {
+              const res = scorePlannedMatch(base, base);
+              base.matchCheck = { level: res.level, score: res.score, issues: res.issues,
+                plannedId: base.id, plannedTitle: base.title,
+                line: buildMatchLine(base, base, res), at: Date.now() };
+              base.avulso = false;
+            } else if (!base.matchPending) {
+              resolveDoneMatch(base);
+            }
             cluster.forEach(w => { if (w !== base) removeLoose(w, base); });
             if (fb && base.id) fetch(`${fb}/treinos/${encodeURIComponent(base.id)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(base) }).catch(() => {});
           });
@@ -5898,8 +6247,27 @@
             const sp = mapIntervalsSport(((a.type || '') + ' ' + (a.name || '')).trim()), dStr = (a.start_date_local||a.start_date||localISO()).split('T')[0], mins = Math.max(1, Math.round(sec/60)), distKm = a.distance ? Number((a.distance/1000).toFixed(2)) : null;
             let idx = state.workouts.findIndex(w => String(w.intervalsId) === String(a.id));
             if (idx < 0) {
-              idx = state.workouts.findIndex(w => w.status==='planned' && w.sport===sp && (w.date||'').split('T')[0]===dStr);
-              if (idx < 0) { const t0 = new Date(dStr+'T12:00:00').getTime(); idx = state.workouts.findIndex(w => w.status==='planned' && w.sport===sp && w.date && (t0 - new Date(w.date.split('T')[0]+'T12:00:00').getTime())/86400000 >= 0 && (t0 - new Date(w.date.split('T')[0]+'T12:00:00').getTime())/86400000 <= 1); } // v25: nunca rouba planejado futuro
+              // v37: conferencia antes de casar. Parte solta (aquecimento)
+              // nao casa sozinha com o planejado inteiro; ambiguidade nao
+              // chuta. Sem casamento aqui, a atividade entra propria e o
+              // agrupamento/conferencia decide (sessao, avulso ou pergunta).
+              const pseudo = { sport: sp, date: dStr, actualSec: sec, actualMin: mins,
+                distKm, startLocal: a.start_date_local || null,
+                zones: zonesFromIntervals(a, null), title: a.name || '' };
+              const pickPlanned = (cands) => {
+                if (!cands.length) return -1;
+                const scored = cands.map(({ w, i }) => ({ w, i, res: scorePlannedMatch(pseudo, w) }))
+                  .sort((x, y) => (y.res.score ?? 50) - (x.res.score ?? 50));
+                const top = scored[0];
+                if (top.res.level === 'nao-bate') return -1;
+                if (scored[1] && (top.res.score ?? 50) - (scored[1].res.score ?? 50) < 20) return -1;
+                return top.i;
+              };
+              idx = pickPlanned(state.workouts.map((w, i) => ({ w, i }))
+                .filter(({ w }) => w.status === 'planned' && w.sport === sp && (w.date || '').split('T')[0] === dStr));
+              if (idx < 0) { const t0 = new Date(dStr+'T12:00:00').getTime();
+                idx = pickPlanned(state.workouts.map((w, i) => ({ w, i }))
+                  .filter(({ w }) => w.status === 'planned' && w.sport === sp && w.date && (t0 - new Date(w.date.split('T')[0]+'T12:00:00').getTime())/86400000 > 0 && (t0 - new Date(w.date.split('T')[0]+'T12:00:00').getTime())/86400000 <= 1)); } // v25: nunca rouba planejado futuro
               // v3: já executado sem intervalsId (ex.: registrado à mão no tablet, com Joelho/PSE/nota).
               // Casa por data+modalidade e funde nele, em vez de criar um segundo registro.
               if (idx < 0) {
@@ -5929,6 +6297,10 @@
             const keepMeasured = hsGpx || isHealthSyncRecord(old);
             const nw = { ...(old||{}), id: old?old.id:('icu-'+a.id), intervalsId: a.id, week: getWeekFromDate(dStr), date: dStr, sport: sp, title: (old&&!String(old.id||'').startsWith('icu-'))?old.title:(a.name||'Treino'), desc: old?.desc||'Intervals.icu', planMin: old?.planMin||mins, actualMin: (keepMeasured && old.actualMin != null) ? old.actualMin : mins, actualSec: (keepMeasured && old.actualSec != null && Number(old.actualSec) % 60 !== 0) ? old.actualSec : sec, startLocal: a.start_date_local || old?.startLocal || null, distKm: (keepMeasured && old.distKm != null) ? old.distKm : distKm, hrAvg: (keepMeasured && old.hrAvg != null) ? old.hrAvg : (a.average_heartrate?Math.round(a.average_heartrate):(old?.hrAvg||null)), hrMax: (keepMeasured && old.hrMax != null) ? old.hrMax : (a.max_heartrate?Math.round(a.max_heartrate):(old?.hrMax||null)), cal: (keepMeasured && old.cal != null) ? old.cal : (a.calories!=null?Math.round(a.calories):(old?.cal??null)), decoupling: a.decoupling!=null?Number(Number(a.decoupling).toFixed(1)):(old?.decoupling??null), rpe: old?.rpe!=null?old.rpe:(a.perceived_exertion!=null?Math.round(a.perceived_exertion):null), zones: zonesFromIntervals(a, old), bikeWatts: a.icu_average_watts?Math.round(a.icu_average_watts):(a.average_watts?Math.round(a.average_watts):(old?.bikeWatts||null)), bikeNP: a.icu_weighted_avg_watts?Math.round(a.icu_weighted_avg_watts):(a.weighted_avg_watts?Math.round(a.weighted_avg_watts):(old?.bikeNP||null)), bikeCad: (sp==='bike'||sp==='brick')&&a.average_cadence?Math.round(a.average_cadence):(old?.bikeCad||null), bikeElev: (sp==='bike'||sp==='brick')&&a.total_elevation_gain!=null?Math.round(a.total_elevation_gain):(old?.bikeElev??null), bikeTemp: (sp==='bike'||sp==='brick')&&a.average_temp!=null?Math.round(a.average_temp):(old?.bikeTemp??null), runCad: sp==='run'&&a.average_cadence?Math.round(a.average_cadence*(a.average_cadence<120?2:1)):(old?.runCad||null), status: 'completed', comments: old?.comments||[], updatedAt: Date.now() };
             const c = calcWorkoutMetrics(nw); nw.tss = a.icu_training_load?Math.round(a.icu_training_load):c.tss; nw.ifactor = a.icu_intensity?Number((a.icu_intensity/100).toFixed(2)):c.ifactor; nw.vi = a.icu_variability_index?Number(Number(a.icu_variability_index).toFixed(2)):c.vi; nw.ef = c.ef;
+            // v37: casou com planejado = vinculado; nao casou = candidato a
+            // avulso/pendente (conferencia decide, atividade nunca some).
+            if (old && old.status === 'planned') { nw.plannedLinked = true; delete nw.unmatchedCandidate; }
+            else if (!old) nw.unmatchedCandidate = true;
             autoLogGearForWorkout(nw);
             if (idx >= 0) state.workouts[idx] = nw; else state.workouts.push(nw);
             cnt++;
@@ -5998,7 +6370,26 @@
             fetch(`${base}/treinos/${encodeURIComponent(w.id)}.json`, { method: 'DELETE' }).catch(() => {}); // v35: apaga a copia remota lapidada
             return;
           }
-          if (localIdx >= 0) { if (newerWins(state.workouts[localIdx], w)) state.workouts[localIdx] = w; } else state.workouts.push(w);
+          if (localIdx >= 0) {
+            if (newerWins(state.workouts[localIdx], w)) {
+              const local = state.workouts[localIdx];
+              // v37: conferencia/confirmacao local nao se perde para copia
+              // remota mais nova que ainda nao a tem.
+              if (local.matchCheck && !w.matchCheck) w.matchCheck = local.matchCheck;
+              if (local.matchPending && !w.matchPending && !w.matchCheck) w.matchPending = local.matchPending;
+              if (local.avulso && w.avulso == null) w.avulso = local.avulso;
+              if (local.plannedLinked && w.plannedLinked == null) w.plannedLinked = local.plannedLinked;
+              state.workouts[localIdx] = w;
+            }
+          } else {
+            // v37: atividade real que chega do Firebase/Health Sync sem
+            // casamento entra e a conferencia decide (nunca descartada
+            // so por nao ter planejado).
+            if ((w.status === 'completed' || w.status === 'partial') && !w.matchCheck && !w.avulso && !w.matchPending
+                && (isHealthSyncRecord(w) || String(w.id || '').startsWith('icu-')))
+              w.unmatchedCandidate = true;
+            state.workouts.push(w);
+          }
         }); }
         purgeTombstonedWorkouts(); // v35
         if (r3 && r3.ok) { const d = await r3.json(); if (d) { const remote = Array.isArray(d) ? d : Object.values(d); remote.forEach(g => { if (!g?.id) return; const i = state.gear.findIndex(x=>x.id===g.id); if (i>=0) { if (newerWins(state.gear[i], g)) state.gear[i]=g; } else state.gear.push(g); }); } }
@@ -6018,7 +6409,7 @@
     }
 
     function exportLocalJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download = `tri703-${localISO()}.json`; a.click(); }
-    function importLocalJson(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { const parsed = JSON.parse(ev.target.result); const lapides = [...new Set([...(state.deletedWorkoutIds || []), ...(Array.isArray(parsed.deletedWorkoutIds) ? parsed.deletedWorkoutIds : [])].map(String))]; state = {...state, ...parsed, deletedWorkoutIds: lapides}; state.workouts = (state.workouts || []).filter(w => !isTombstoned(w?.id, w?.intervalsId, w?.intervalsEventId)); backfillTimestamps(); saveState(); renderAll(); toast('Importado.', 'ok'); } catch { toast('JSON inválido', 'err'); } }; r.readAsText(f); }
+    function importLocalJson(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { const parsed = JSON.parse(ev.target.result); const lapides = [...new Set([...(state.deletedWorkoutIds || []), ...(Array.isArray(parsed.deletedWorkoutIds) ? parsed.deletedWorkoutIds : [])].map(String))]; const prefs = { ...(state.matchPrefs || {}), ...(parsed.matchPrefs || {}) }; state = {...state, ...parsed, deletedWorkoutIds: lapides, matchPrefs: prefs}; state.workouts = (state.workouts || []).filter(w => !isTombstoned(w?.id, w?.intervalsId, w?.intervalsEventId)); backfillTimestamps(); normalizeWorkoutWeeks(); state.calWeek = currentWeekNum(); saveState(); renderAll(); toast('Importado.', 'ok'); } catch { toast('JSON inválido', 'err'); } }; r.readAsText(f); }
 
     function renderChat() { document.getElementById('chat-messages').innerHTML = state.chat.map(m => `<div class="msg ${m.role}"><div class="msg-role mono">${m.role==='user'?'Você':'API'}</div><div class="msg-bubble">${esc(m.text)}</div></div>`).join(''); }
     function clearChat() { state.chat = [{ role:'model', text:'Chat limpo.' }]; saveState(); renderChat(); }
@@ -6059,10 +6450,51 @@
       finally { saveState(); renderChat(); }
     }
 
+    // v37 — invariante de conferencia/avulso em TODOS os caminhos
+    // (abertura, Firebase, Intervals, manual, importacao): entrega nova
+    // sem casamento (unmatchedCandidate) resolve contra o planejado do
+    // dia; entrega ja casada ganha a linha de conferencia; avulso nunca
+    // marca planejado como feito. Registro antigo sem marca nao e
+    // reclassificado no chute.
+    function reconcileMatches() {
+      let changed = 0;
+      (state.workouts || []).forEach(w => {
+        if (!w || (w.status !== 'completed' && w.status !== 'partial')) return;
+        if (w.matchPending) {
+          const alive = (w.matchPending.options || []).some(o =>
+            state.workouts.some(x => String(x.id) === String(o.id) && x.status === 'planned'));
+          if (alive) return; // aguardando o Igor, nao chuta
+          delete w.matchPending; delete w.matchCheck; w.unmatchedCandidate = true;
+        }
+        if (w.unmatchedCandidate) { resolveDoneMatch(w); changed++; return; }
+        if (w.avulso && !w.userConfirmedAvulso) {
+          const d = String(w.date || '').split('T')[0];
+          const cands = state.workouts.filter(x => x !== w && x.status === 'planned'
+            && x.sport === w.sport && String(x.date || '').split('T')[0] === d);
+          if (cands.some(c => scorePlannedMatch(w, c).level !== 'nao-bate')) {
+            w.avulso = false; delete w.matchCheck;
+            resolveDoneMatch(w); changed++; return;
+          }
+        }
+        if (!w.matchCheck && !w.avulso
+            && (w.plannedLinked || w.intervalsEventId != null
+                || (Array.isArray(w.sessionParts) && w.sessionParts.length > 1))) {
+          const res = scorePlannedMatch(w, w);
+          w.matchCheck = { level: res.level, score: res.score, issues: res.issues,
+            plannedId: w.id, plannedTitle: w.title,
+            line: buildMatchLine(w, w, res), at: Date.now() };
+          changed++;
+        }
+      });
+      if (changed) saveState();
+      return changed;
+    }
     function renderAll() {
       purgeTombstonedWorkouts(); // v35: lapidado nunca coexiste (abertura, Firebase, Intervals, manual, importacao)
       repairBrickMisassignment(); // v28: invariante — brick fundido nunca coexiste com as pernas soltas, venha o dado de onde vier (abertura, Firebase, Intervals, manual, importacao)
       groupSplitSessions(); // v36: invariante — sessao dividida fundida nunca coexiste com as partes soltas, venha o dado de onde vier
+      reconcileMatches(); // v37: conferencia planejado x entregue + avulso
+      normalizeWorkoutWeeks(); // v37: semana sempre da data, sem teto
       updateConnectionsUI(); renderDashboard(); renderReadinessTab(); renderCalendar();
       renderPerformanceTab(); calcRaceSim(); renderGearList(); renderChat();
     }
@@ -6072,6 +6504,7 @@
       dedupeWorkouts(); // v3: une na abertura duplicados locais (mesma data+modalidade).
       repairBrickMisassignment(); // v25: corrige brick ja gravado errado
       groupSplitSessions(); // v36: funde sessao dividida ja gravada em partes
+      reconcileMatches(); // v37: conferencia/avulso do que ja estava gravado
       document.getElementById('theme-text').textContent = state.config.dark ? 'Modo claro' : 'Modo escuro';
       setViewMode(state.config.focusMode !== false);
       renderAll();
