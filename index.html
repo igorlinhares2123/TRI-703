@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <!-- v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
+  <!-- v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
   <!-- v36: sessao dividida no relogio (aquecimento/principal/desaquecimento como atividades separadas da mesma modalidade, proximas no tempo) vira UMA sessao com sessionParts somadas (duracao min:seg, distancia, FC ponderada, zonas, cal/TSS), casada com o planejado do dia; parte principal nunca some nem e sobrescrita no sync do Intervals; invariante em abertura/render/Firebase/Intervals/manual/import reabsorve partes que voltam sem duplicar soma (lapides); 2 treinos legitimos bem separados (manha/tarde) e brick intactos. -->
   <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
   <!-- v32: painel de volume semanal (planejado x feito por modalidade, zonas, barra fixa e remador; semana seg-dom com navegacao; sem dado nunca inventado; brick pelas pernas sem duplicar). -->
@@ -466,6 +466,11 @@
     .hero19-card-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: clamp(15px, 4.6vw, 20px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; color: var(--text-primary); white-space: nowrap; }
     .hero19-card-state { font-size: 11px; font-weight: 800; line-height: 1.3; white-space: nowrap; }
     .hero19-card-sub { font-size: 10px; color: var(--text-muted); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .pred-box { border:2px solid var(--text-primary); border-radius:12px; padding:10px 12px; font-size:12px; line-height:1.5; }
+    .pred-box .pred-nums { font-family:monospace; font-weight:800; font-size:13px; }
+    .learn-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    @media (max-width:680px){ .learn-grid{ grid-template-columns:1fr; } }
+    .learn-tile { border:1px solid var(--border); border-radius:12px; padding:10px 12px; }
     .hero19-bio-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; }
     .hero19-bio-track { height: 12px; border: 2px solid var(--text-primary); border-radius: 7px; padding: 2px; margin-top: 4px; }
     .hero19-bio-fill { height: 100%; background: var(--text-primary); border-radius: 3px; }
@@ -1044,6 +1049,8 @@
                   <div id="zepp-import-status" class="hidden"></div>
                 </div>
 
+                <div class="pred-box" id="rd-prediction-box">Previsão do programa: sem dado ainda.</div>
+
                 <div class="grid-3" style="gap:10px;">
                   <div class="zone-box">
                     <div class="flex-between"><label class="label" style="margin:0;">VFC (ms) <button type="button" class="info-btn" onclick="openGlossaryTerm('vfc')">?</button></label><span class="mono" style="font-size:10px; color:var(--text-muted);" id="rd-hrv-base">Base: --</span></div>
@@ -1121,6 +1128,8 @@
                 </div>
               </div>
             </div>
+
+            <div id="learning-card"></div>
 
             <div class="grid-2 full-telemetry-block">
               <div class="card stack" style="gap:10px;"><div class="flex-between"><div class="card-title">VFC (ms)</div><span style="display:flex;align-items:center;gap:8px;"><span class="mono" style="font-size:11px; color:var(--text-muted);" id="chart-hrv-meta">--</span><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="toggleLeitura('vfc')">Leitura</button></span></div><div id="svg-hrv-chart"></div><div id="chart-detail-vfc" class="chart-detail hidden"></div><div id="leitura-vfc" class="leitura-box hidden"></div></div>
@@ -2893,10 +2902,10 @@
             <div class="hero19-cards">
               ${renderHeroMetricCard('Sono', sleepHrs == null ? '—' : fmtHM(sleepHrs), sleepState[0], sleepState[1], entry ? sleepSourceLabel(entry) : '', sleepHrs == null ? '' : `data-count="${Math.round(sleepHrs * 60)}" data-count-key="hero-sleep" data-count-format="sleep"`)}
               ${renderHeroMetricCard('Recuperação', hrv == null ? '—' : hrv + ' ms', hrvState[0], hrvState[1], ev && ev.hrvBase != null ? 'base ' + ev.hrvBase + ' ms' : '', hrv == null ? '' : `data-count="${hrv}" data-count-key="hero-hrv" data-count-suffix=" ms"`)}
-              ${renderHeroMetricCard('Carga', atlLabel, atlState[0], atlState[1], 'ATL', atlNum == null ? '' : `data-count="${atlNum}" data-count-key="hero-atl" data-count-format="decimal1"`)}
+              ${renderHeroMetricCard('Carga', atlLabel, atlState[0], atlState[1], 'ATL · ' + ((entry && (entry.atlZepp != null || entry.ctlZepp != null)) ? 'corrigido por você' : 'calculado'), atlNum == null ? '' : `data-count="${atlNum}" data-count-key="hero-atl" data-count-format="decimal1"`)}
             </div>
             <div>
-              <div class="hero19-bio-head"><span style="font-weight:800;">BioCharge${bcEstimated ? ' <span class="mono" style="font-size:10px; color:var(--text-muted);">calculado</span>' : ''}</span><span class="mono" ${bcNum != null ? `data-count="${bcNum}" data-count-key="hero-biocharge" data-count-suffix="/100"` : ''}>${bcNum != null ? bcNum + '/100' : '—'}</span></div>
+              <div class="hero19-bio-head"><span style="font-weight:800;">BioCharge <span class="mono" style="font-size:10px; color:var(--text-muted);">${bcEstimated ? 'calculado' : (bcManual != null ? 'corrigido por você' : '')}</span></span><span class="mono" ${bcNum != null ? `data-count="${bcNum}" data-count-key="hero-biocharge" data-count-suffix="/100"` : ''}>${bcNum != null ? bcNum + '/100' : '—'}</span></div>
               <div class="hero19-bio-track"><div class="hero19-bio-fill" style="width:${bcNum != null ? bcNum : 0}%;"></div></div>
             </div>
             <div class="hero19-sentence">${esc(heroSummarySentence(entry, ev))}</div>
@@ -3017,6 +3026,8 @@
       if (isNaN(Number(c.bioBias))) c.bioBias = d.bioBias;
       if (!c.bioWeights) c.bioWeights = d.bioWeights;
       if (!c.samples) c.samples = { atl: [], bio: [] };
+      if (!Array.isArray(c.samples.atl)) c.samples.atl = [];
+      if (!Array.isArray(c.samples.bio)) c.samples.bio = [];
       return c;
     }
     function dailyLoadComponents() {
@@ -3035,11 +3046,16 @@
       });
       return { trimpByDay, stepsByDay, doneByDay };
     }
-    function simulatePMC(scale, basal, ctlTau, anchors) {
-      const { trimpByDay, stepsByDay, doneByDay } = dailyLoadComponents();
+    function simulatePMC(scale, basal, ctlTau, anchors, comp) {
+      const { trimpByDay, stepsByDay, doneByDay } = comp || dailyLoadComponents(); // v43: componentes reaproveitados no refit
       const end = new Date(); let ctl = 0, atl = 0; const out = {};
+      // v43: lista de datas reaproveitada na grade do refit (sem reconstruir
+      // 90 datas por combinacao — autosave nao pode travar a tela).
+      const isos = (comp && comp.isos && comp.isos[89] === localISO(end)) ? comp.isos
+        : Array.from({ length: 90 }, (_, k) => localISO(new Date(end.getTime() - (89 - k) * 86400000)));
+      if (comp) comp.isos = isos;
       for (let i = 89; i >= 0; i--) {
-        const iso = localISO(new Date(end.getTime() - i * 86400000));
+        const iso = isos[89 - i];
         let load;
         if (doneByDay[iso]) load = scale * (trimpByDay[iso] || 0);
         else if (iso in stepsByDay) load = stepsByDay[iso] * (basal / 10);
@@ -3054,19 +3070,21 @@
     function refitLoadModel() {
       const c = cal(); const samples = c.samples.atl || [];
       if (!samples.length) return false;
-      const anchors = {}; samples.forEach(x => { anchors[x.date] = { atl: x.atl, ctl: x.ctl }; });
-      let best = null;
-      for (let scale = 0.9; scale <= 2.401; scale += 0.02)
+      // v43: avalia SEM ancoras intermediarias — com ancora todo dia, o
+      // erro some no reset diario e a escala nunca aprende de verdade.
+      const anchors = {};
+      let best = null; const comp = dailyLoadComponents(); // v43: uma vez, nao a cada combinacao da grade
+      for (let scale = 0.9; scale <= 2.401; scale += 0.04) // v43: grade suficiente, metade do custo
         for (let basal = 0; basal <= 24; basal += 2)
           for (const tau of [12, 14, 16, 18, 21, 24, 28]) {
-            const sim = simulatePMC(scale, basal, tau, anchors);
+            const sim = simulatePMC(scale, basal, tau, anchors, comp);
             let err = 0, n = 0;
             samples.forEach(x => { const d = sim[x.date]; if (!d) return;
               if (x.atl != null) { err += (d.atl - x.atl) ** 2; n++; }
               if (x.ctl != null) { err += (d.ctl - x.ctl) ** 2; n++; } });
             if (!n) continue;
             // Regularizacao: prefere parametros perto dos atuais.
-            err = err / n + 2.0 * (scale - 1.61) ** 2 + 0.01 * (basal - 10) ** 2 + 0.002 * (tau - 18) ** 2;
+            err = err / n + 0.5 * (scale - 1.61) ** 2 + 0.003 * (basal - 10) ** 2 + 0.0005 * (tau - 18) ** 2; // v43: regularizacao leve, aprendizado perceptivel em 7-14 correcoes
             if (!best || err < best.err) best = { err, scale, basal, tau };
           }
       if (!best) return false;
@@ -3120,8 +3138,8 @@
           gBias += err;
         });
         const lr = 0.6 / samples.length;
-        keys.forEach(k => { w[k] -= lr * (grad[k] + 0.8 * (w[k] - def[k])); w[k] = Math.max(0.02, Math.min(0.7, w[k])); });
-        bias -= (lr * 8) * (gBias + 0.02 * bias); bias = Math.max(-25, Math.min(25, bias));
+        keys.forEach(k => { w[k] -= lr * (grad[k] + 0.25 * (w[k] - def[k])); w[k] = Math.max(0.02, Math.min(0.7, w[k])); });
+        bias -= (lr * 8) * (gBias + 0.005 * bias); bias = Math.max(-25, Math.min(25, bias));
       }
       const tot = keys.reduce((a, k) => a + w[k], 0);
       keys.forEach(k => w[k] = Number((w[k] / tot).toFixed(3)));
@@ -3131,16 +3149,160 @@
       samples.forEach(x => { let sum = 0, ws = 0;
         keys.forEach(k => { if (x.features[k] != null) { sum += x.features[k] * w[k]; ws += w[k]; } });
         if (ws) { resid += x.target - sum / ws; rn++; } });
-      if (rn) bias = Math.max(-30, Math.min(30, (resid / rn) * (rn / (rn + 1))));
+      if (rn) bias = Math.max(-30, Math.min(30, (resid / rn) * (rn / (rn + 0.5)))); // v43
       c.bioWeights = w; c.bioBias = Number(bias.toFixed(1)); c.updatedAt = Date.now(); return true;
     }
+
+    /* CAL43-START — v43: previsao visivel, erro registrado, aprendizado
+       sincronizado. A previsao do dia NUNCA usa a ancora/correcao daquele
+       dia (ancoras passadas ok); o erro previsto x Zepp fica na amostra. */
+    function calAnchorsMap(excludeDate) {
+      const anchors = {};
+      (state.readiness || []).forEach(r => {
+        if (!r || r.isDemo || !r.date || r.date === excludeDate) return;
+        if (r.atlZepp != null || r.ctlZepp != null)
+          anchors[r.date] = { atl: r.atlZepp != null ? Number(r.atlZepp) : null,
+                              ctl: r.ctlZepp != null ? Number(r.ctlZepp) : null };
+      });
+      return anchors;
+    }
+    function predictLoadForDate(date) {
+      if (!date) return null;
+      const c = cal();
+      const sim = simulatePMC(c.atlScale, c.atlBasal, c.ctlTau, calAnchorsMap(date));
+      const d = sim[date]; if (!d) return null;
+      const prevIso = localISO(new Date(new Date(date + 'T12:00:00').getTime() - 86400000));
+      return { atl: Number(d.atl.toFixed(1)), ctl: Number(d.ctl.toFixed(1)),
+               atlPrev: sim[prevIso] ? Number(sim[prevIso].atl.toFixed(1)) : null };
+    }
+    function predictionForEntry(entry) {
+      if (!entry || !entry.date) return { bio: null, atl: null, ctl: null };
+      const load = predictLoadForDate(entry.date);
+      const bio = estimateBioCharge(entry, load ? load.atlPrev : null);
+      return { bio: bio != null ? bio : null,
+               atl: load ? load.atl : null, ctl: load ? load.ctl : null };
+    }
+    function calErrStats(list) {
+      // list: [{date, err}] com erro absoluto ja calculado.
+      const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date));
+      const ref = sorted.length ? sorted[sorted.length - 1].date : null;
+      const inWin = days => ref ? sorted.filter(x =>
+        (new Date(ref + 'T12:00:00') - new Date(x.date + 'T12:00:00')) / 86400000 < days) : [];
+      const mae = arr => arr.length ? Number((arr.reduce((a, x) => a + x.err, 0) / arr.length).toFixed(1)) : null;
+      let trend = null;
+      const last = sorted.slice(-14);
+      if (last.length >= 6) {
+        const half = Math.floor(last.length / 2);
+        const a = mae(last.slice(0, half)), b = mae(last.slice(half));
+        trend = (a != null && b != null) ? (b < a - 0.5 ? 'melhorando' : b > a + 0.5 ? 'piorando' : 'estável') : null;
+      }
+      return { n: sorted.length, mae7: mae(inWin(7)), mae14: mae(inWin(14)),
+               n7: inWin(7).length, n14: inWin(14).length, trend };
+    }
+    function learningStats() {
+      const c = cal();
+      const bioErr = (c.samples.bio || []).filter(x => x.pred != null && x.target != null)
+        .map(x => ({ date: x.date, err: Math.abs(Number(x.pred) - Number(x.target)) }));
+      const atlErr = (c.samples.atl || []).filter(x => x.predAtl != null && x.atl != null)
+        .map(x => ({ date: x.date, err: Math.abs(Number(x.predAtl) - Number(x.atl)) }));
+      const ctlErr = (c.samples.atl || []).filter(x => x.predCtl != null && x.ctl != null)
+        .map(x => ({ date: x.date, err: Math.abs(Number(x.predCtl) - Number(x.ctl)) }));
+      const out = { bio: calErrStats(bioErr), atl: calErrStats(atlErr), ctl: calErrStats(ctlErr),
+        samplesBio: (c.samples.bio || []).length, samplesAtl: (c.samples.atl || []).length };
+      const need = [];
+      [['BioCharge', out.bio, 5], ['ATL', out.atl, 3], ['CTL', out.ctl, 3]].forEach(([name, st, lim]) => {
+        if (st.n14 < 7) need.push(name + ': faltam ' + (7 - st.n14) + ' correções com erro medido');
+        else if (st.mae7 == null || st.mae7 > lim) need.push(name + ': erro médio 7d ' + (st.mae7 ?? 'sem dado') + ' (meta ≤' + lim + ')');
+      });
+      out.ready = need.length === 0;
+      out.need = need;
+      return out;
+    }
+    function mergeCalibration(remote) {
+      // Une amostras por data sem duplicar (prefere amostra com previsao/
+      // erro medido); parametros do lado mais novo, depois refit com tudo.
+      if (!remote || typeof remote !== 'object') return false;
+      const c = cal(); let changed = false;
+      const union = (local, rem, hasPred) => {
+        const byDate = {};
+        (local || []).forEach(x => { if (x && x.date) byDate[x.date] = x; });
+        (rem || []).forEach(x => {
+          if (!x || !x.date) return;
+          const cur = byDate[x.date];
+          if (!cur) { byDate[x.date] = x; changed = true; }
+          else if (hasPred(x) && !hasPred(cur)) { byDate[x.date] = x; changed = true; }
+        });
+        return Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date));
+      };
+      c.samples.atl = union(c.samples.atl, remote.samples?.atl, x => x.predAtl != null || x.predCtl != null);
+      c.samples.bio = union(c.samples.bio, remote.samples?.bio, x => x.pred != null);
+      if (Number(remote.updatedAt) > Number(c.updatedAt || 0)) {
+        ['atlScale','atlBasal','ctlTau','bioBias'].forEach(k => {
+          if (remote[k] != null && !isNaN(Number(remote[k])) && Number(remote[k]) !== Number(c[k])) { c[k] = Number(remote[k]); changed = true; }
+        });
+        if (remote.bioWeights && JSON.stringify(remote.bioWeights) !== JSON.stringify(c.bioWeights)) { c.bioWeights = remote.bioWeights; changed = true; }
+        c.updatedAt = Number(remote.updatedAt);
+      }
+      if (changed) { refitLoadModel(); refitBioModel(); }
+      return changed;
+    }
+    function pushCalibrationToFirebase() {
+      try {
+        const base = cleanUrl(state.config.firebaseUrl);
+        if (!base) return Promise.resolve();
+        return fetch(`${base}/calibracao.json`, { method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(cal()) }).catch(() => {});
+      } catch { return Promise.resolve(); }
+    }
+    function renderLearningCard() {
+      const box = document.getElementById('learning-card'); if (!box) return;
+      const st = learningStats();
+      const tile = (name, s, samples) => `<div class="learn-tile">
+        <div class="kicker mono">${name}</div>
+        <div class="mono" style="font-size:20px;font-weight:800;">${s.mae7 != null ? String(s.mae7).replace('.', ',') : 'sem dado'}</div>
+        <div style="font-size:11px;color:var(--text-muted);">erro médio 7d · 14d: ${s.mae14 != null ? String(s.mae14).replace('.', ',') : 'sem dado'}<br>${samples} amostras · ${s.n} com erro medido${s.trend ? ' · ' + s.trend : ''}</div></div>`;
+      box.innerHTML = `<div class="card stack" style="gap:10px;">
+        <div class="flex-between" style="flex-wrap:wrap;gap:6px;">
+          <div class="card-title">Aprendizado do modelo</div>
+          <span class="badge mono">${st.ready ? 'pode conferir 1x/semana' : 'aprendendo'}</span></div>
+        <div class="learn-grid">${tile('BioCharge', st.bio, st.samplesBio)}${tile('ATL (fadiga)', st.atl, st.samplesAtl)}${tile('CTL (condição)', st.ctl, st.samplesAtl)}</div>
+        <div style="font-size:12px;line-height:1.5;">${st.ready
+          ? 'Erro pequeno e estável: <strong>pode parar de corrigir todo dia; confira 1x/semana</strong> e corrija só se destoar.'
+          : 'Continue corrigindo quando conferir o Zepp. ' + esc(st.need.join(' · ')) + '.'}</div>
+      </div>`;
+    }
+    function renderPredictionBox(entry) {
+      const box = document.getElementById('rd-prediction-box'); if (!box || !entry) return;
+      const pred = predictionForEntry(entry);
+      const fmt = v => v == null ? 'sem dado' : String(v).replace('.', ',');
+      const errTxt = (predV, realV) => (predV != null && realV != null && realV !== '')
+        ? ' · você colocou ' + fmt(Number(realV)) + ' (erro ' + fmt(Number((Number(predV) - Number(realV)).toFixed(1))) + ')' : '';
+      box.innerHTML = `<div class="kicker mono">Previsão do programa (sem a sua correção de hoje)</div>
+        <div class="pred-nums">BioCharge ${fmt(pred.bio)}${errTxt(pred.bio, entry.biocharge)} · ATL ${fmt(pred.atl)}${errTxt(pred.atl, entry.atlZepp)} · CTL ${fmt(pred.ctl)}${errTxt(pred.ctl, entry.ctlZepp)}</div>
+        <div style="color:var(--text-muted);">Confira com o Zepp: se bater, não precisa preencher. Se corrigir, o erro fica registrado e o modelo aprende.</div>`;
+    }
+    /* CAL43-END */
     // Chamado ao salvar: valor manual = correcao que ensina o modelo.
     function learnFromCorrection(entry) {
       if (!entry || entry.isDemo) return [];
       const c = cal(); const learned = [];
+      // v43: autosave chama sempre; sem mudanca na correcao, nao reaprende
+      // nem refaz refit (e a previsao original do dia fica preservada).
+      const oldAtl0 = (c.samples.atl || []).find(x => x.date === entry.date);
+      const oldBio0 = (c.samples.bio || []).find(x => x.date === entry.date);
+      const atlSame = oldAtl0 && Number(oldAtl0.atl ?? -1) === Number(entry.atlZepp ?? -1)
+        && Number(oldAtl0.ctl ?? -1) === Number(entry.ctlZepp ?? -1);
+      const bioSame = oldBio0 && Number(oldBio0.target) === Number(entry.biocharge);
+      if ((entry.atlZepp == null && entry.ctlZepp == null || atlSame)
+          && (entry.biocharge == null || entry.biocharge === '' || bioSame)) return [];
+      const pred = predictionForEntry(entry); // v43: antes de aprender com hoje
       if (entry.atlZepp != null || entry.ctlZepp != null) {
+        const oldAtl = (c.samples.atl || []).find(x => x.date === entry.date);
         c.samples.atl = (c.samples.atl || []).filter(x => x.date !== entry.date);
-        c.samples.atl.push({ date: entry.date, atl: entry.atlZepp != null ? Number(entry.atlZepp) : null, ctl: entry.ctlZepp != null ? Number(entry.ctlZepp) : null });
+        c.samples.atl.push({ date: entry.date, atl: entry.atlZepp != null ? Number(entry.atlZepp) : null, ctl: entry.ctlZepp != null ? Number(entry.ctlZepp) : null,
+          predAtl: oldAtl && oldAtl.predAtl != null ? oldAtl.predAtl : pred.atl,
+          predCtl: oldAtl && oldAtl.predCtl != null ? oldAtl.predCtl : pred.ctl });
         if (refitLoadModel()) learned.push('carga');
       }
       if (entry.biocharge != null && entry.biocharge !== '') {
@@ -3149,12 +3311,14 @@
         const atlPrev = idx > 0 ? pmc.days[idx - 1].atl : (idx === 0 ? pmc.days[0].atl : null);
         const features = bioFeatures(entry, atlPrev);
         if (Object.keys(features).length >= 2) {
+          const oldBio = (c.samples.bio || []).find(x => x.date === entry.date);
           c.samples.bio = (c.samples.bio || []).filter(x => x.date !== entry.date);
-          c.samples.bio.push({ date: entry.date, features, target: Number(entry.biocharge) });
+          c.samples.bio.push({ date: entry.date, features, target: Number(entry.biocharge),
+            pred: oldBio && oldBio.pred != null ? oldBio.pred : pred.bio });
           if (refitBioModel()) learned.push('BioCharge');
         }
       }
-      if (learned.length) saveState();
+      if (learned.length) { saveState(); pushCalibrationToFirebase(); } // v43: aprendizado vai junto p/ outro aparelho
       return learned;
     }
     // Aprende tambem do historico ja salvo (BioCharge/ancoras antigos).
@@ -3164,12 +3328,12 @@
       state.readiness.forEach(r => {
         if (!r || r.isDemo || !r.date) return;
         if ((r.atlZepp != null || r.ctlZepp != null) && !(c.samples.atl || []).some(x => x.date === r.date)) {
-          c.samples.atl.push({ date: r.date, atl: r.atlZepp != null ? Number(r.atlZepp) : null, ctl: r.ctlZepp != null ? Number(r.ctlZepp) : null }); changed = true;
+          c.samples.atl.push({ date: r.date, atl: r.atlZepp != null ? Number(r.atlZepp) : null, ctl: r.ctlZepp != null ? Number(r.ctlZepp) : null, predAtl: null, predCtl: null }); changed = true; // v43: historico sem previsao da epoca = sem erro medido
         }
         if (r.biocharge != null && r.biocharge !== '' && !(c.samples.bio || []).some(x => x.date === r.date)) {
           const idx = pmc.days.findIndex(d => d.date === r.date);
           const features = bioFeatures(r, idx > 0 ? pmc.days[idx - 1].atl : null);
-          if (Object.keys(features).length >= 2) { c.samples.bio.push({ date: r.date, features, target: Number(r.biocharge) }); changed = true; }
+          if (Object.keys(features).length >= 2) { c.samples.bio.push({ date: r.date, features, target: Number(r.biocharge), pred: null }); changed = true; }
         }
       });
       if (changed) { refitLoadModel(); refitBioModel(); saveState(); }
@@ -4340,7 +4504,9 @@
       // VFC e FCR são obrigatórios: sem eles, não grava os fallbacks 60/51.
       if (!document.getElementById('rd-hrv').value || !document.getElementById('rd-rhr').value) return;
       const entry = getFormReadinessObject();
+      learnFromCorrection(entry); // v43: autosave tambem ensina (antes so o botao Salvar)
       await persistReadinessEntry(entry, { silent: true });
+      renderPredictionBox(entry); renderLearningCard();
       renderReadinessTable(); renderHRVChart(); renderRHRChart(); renderReadinessHistoryChart();
     }
     async function persistReadinessEntry(entry, opts = {}) {
@@ -4417,6 +4583,7 @@
 
     function updateLiveReadinessPreview() {
       const obj = getFormReadinessObject(), ev = evaluateReadiness(obj);
+      renderPredictionBox(obj); // v43
       // v9 — base/delta ausentes mostram '—' / 'sem dado', nunca número inventado.
       document.getElementById('rd-hrv-base').textContent = `Base: ${ev.hrvBase != null ? ev.hrvBase + ' ms' : '—'}`;
       document.getElementById('rd-hrv-delta').textContent = ev.hrvPct != null ? `${ev.hrvPct>=0?'+':''}${ev.hrvPct}%` : 'sem dado';
@@ -4467,7 +4634,8 @@
       await persistReadinessEntry(entry);
       if (learned.length) {
         const st = document.getElementById('rd-save-status');
-        if (st) st.textContent = 'Salvo. Modelo de ' + learned.join(' e ') + ' recalibrado com a sua correção.';
+        const predNow = predictionForEntry(entry);
+        if (st) st.textContent = 'Salvo. Modelo de ' + learned.join(' e ') + ' recalibrado. Previsão era BioCharge ' + (predNow.bio ?? 'sem dado') + ' · ATL ' + (predNow.atl ?? 'sem dado') + ' · CTL ' + (predNow.ctl ?? 'sem dado') + '.';
         toast('Modelo recalibrado: ' + learned.join(', '), 'ok');
       }
     }
@@ -4665,7 +4833,7 @@
       // a partir do estado salvo; se o usuário está no meio de uma edição
       // ainda não salva (rdFormDirty), não sobrescreve o que ele digitou.
       if (!rdFormDirty) loadDateIntoReadinessForm();
-      initSegmentedControls(); updateLiveReadinessPreview();
+      initSegmentedControls(); updateLiveReadinessPreview(); renderLearningCard(); // v43
       renderHRVChart(); renderRHRChart(); renderReadinessHistoryChart(); renderReadinessTable();
     }
 
@@ -6708,7 +6876,7 @@
       const base = cleanUrl(state.config.firebaseUrl);
       if (!base) { if (!silent) toast('Falta a URL do Firebase.', 'err'); return; }
       try {
-        const [r1, r2, r3, r4] = await Promise.all([fetch(`${base}/prontidao.json`), fetch(`${base}/treinos.json`), fetch(`${base}/gear.json`).catch(() => null), fetch(`${base}/lapides.json`).catch(() => null)]);
+        const [r1, r2, r3, r4, r5] = await Promise.all([fetch(`${base}/prontidao.json`), fetch(`${base}/treinos.json`), fetch(`${base}/gear.json`).catch(() => null), fetch(`${base}/lapides.json`).catch(() => null), fetch(`${base}/calibracao.json`).catch(() => null)]); // v43: calibracao sincronizada
         // v4 — newest-wins por updatedAt: um remoto MAIS VELHO nunca apaga
         // uma edição local mais nova; empate/sem carimbo prefere o local.
         const newerWins = (local, remote) => { const lTs = Number(local?.updatedAt) || 0, rTs = Number(remote?.updatedAt) || 0; return rTs > lTs || (rTs > 0 && !lTs); };
@@ -6748,7 +6916,12 @@
         purgeTombstonedWorkouts(); // v35
         if (r3 && r3.ok) { const d = await r3.json(); if (d) { const remote = Array.isArray(d) ? d : Object.values(d); remote.forEach(g => { if (!g?.id) return; const i = state.gear.findIndex(x=>x.id===g.id); if (i>=0) { if (newerWins(state.gear[i], g)) state.gear[i]=g; } else state.gear.push(g); }); } }
         dedupeWorkouts(); repairBrickMisassignment(); groupSplitSessions(); // v25+v36
-        saveState(); renderAll(); if (!silent) toast('Firebase sincronizado.', 'ok');
+        // v43: une calibracao remota (amostras por data), aprende do
+        // historico que chegou e devolve a uniao — aparelho novo herda.
+        if (r5 && r5.ok) { try { mergeCalibration(await r5.json()); } catch {} }
+        try { learnFromHistory(); } catch {}
+        saveState(); pushCalibrationToFirebase();
+        renderAll(); if (!silent) toast('Firebase sincronizado.', 'ok');
       } catch { if (!silent) toast('Erro no Firebase.', 'err'); }
     }
 
@@ -6763,7 +6936,7 @@
     }
 
     function exportLocalJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download = `tri703-${localISO()}.json`; a.click(); }
-    function importLocalJson(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { const parsed = JSON.parse(ev.target.result); const lapides = [...new Set([...(state.deletedWorkoutIds || []), ...(Array.isArray(parsed.deletedWorkoutIds) ? parsed.deletedWorkoutIds : [])].map(String))]; const prefs = { ...(state.matchPrefs || {}), ...(parsed.matchPrefs || {}) }; state = {...state, ...parsed, debts: [], deletedWorkoutIds: lapides, matchPrefs: prefs}; state.workouts = (state.workouts || []).filter(w => !isTombstoned(w?.id, w?.intervalsId, w?.intervalsEventId)); backfillTimestamps(); normalizeWorkoutWeeks(); state.calWeek = currentWeekNum(); saveState(); renderAll(); toast('Importado.', 'ok'); } catch { toast('JSON inválido', 'err'); } }; r.readAsText(f); }
+    function importLocalJson(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { const parsed = JSON.parse(ev.target.result); const lapides = [...new Set([...(state.deletedWorkoutIds || []), ...(Array.isArray(parsed.deletedWorkoutIds) ? parsed.deletedWorkoutIds : [])].map(String))]; const prefs = { ...(state.matchPrefs || {}), ...(parsed.matchPrefs || {}) }; const calBefore = state.calibration; state = {...state, ...parsed, debts: [], deletedWorkoutIds: lapides, matchPrefs: prefs, calibration: calBefore}; mergeCalibration(parsed.calibration); state.workouts = (state.workouts || []).filter(w => !isTombstoned(w?.id, w?.intervalsId, w?.intervalsEventId)); backfillTimestamps(); normalizeWorkoutWeeks(); state.calWeek = currentWeekNum(); saveState(); renderAll(); toast('Importado.', 'ok'); } catch { toast('JSON inválido', 'err'); } }; r.readAsText(f); }
 
     function renderChat() { document.getElementById('chat-messages').innerHTML = state.chat.map(m => `<div class="msg ${m.role}"><div class="msg-role mono">${m.role==='user'?'Você':'API'}</div><div class="msg-bubble">${esc(m.text)}</div></div>`).join(''); }
     function clearChat() { state.chat = [{ role:'model', text:'Chat limpo.' }]; saveState(); renderChat(); }
