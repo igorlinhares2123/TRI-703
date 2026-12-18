@@ -11,6 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
+  <!-- v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
   <!-- v36: sessao dividida no relogio (aquecimento/principal/desaquecimento como atividades separadas da mesma modalidade, proximas no tempo) vira UMA sessao com sessionParts somadas (duracao min:seg, distancia, FC ponderada, zonas, cal/TSS), casada com o planejado do dia; parte principal nunca some nem e sobrescrita no sync do Intervals; invariante em abertura/render/Firebase/Intervals/manual/import reabsorve partes que voltam sem duplicar soma (lapides); 2 treinos legitimos bem separados (manha/tarde) e brick intactos. -->
   <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados e dividas preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
   <!-- v32: painel de volume semanal (planejado x feito por modalidade, zonas, barra fixa e remador; semana seg-dom com navegacao; sem dado nunca inventado; brick pelas pernas sem duplicar). -->
@@ -1908,11 +1909,76 @@
     // e napKey (idempotência, escrito pelo script). O sono total do dia é
     // noite + cochilo; sem cochilo, nada muda.
     function napOrNull(v) { const n = Number(v); return (v === null || v === undefined || v === '' || isNaN(n) || n <= 0) ? null : n; }
+    // v39 — segmentos de sono do mesmo periodo SOMAM (ex.: dormiu, acordou,
+    // dormiu de novo 43min). Segmento identificado por inicio/fim (ou
+    // inicio+duracao); repetido da mesma fonte nao soma duas vezes.
+    function sleepSegmentsTotalHrs(entry) {
+      const segs = entry && Array.isArray(entry.sleepSegments) ? entry.sleepSegments : null;
+      if (!segs || !segs.length) return null;
+      const seenSeg = new Set(); let total = 0, any = false;
+      segs.forEach(seg => {
+        if (!seg) return;
+        const hrs = napOrNull(seg.hrs ?? seg.hours ?? (seg.secs ? Number(seg.secs) / 3600 : null) ?? (seg.min ? Number(seg.min) / 60 : null));
+        if (hrs === null) return;
+        const key = [seg.start || '', seg.end || '', seg.source || ''].join('|');
+        if ((seg.start || seg.end) && seenSeg.has(key)) return;
+        seenSeg.add(key); total += hrs; any = true;
+      });
+      return any ? Math.round(total * 1000) / 1000 : null;
+    }
     function totalSleepHrs(entry) {
       if (!entry) return null;
+      const segTotal = sleepSegmentsTotalHrs(entry);
       const night = napOrNull(entry.sleepHrs), nap = napOrNull(entry.napHrs);
-      if (night === null && nap === null) return null;
-      return Math.round(((night || 0) + (nap || 0)) * 100) / 100;
+      const aggTotal = (night === null && nap === null) ? null : (night || 0) + (nap || 0);
+      // Segmentos sao o detalhe do mesmo sono: vale o MAIOR entre a soma dos
+      // segmentos e noite+cochilo, nunca os dois somados (dupla contagem).
+      const total = segTotal === null ? aggTotal : (aggTotal === null ? segTotal : Math.max(segTotal, aggTotal));
+      return total === null ? null : Math.round(total * 1000) / 1000;
+    }
+    // v39 — TRAVA DO SONO: nenhum merge (Intervals, Firebase, importacao,
+    // formulario desatualizado) pode ENCOLHER o sono ja registrado do dia.
+    // Export parcial/atrasado (ex.: Intervals com 6h00 quando o dia ja tinha
+    // 6h43 com o segundo segmento/cochilo) nao sobrescreve o maior. So
+    // correcao manual explicita (opts.manual) pode reduzir. O registro
+    // vencedor carrega fonte + horario do dado (sleepSource/sleepUpdatedAt).
+    const SLEEP_FIELDS = ['sleepHrs', 'sleepDeep', 'sleepRem', 'sleepEff', 'sleepAwakeHrs', 'napHrs', 'napDeep', 'napRem', 'napKey', 'napStart', 'napEnd', 'sleepSegments', 'sleepSource', 'sleepUpdatedAt'];
+    function mergeSleepGuard(existing, incoming, opts = {}) {
+      const out = { ...(incoming || {}) };
+      if (!existing) {
+        if (totalSleepHrs(out) !== null && !out.sleepSource && opts.source) out.sleepSource = opts.source;
+        if (totalSleepHrs(out) !== null && !out.sleepUpdatedAt) out.sleepUpdatedAt = opts.at || out.updatedAt || Date.now();
+        return out;
+      }
+      const curTotal = totalSleepHrs(existing), incTotal = totalSleepHrs(out);
+      const regresses = curTotal !== null && (incTotal === null || incTotal < curTotal - 1 / 60);
+      if (regresses && !opts.manual) {
+        SLEEP_FIELDS.forEach(k => { if (existing[k] !== undefined) out[k] = existing[k]; else delete out[k]; });
+        out.sleepKeptGuard = true; // exibicao pode dizer que manteve o maior
+        return out;
+      }
+      if (incTotal !== null && (curTotal === null || incTotal >= curTotal - 1 / 60 || opts.manual)) {
+        out.sleepSource = opts.source || out.sleepSource || existing.sleepSource || null;
+        out.sleepUpdatedAt = opts.at || out.sleepUpdatedAt || out.updatedAt || Date.now();
+        delete out.sleepKeptGuard;
+      }
+      return out;
+    }
+    function sleepSourceLabel(entry) {
+      if (!entry || totalSleepHrs(entry) === null) return '';
+      const parts = [];
+      const night = napOrNull(entry.sleepHrs), nap = napOrNull(entry.napHrs);
+      if (night !== null && nap !== null) parts.push('noite ' + fmtHM(night) + ' + cochilo ' + fmtHM(nap));
+      else if (nap !== null && night === null) parts.push('cochilo ' + fmtHM(nap));
+      const awake = napOrNull(entry.sleepAwakeHrs);
+      if (awake !== null) parts.push('acordado ' + fmtHM(awake) + ' fora do total');
+      if (entry.sleepSource) {
+        let src = 'fonte ' + entry.sleepSource;
+        const ts = Number(entry.sleepUpdatedAt) || 0;
+        if (ts > 0) src += ' ' + new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        parts.push(src);
+      }
+      return parts.join(' · ');
     }
     function totalSleepDeep(entry) {
       if (!entry) return null;
@@ -2643,7 +2709,7 @@
           </div>
           <div class="hero19-side">
             <div class="hero19-cards">
-              ${renderHeroMetricCard('Sono', sleepHrs == null ? '—' : fmtHM(sleepHrs), sleepState[0], sleepState[1], entry ? napLabel(entry) : '')}
+              ${renderHeroMetricCard('Sono', sleepHrs == null ? '—' : fmtHM(sleepHrs), sleepState[0], sleepState[1], entry ? sleepSourceLabel(entry) : '')}
               ${renderHeroMetricCard('Recuperação', hrv == null ? '—' : hrv + ' ms', hrvState[0], hrvState[1], ev && ev.hrvBase != null ? 'base ' + ev.hrvBase + ' ms' : '')}
               ${renderHeroMetricCard('Carga', atlLabel, atlState[0], atlState[1], 'ATL')}
             </div>
@@ -3989,7 +4055,7 @@
           if (parsed.biocharge != null) entry.biocharge = Math.round(parsed.biocharge);
           if (parsed.vfc != null) entry.hrv = Math.round(parsed.vfc);
           if (parsed.fcr != null) entry.rhr = Math.round(parsed.fcr);
-          if (parsed.sono_total != null) entry.sleepHrs = Number(parsed.sono_total);
+          if (parsed.sono_total != null) { entry.sleepHrs = Math.max(0, Number(parsed.sono_total) - (Number(entry.napHrs) || 0)); entry.sleepSource = 'print Zepp'; entry.sleepUpdatedAt = Date.now(); } // v39: sono_total ja inclui cochilo
           if (parsed.sono_profundo != null) entry.sleepDeep = Number(parsed.sono_profundo);
           if (parsed.sono_rem != null) entry.sleepRem = Number(parsed.sono_rem);
           if (parsed.eficiencia != null) entry.sleepEff = Math.round(parsed.eficiencia);
@@ -4034,6 +4100,13 @@
     }
     async function persistReadinessEntry(entry, opts = {}) {
       const idx = state.readiness.findIndex(r => r.date === entry.date);
+      // v39: autosave de formulario carregado antes de um sync nao encolhe o
+      // sono; so vence para baixo se o campo de sono foi editado de proposito
+      // (valor diferente do registro atual E formulario sujo por edicao).
+      const curRec = idx >= 0 ? state.readiness[idx] : null;
+      const sleepEdited = curRec && rdFormDirty && Math.abs((totalSleepHrs(entry) || 0) - (totalSleepHrs(curRec) || 0)) > 1 / 60
+        && entry.sleepSource === 'manual';
+      entry = mergeSleepGuard(curRec, entry, { manual: !!sleepEdited, source: sleepEdited ? 'manual' : undefined });
       if (idx >= 0) state.readiness[idx] = entry; else state.readiness.push(entry);
       state.readiness.sort((a, b) => a.date.localeCompare(b.date));
       saveState();
@@ -4055,7 +4128,7 @@
         steps: document.getElementById('rd-steps').value !== '' ? parseInt(document.getElementById('rd-steps').value, 10) : null,
         atlZepp: document.getElementById('rd-atl-zepp').value !== '' ? Number(document.getElementById('rd-atl-zepp').value) : null,
         ctlZepp: document.getElementById('rd-ctl-zepp').value !== '' ? Number(document.getElementById('rd-ctl-zepp').value) : null,
-        sleepHrs: parseHMInput(document.getElementById('rd-sleep-hrs').value),
+        sleepHrs: parseHMInput(document.getElementById('rd-sleep-hrs').value), sleepSource: (() => { const cur = state.readiness.find(r => r.date === (document.getElementById('rd-date').value || localISO())); const v = parseHMInput(document.getElementById('rd-sleep-hrs').value); return (cur && v !== null && Math.abs(v - (Number(cur.sleepHrs) || 0)) > 1 / 60) ? 'manual' : (cur?.sleepSource ?? null); })(),
         sleepEff: document.getElementById('rd-sleep-eff').value !== '' ? Number(document.getElementById('rd-sleep-eff').value) : null,
         sleepDeep: parseHMInput(document.getElementById('rd-sleep-deep').value),
         sleepRem: parseHMInput(document.getElementById('rd-sleep-rem').value),
@@ -4065,7 +4138,7 @@
         // v12 — cochilo (napHrs/napDeep/napRem/napKey) vem do Firebase via
         // script; o formulário não tem campo para ele, então ele é
         // preservado do registro do dia para não ser apagado ao salvar.
-        ...(() => { const cur = state.readiness.find(r => r.date === (document.getElementById('rd-date').value || localISO())) || {}; return { napHrs: cur.napHrs ?? null, napDeep: cur.napDeep ?? null, napRem: cur.napRem ?? null, napKey: cur.napKey ?? null, napStart: cur.napStart ?? null, napEnd: cur.napEnd ?? null }; })()
+        ...(() => { const cur = state.readiness.find(r => r.date === (document.getElementById('rd-date').value || localISO())) || {}; return { napHrs: cur.napHrs ?? null, napDeep: cur.napDeep ?? null, napRem: cur.napRem ?? null, napKey: cur.napKey ?? null, napStart: cur.napStart ?? null, napEnd: cur.napEnd ?? null, sleepSegments: cur.sleepSegments ?? null, sleepAwakeHrs: cur.sleepAwakeHrs ?? null, sleepUpdatedAt: cur.sleepUpdatedAt ?? null }; })()
       };
     }
 
@@ -4108,7 +4181,7 @@
       const pDeep = tot > 0 && deepTot != null ? Math.min(100, Math.round((deepTot/tot)*100)) : 0;
       const pRem = tot > 0 && remTot != null ? Math.min(100-pDeep, Math.round((remTot/tot)*100)) : 0;
       const pLight = tot > 0 && hasArch ? Math.max(0, 100-pDeep-pRem) : 0;
-      document.getElementById('rd-sleep-summary').textContent = `${fmtHM(totalSleepHrs(obj))}${napLabel(obj) ? ' · ' + napLabel(obj) : ''} · ${fmtVal(obj.sleepEff, '%')}`;
+      document.getElementById('rd-sleep-summary').textContent = `${fmtHM(totalSleepHrs(obj))}${sleepSourceLabel(obj) ? ' · ' + sleepSourceLabel(obj) : ''} · ${fmtVal(obj.sleepEff, '%')}`;
       document.getElementById('rd-sleep-bar').innerHTML = `<div style="width:${pDeep}%;background:var(--deep-sleep);"></div><div style="width:${pRem}%;background:var(--rem-sleep);"></div><div style="width:${pLight}%;background:var(--light-sleep);"></div>`;
       const lightH = (deepTot != null && remTot != null) ? Math.max(0, tot - deepTot - remTot) : null; // v10: leve em h/min só quando as duas parciais são reais
       document.getElementById('rd-sleep-legend').innerHTML = tot > 0 ? `<span>Prof ${hasArch && deepTot != null ? pDeep + '% · ' + fmtHM(deepTot) : '—'}</span><span>REM ${hasArch && remTot != null ? pRem + '% · ' + fmtHM(remTot) : '—'}</span><span>Leve ${lightH != null ? pLight + '% · ' + fmtHM(lightH) : '—'}</span>` : '<span>sem dados de sono</span>';
@@ -4427,7 +4500,7 @@
           <td class="mono text-right">${r.hrv != null ? `${r.hrv} ms<span class="sub-cell">${ev.hrvPct != null ? (ev.hrvPct>=0?'+':'') + ev.hrvPct + '%' : 'sem dado'}</span>` : '—'}</td>
           <td class="mono text-right">${r.rhr != null ? `${r.rhr} bpm<span class="sub-cell">${ev.rhrDelta != null ? (ev.rhrDelta>=0?'+':'') + ev.rhrDelta : 'sem dado'}</span>` : '—'}</td>
           <td class="mono text-right">${r.biocharge ?? '--'}</td>
-          <td class="mono text-right">${tot > 0 ? `${fmtHM(tot)}<span class="sub-cell">Efic ${r.sleepEff != null ? r.sleepEff + '%' : '—'}${napLabel(r) ? ' · ' + napLabel(r) : ''}</span>` : '—'}</td>
+          <td class="mono text-right">${tot > 0 ? `${fmtHM(tot)}<span class="sub-cell">Efic ${r.sleepEff != null ? r.sleepEff + '%' : '—'}${sleepSourceLabel(r) ? ' · ' + sleepSourceLabel(r) : ''}</span>` : '—'}</td>
           <td class="mono text-right">${hasArch ? `${fmtHM(deepTot)} / ${fmtHM(remTot)}<span class="sub-cell">${lightH != null ? 'Leve ' + fmtHM(lightH) + ' · ' : ''}${restPct != null ? restPct + '%' : '—'}</span>` : '—'}</td>
           <td class="mono text-right">${r.respRate != null ? r.respRate + ' rpm' : '--'}</td>
           <td class="mono text-right">${r.steps != null ? Number(r.steps).toLocaleString('pt-BR') : '--'}</td>
@@ -5106,7 +5179,7 @@
         let ev = null; try { ev = evaluateReadiness(r, pmc ? pmc.atl : null); } catch (e) { ev = null; }
         const bio = ev && ev.bioScore != null ? ev.bioScore + (ev.bioEstimated ? ' (calculado)' : '') : 'sem dado';
         const sleep = totalSleepHrs(r);
-        return `Como acordei: prontidão ${ev ? ev.total + '/100' : 'sem dado'} · BioCharge ${bio} · sono ${sleep != null ? fmtHM(sleep) : 'sem dado'}${napLabel(r) ? ' (' + napLabel(r).toLowerCase() + ')' : ''} · VFC ${sd(r.hrv != null ? r.hrv + 'ms' : null)} · FCR ${sd(r.rhr != null ? r.rhr + 'bpm' : null)} · respiração ${sd(r.respRate != null ? String(r.respRate).replace('.', ',') + ' rpm' : null)} · joelho ${r.knee != null ? r.knee + '/10' : 'sem dado'} · ${atlCtl}`;
+        return `Como acordei: prontidão ${ev ? ev.total + '/100' : 'sem dado'} · BioCharge ${bio} · sono ${sleep != null ? fmtHM(sleep) : 'sem dado'}${sleepSourceLabel(r) ? ' (' + sleepSourceLabel(r) + ')' : ''} · VFC ${sd(r.hrv != null ? r.hrv + 'ms' : null)} · FCR ${sd(r.rhr != null ? r.rhr + 'bpm' : null)} · respiração ${sd(r.respRate != null ? String(r.respRate).replace('.', ',') + ' rpm' : null)} · joelho ${r.knee != null ? r.knee + '/10' : 'sem dado'} · ${atlCtl}`;
       };
       const plannedLine = w => {
         const sp = (SPORT_META[w.sport] || {}).label || w.sport || 'Treino';
@@ -5356,7 +5429,7 @@
           ]);
         }
       }
-      if (incR) incR.forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); const mergedR = i>=0 ? {...state.readiness[i],...r,isDemo:false,updatedAt:Date.now()} : {...r,isDemo:false,updatedAt:Date.now()}; if (i>=0) state.readiness[i]=mergedR; else state.readiness.push(mergedR); if (fbBase) fetch(`${fbBase}/prontidao/${encodeURIComponent(r.date)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(mergedR) }).catch(()=>{}); });
+      if (incR) incR.forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); const mergedR = mergeSleepGuard(i>=0 ? state.readiness[i] : null, {...(i>=0 ? state.readiness[i] : {}),...r,isDemo:false,updatedAt:Date.now()}, { source: r.sleepSource || 'importacao' }); if (i>=0) state.readiness[i]=mergedR; else state.readiness.push(mergedR); if (fbBase) fetch(`${fbBase}/prontidao/${encodeURIComponent(r.date)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(mergedR) }).catch(()=>{}); });
       if (parsed.peaks) state.peaks = { bike: {...state.peaks.bike,...(parsed.peaks.bike||{})}, run: {...state.peaks.run,...(parsed.peaks.run||{})} };
       if (parsed.config) { if (parsed.config.hrMax) state.config.hrMax = Number(parsed.config.hrMax); if (parsed.config.ftp) state.config.ftp = Number(parsed.config.ftp); }
       if (parsed.gear) { state.gear = parsed.gear.map(g => ({ ...g, updatedAt: Date.now() })); if (fbBase) fetch(`${fbBase}/gear.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(state.gear) }).catch(()=>{}); }
@@ -6352,9 +6425,9 @@
           const wells = await wRes.json();
           if (Array.isArray(wells)) wells.forEach(w => {
             if (!w?.id || (w.hrv==null && w.restingHR==null && w.sleepSecs==null)) return;
-            const idx = state.readiness.findIndex(r=>r.date===w.id), old = idx>=0?state.readiness[idx]:null, hrs = w.sleepSecs?Number((w.sleepSecs/3600).toFixed(1)):(old?.sleepHrs??null);
+            const idx = state.readiness.findIndex(r=>r.date===w.id), old = idx>=0?state.readiness[idx]:null, hrs = w.sleepSecs?Math.round((w.sleepSecs/3600)*1000)/1000:(old?.sleepHrs??null); // v39: precisao de minutos, sem arredondar p/ 0,1h
             // v9 — sem dado real, fica null (nunca 60/51/90 nem profundo/REM estimados); valor real anterior é preservado.
-            const m = { date:w.id, updatedAt: Date.now(), hrv:w.hrv!=null?Math.round(w.hrv):(old?.hrv??null), rhr:w.restingHR!=null?Math.round(w.restingHR):(old?.rhr??null), biocharge:old?.biocharge??null, sleepHrs:hrs, sleepEff:w.sleepScore!=null?Math.round(w.sleepScore):(old?.sleepEff??null), sleepDeep:old?.sleepDeep??null, sleepRem:old?.sleepRem??null, napHrs:old?.napHrs??null, napDeep:old?.napDeep??null, napRem:old?.napRem??null, napKey:old?.napKey??null, napStart:old?.napStart??null, napEnd:old?.napEnd??null, atlZepp:old?.atlZepp??null, ctlZepp:old?.ctlZepp??null, respRate:old?.respRate??null, steps:old?.steps??null, soreness:old?.soreness??2, energy:old?.energy??4, stress:old?.stress??2, mood:old?.mood??4, knee:old?.knee??0, note:old?.note||'Intervals.icu', isDemo:false }; // v4: nota do usuário não é apagada por 'Intervals.icu'
+            const m0 = { date:w.id, updatedAt: Date.now(), hrv:w.hrv!=null?Math.round(w.hrv):(old?.hrv??null), rhr:w.restingHR!=null?Math.round(w.restingHR):(old?.rhr??null), biocharge:old?.biocharge??null, sleepHrs:hrs, sleepEff:w.sleepScore!=null?Math.round(w.sleepScore):(old?.sleepEff??null), sleepDeep:old?.sleepDeep??null, sleepRem:old?.sleepRem??null, napHrs:old?.napHrs??null, napDeep:old?.napDeep??null, napRem:old?.napRem??null, napKey:old?.napKey??null, napStart:old?.napStart??null, napEnd:old?.napEnd??null, atlZepp:old?.atlZepp??null, ctlZepp:old?.ctlZepp??null, respRate:old?.respRate??null, steps:old?.steps??null, soreness:old?.soreness??2, energy:old?.energy??4, stress:old?.stress??2, mood:old?.mood??4, knee:old?.knee??0, note:old?.note||'Intervals.icu', isDemo:false, sleepSegments:old?.sleepSegments??null, sleepAwakeHrs:old?.sleepAwakeHrs??null, sleepSource:old?.sleepSource??null, sleepUpdatedAt:old?.sleepUpdatedAt??null }; const m = mergeSleepGuard(old, m0, { source: w.sleepSecs ? 'Intervals.icu' : undefined }); // v39: Intervals parcial nao encolhe sono maior ja registrado
             if (idx>=0) state.readiness[idx]=m; else state.readiness.push(m);
             if (fb) fetch(`${fb}/prontidao/${encodeURIComponent(m.date)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(m) }).catch(()=>{});
           });
@@ -6398,7 +6471,7 @@
         // v4 — newest-wins por updatedAt: um remoto MAIS VELHO nunca apaga
         // uma edição local mais nova; empate/sem carimbo prefere o local.
         const newerWins = (local, remote) => { const lTs = Number(local?.updatedAt) || 0, rTs = Number(remote?.updatedAt) || 0; return rTs > lTs || (rTs > 0 && !lTs); };
-        if (r1.ok) { const d = await r1.json(); if (d) Object.values(d).forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); if (i>=0) { if (newerWins(state.readiness[i], r)) state.readiness[i]=r; } else state.readiness.push(r); }); state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); }
+        if (r1.ok) { const d = await r1.json(); if (d) Object.values(d).forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); if (i>=0) { const local = state.readiness[i]; const baseRec = newerWins(local, r) ? { ...local, ...r } : { ...r, ...local }; state.readiness[i] = mergeSleepGuard(totalSleepHrs(local) >= (totalSleepHrs(r) ?? -1) ? local : r, baseRec, { source: baseRec.sleepSource || undefined }); } else state.readiness.push(r); }); state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); } // v39: remoto mais novo com sono menor/parcial nao apaga o maior local, e vice-versa
         // v35: lapides remotas unem com as locais ANTES dos treinos, para
         // outro aparelho nao ressuscitar planejado substituido/apagado.
         if (r4 && r4.ok) { const lap = await r4.json(); if (Array.isArray(lap)) { if (!Array.isArray(state.deletedWorkoutIds)) state.deletedWorkoutIds = []; lap.forEach(k => { if (!state.deletedWorkoutIds.includes(String(k))) state.deletedWorkoutIds.push(String(k)); }); } }
