@@ -11,6 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
+  <!-- v44: portao de sincronizacao — BioCharge/ATL/CTL/prontidao/previsao do dia so sao deduzidos apos Firebase+Intervals (configurados) concluirem; antes disso tela mostra aguardando sincronizacao, resto abre normal, correcao manual nunca bloqueada; falha/timeout/sem configuracao calcula rotulado sem sincronizacao completa; previsao parcial fora do erro medio. Volume da semana planejado/feito em h/min (195 min = 3h15min). -->
   <!-- v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
   <!-- v36: sessao dividida no relogio (aquecimento/principal/desaquecimento como atividades separadas da mesma modalidade, proximas no tempo) vira UMA sessao com sessionParts somadas (duracao min:seg, distancia, FC ponderada, zonas, cal/TSS), casada com o planejado do dia; parte principal nunca some nem e sobrescrita no sync do Intervals; invariante em abertura/render/Firebase/Intervals/manual/import reabsorve partes que voltam sem duplicar soma (lapides); 2 treinos legitimos bem separados (manha/tarde) e brick intactos. -->
   <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
@@ -2614,6 +2615,57 @@
     // v5 — porta da manhã: true enquanto o BioCharge de hoje não foi informado.
     function isTodayGated() { return false; } // v21: BioCharge proprio, sem espera manual
 
+    // v44 — portao de sincronizacao: derivados do dia (BioCharge
+    // calculado, ATL/CTL, prontidao, previsao) so sao deduzidos DEPOIS
+    // que Firebase e Intervals (os configurados) terminam. Antes disso
+    // a tela mostra "aguardando sincronizacao" nesses numeros e o resto
+    // do painel abre normal. Correcao manual nunca e bloqueada.
+    // Falha/timeout/sem configuracao: calcula com o que ha, rotulado
+    // "sem sincronizacao completa", e a previsao fica parcial (fora do
+    // erro medio do aprendizado).
+    const syncGate = { phase: 'idle', pending: [], done: [], failed: [],
+      startedAt: null, finishedAt: null, timedOut: false };
+    function configuredSyncSources() {
+      const out = [];
+      try {
+        if (cleanUrl(state.config.firebaseUrl)) out.push('Firebase');
+        if (state.config.intervalsAthleteId && state.config.intervalsApiKey) out.push('Intervals');
+      } catch (e) {}
+      return out;
+    }
+    function beginSyncGate(sources) {
+      syncGate.pending = [...sources]; syncGate.done = []; syncGate.failed = [];
+      syncGate.startedAt = Date.now(); syncGate.finishedAt = null; syncGate.timedOut = false;
+      syncGate.phase = sources.length ? 'waiting' : 'partial';
+      if (!sources.length) syncGate.finishedAt = Date.now();
+    }
+    function gateSourceDone(name, ok) {
+      if (!syncGate.pending.includes(name)) return;
+      syncGate.pending = syncGate.pending.filter(x => x !== name);
+      (ok ? syncGate.done : syncGate.failed).push(name);
+      if (!syncGate.pending.length) {
+        syncGate.phase = syncGate.failed.length ? 'partial' : 'done';
+        syncGate.finishedAt = Date.now();
+      }
+    }
+    function gateTimeout() {
+      if (syncGate.phase !== 'waiting') return;
+      syncGate.timedOut = true; syncGate.phase = 'partial'; syncGate.finishedAt = Date.now();
+      // fontes pendentes seguem; se concluirem depois, gateSourceDone
+      // fecha o portao como completo e a tela recalcula com carimbo novo.
+      try { renderAll(); } catch (e) {}
+    }
+    function derivedWaiting() { return syncGate.phase === 'waiting'; }
+    function derivedPartial() { return syncGate.phase === 'partial' || syncGate.phase === 'idle'; }
+    function derivedStampLabel() {
+      if (derivedWaiting()) return 'aguardando sincronização completa (' + syncGate.pending.join(' + ') + ')…';
+      const t = syncGate.finishedAt ? new Date(syncGate.finishedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+      if (syncGate.phase === 'done')
+        return 'calculado às ' + t + ' com dados de ' + syncGate.done.join(' + ');
+      const fontes = syncGate.done.length ? syncGate.done.join(' + ') : 'dados locais';
+      return 'sem sincronização completa · calculado às ' + t + ' com ' + fontes;
+    }
+
     function evaluateReadiness(entry, atlValue = null) {
       // v9 — honestidade de dados: pilar sem dado real é PULADO e os pesos
       // dos restantes são renormalizados. Nunca inventa 60 (VFC), 51 (FCR),
@@ -2838,12 +2890,13 @@
       // v19 — prontidão dominante; Sono/Recuperação/Carga são EXIBIÇÃO das
       // métricas brutas (não pilares do score, que segue BioCharge 45% ·
       // Subjetivo & Joelho 20% · ATL 15% · Respiração 20%).
-      const atlNow = computePMC().current.atl;
+      const waiting = derivedWaiting();
+      const atlNow = waiting ? (entry && entry.atlZepp != null ? Number(entry.atlZepp) : null) : computePMC().current.atl;
       const bc = entry ? entry.biocharge : null;
       const bcManual = (bc != null && !isNaN(Number(bc))) ? Math.max(0, Math.min(100, Number(bc))) : null;
-      const bcNum = bcManual != null ? bcManual : (ev && ev.bioScore != null ? ev.bioScore : null);
+      const bcNum = bcManual != null ? bcManual : (!waiting && ev && ev.bioScore != null ? ev.bioScore : null);
       const bcEstimated = bcManual == null && bcNum != null;
-      const score = (!gated && ev) ? ev.total : null;
+      const score = (!gated && !waiting && ev) ? ev.total : null;
       const statusColor = (!gated && ev) ? ev.color : '#595959';
       const knee = entry && entry.knee != null && !isNaN(Number(entry.knee)) ? Number(entry.knee) : null;
 
@@ -2893,7 +2946,7 @@
                 <div class="hero19-num" ${score != null ? `data-count="${score}" data-count-key="hero-score"` : ''}>${score != null ? score : '—'}</div>
                 ${score != null
                   ? `<div class="hero19-status"><span class="status-dot" style="background:${statusColor};"></span>${esc(ev.status)}</div>`
-                  : `<div class="hero19-awaiting">Sem dados de hoje</div>`}
+                  : `<div class="hero19-awaiting">${waiting ? 'Aguardando sincronização' : 'Sem dados de hoje'}</div>`}
               </div>
             </div>
             ${kneeHtml}
@@ -2908,7 +2961,8 @@
               <div class="hero19-bio-head"><span style="font-weight:800;">BioCharge <span class="mono" style="font-size:10px; color:var(--text-muted);">${bcEstimated ? 'calculado' : (bcManual != null ? 'corrigido por você' : '')}</span></span><span class="mono" ${bcNum != null ? `data-count="${bcNum}" data-count-key="hero-biocharge" data-count-suffix="/100"` : ''}>${bcNum != null ? bcNum + '/100' : '—'}</span></div>
               <div class="hero19-bio-track"><div class="hero19-bio-fill" style="width:${bcNum != null ? bcNum : 0}%;"></div></div>
             </div>
-            <div class="hero19-sentence">${esc(heroSummarySentence(entry, ev))}</div>
+            <div class="hero19-sentence">${waiting ? 'Aguardando sincronização completa para deduzir BioCharge, ATL e CTL.' : esc(heroSummarySentence(entry, ev))}</div>
+            <div class="mono" style="font-size:10px;color:var(--text-muted);margin-top:4px;">${esc(derivedStampLabel())}</div>
           </div>
         </div>
         ${sessHtml}
@@ -3179,8 +3233,11 @@
       if (!entry || !entry.date) return { bio: null, atl: null, ctl: null };
       const load = predictLoadForDate(entry.date);
       const bio = estimateBioCharge(entry, load ? load.atlPrev : null);
+      // v44: previsao de hoje so vale p/ erro se deduzida apos o portao
+      // completo; aguardando/parcial = marcada parcial, fora do erro.
+      const partial = entry.date === localISO() && syncGate.phase !== 'done';
       return { bio: bio != null ? bio : null,
-               atl: load ? load.atl : null, ctl: load ? load.ctl : null };
+               atl: load ? load.atl : null, ctl: load ? load.ctl : null, partial };
     }
     function calErrStats(list) {
       // list: [{date, err}] com erro absoluto ja calculado.
@@ -3201,11 +3258,11 @@
     }
     function learningStats() {
       const c = cal();
-      const bioErr = (c.samples.bio || []).filter(x => x.pred != null && x.target != null)
+      const bioErr = (c.samples.bio || []).filter(x => x.pred != null && x.target != null && !x.partial)
         .map(x => ({ date: x.date, err: Math.abs(Number(x.pred) - Number(x.target)) }));
-      const atlErr = (c.samples.atl || []).filter(x => x.predAtl != null && x.atl != null)
+      const atlErr = (c.samples.atl || []).filter(x => x.predAtl != null && x.atl != null && !x.partial)
         .map(x => ({ date: x.date, err: Math.abs(Number(x.predAtl) - Number(x.atl)) }));
-      const ctlErr = (c.samples.atl || []).filter(x => x.predCtl != null && x.ctl != null)
+      const ctlErr = (c.samples.atl || []).filter(x => x.predCtl != null && x.ctl != null && !x.partial)
         .map(x => ({ date: x.date, err: Math.abs(Number(x.predCtl) - Number(x.ctl)) }));
       const out = { bio: calErrStats(bioErr), atl: calErrStats(atlErr), ctl: calErrStats(ctlErr),
         samplesBio: (c.samples.bio || []).length, samplesAtl: (c.samples.atl || []).length };
@@ -3274,13 +3331,19 @@
     }
     function renderPredictionBox(entry) {
       const box = document.getElementById('rd-prediction-box'); if (!box || !entry) return;
+      if (entry.date === localISO() && derivedWaiting()) {
+        box.innerHTML = `<div class="kicker mono">Previsão do programa</div>
+          <div class="pred-nums">Aguardando sincronização completa (${esc(syncGate.pending.join(' + '))})…</div>
+          <div style="color:var(--text-muted);">BioCharge, ATL e CTL só são deduzidos depois que sono e treinos do dia chegarem. Você pode corrigir à mão agora, sem esperar.</div>`;
+        return;
+      }
       const pred = predictionForEntry(entry);
       const fmt = v => v == null ? 'sem dado' : String(v).replace('.', ',');
       const errTxt = (predV, realV) => (predV != null && realV != null && realV !== '')
         ? ' · você colocou ' + fmt(Number(realV)) + ' (erro ' + fmt(Number((Number(predV) - Number(realV)).toFixed(1))) + ')' : '';
       box.innerHTML = `<div class="kicker mono">Previsão do programa (sem a sua correção de hoje)</div>
         <div class="pred-nums">BioCharge ${fmt(pred.bio)}${errTxt(pred.bio, entry.biocharge)} · ATL ${fmt(pred.atl)}${errTxt(pred.atl, entry.atlZepp)} · CTL ${fmt(pred.ctl)}${errTxt(pred.ctl, entry.ctlZepp)}</div>
-        <div style="color:var(--text-muted);">Confira com o Zepp: se bater, não precisa preencher. Se corrigir, o erro fica registrado e o modelo aprende.</div>`;
+        <div style="color:var(--text-muted);">${entry.date === localISO() ? esc(derivedStampLabel()) + '. ' : ''}Confira com o Zepp: se bater, não precisa preencher. Se corrigir, o erro fica registrado e o modelo aprende.</div>`;
     }
     /* CAL43-END */
     // Chamado ao salvar: valor manual = correcao que ensina o modelo.
@@ -3301,8 +3364,9 @@
         const oldAtl = (c.samples.atl || []).find(x => x.date === entry.date);
         c.samples.atl = (c.samples.atl || []).filter(x => x.date !== entry.date);
         c.samples.atl.push({ date: entry.date, atl: entry.atlZepp != null ? Number(entry.atlZepp) : null, ctl: entry.ctlZepp != null ? Number(entry.ctlZepp) : null,
-          predAtl: oldAtl && oldAtl.predAtl != null ? oldAtl.predAtl : pred.atl,
-          predCtl: oldAtl && oldAtl.predCtl != null ? oldAtl.predCtl : pred.ctl });
+          predAtl: oldAtl && oldAtl.predAtl != null ? oldAtl.predAtl : (pred.partial ? null : pred.atl),
+          predCtl: oldAtl && oldAtl.predCtl != null ? oldAtl.predCtl : (pred.partial ? null : pred.ctl),
+          partial: !!(oldAtl && oldAtl.predAtl != null ? oldAtl.partial : pred.partial) });
         if (refitLoadModel()) learned.push('carga');
       }
       if (entry.biocharge != null && entry.biocharge !== '') {
@@ -3314,7 +3378,8 @@
           const oldBio = (c.samples.bio || []).find(x => x.date === entry.date);
           c.samples.bio = (c.samples.bio || []).filter(x => x.date !== entry.date);
           c.samples.bio.push({ date: entry.date, features, target: Number(entry.biocharge),
-            pred: oldBio && oldBio.pred != null ? oldBio.pred : pred.bio });
+            pred: oldBio && oldBio.pred != null ? oldBio.pred : (pred.partial ? null : pred.bio),
+            partial: !!(oldBio && oldBio.pred != null ? oldBio.partial : pred.partial) });
           if (refitBioModel()) learned.push('BioCharge');
         }
       }
@@ -3545,6 +3610,7 @@
     // Idempotente: adapta no máximo uma vez por dia por treino
     // (flag w.autoAdaptedDate + marcador "[Auto:" na descrição).
     function applyAutoAdaptationFromReadiness() {
+      if (derivedWaiting()) return false; // v44: adapta so apos o portao
       try {
         if (!state.readiness || !state.readiness.length) return false;
         const today = localISO();
@@ -4046,10 +4112,18 @@
     function moveWeeklyVolume(delta) { weeklyVolumeOffset += delta; renderWeeklyVolume(); }
     function resetWeeklyVolume() { weeklyVolumeOffset = 0; renderWeeklyVolume(); }
     function toggleWeeklyVolume() { weeklyVolumeOpen = !weeklyVolumeOpen; renderWeeklyVolume(); }
+    // v44: volume em horas e minutos (195 min = 3h15min); minutos so
+    // abaixo de 1h. Segundos do feito <1h seguem min:seg.
+    function fmtPlanMin(min) {
+      if (min == null || isNaN(Number(min))) return 'sem dado';
+      const r = Math.round(Number(min)), h = Math.floor(r / 60), m = r % 60;
+      return h ? h + 'h' + String(m).padStart(2, '0') + 'min' : m + 'min';
+    }
     function wvFmtMinSec(sec) {
       if (sec == null) return 'sem dado';
       const r = Math.round(sec), h = Math.floor(r / 3600), m = Math.floor((r % 3600) / 60), s = r % 60;
-      return h ? h + 'h' + String(m).padStart(2, '0') : m + ':' + String(s).padStart(2, '0');
+      if (h) return h + 'h' + String(m).padStart(2, '0') + 'min';
+      return s ? m + ':' + String(s).padStart(2, '0') : m + 'min';
     }
     function wvFmtKm(km) {
       if (km == null) return 'sem dado';
@@ -4073,7 +4147,7 @@
         return `<div class="wv-tile">
           <div class="wv-tile-head"><span><span class="dot" style="background:${color};margin-right:6px;"></span>${label}</span>
           <span class="mono wv-sess">${mod.doneSess}/${mod.planSess} sessões</span></div>
-          <div class="wv-big mono"><span data-count="${Math.round(mod.doneSec || 0)}" data-count-key="wv-dur-${label}" data-count-format="duration">${wvFmtMinSec(mod.doneSec)}</span><span class="wv-plan"> / ${Math.round(mod.planMin)} min</span></div>
+          <div class="wv-big mono"><span data-count="${Math.round(mod.doneSec || 0)}" data-count-key="wv-dur-${label}" data-count-format="duration">${wvFmtMinSec(mod.doneSec)}</span><span class="wv-plan"> / ${fmtPlanMin(mod.planMin)}</span></div>
           ${kmLine}
           <div class="prog-track"><div class="prog-fill" style="width:${pct == null ? 0 : Math.min(100, pct)}%;background:${pct != null && pct >= 100 ? '#059669' : '#000'};"></div></div>
           <div class="wv-sub">${pct == null ? 'sem planejado' : pct + '% do planejado'}${missing}</div>
@@ -4099,7 +4173,7 @@
           <div class="wv-zonetable mono">
             ${zoneRows.map(([k, lbl, c]) => `<div><span style="color:${c};font-weight:800;">${lbl}</span><br>${zonePct(v.zonesDone, zdTotal, k, 'wv-zone-done-' + k)} <span>de ${zonePct(v.zonesPlan, zpTotal, k, 'wv-zone-plan-' + k)}</span></div>`).join('')}
           </div>
-          <div class="wv-sub">${v.zonesPlan.unknown >= 1 ? 'Planejado sem zona declarada: ' + Math.round(v.zonesPlan.unknown) + ' min. ' : ''}${v.zonesDone.unknown >= 1 ? 'Feito sem registro de zonas: ' + Math.round(v.zonesDone.unknown) + ' min.' : ''}Força/mobilidade fora das zonas.</div>
+          <div class="wv-sub">${v.zonesPlan.unknown >= 1 ? 'Planejado sem zona declarada: ' + fmtPlanMin(v.zonesPlan.unknown) + '. ' : ''}${v.zonesDone.unknown >= 1 ? 'Feito sem registro de zonas: ' + fmtPlanMin(v.zonesDone.unknown) + '.' : ''}Força/mobilidade fora das zonas.</div>
         </div>`;
       const barraPct = (v.barra.planReps && v.barra.doneReps != null) ? wvPct(v.barra.doneReps, v.barra.planReps) : null;
       const remPlanTxt = v.remador.planSec != null ? v.remador.planSeries + 'x' + Math.round(v.remador.planSec / Math.max(1, v.remador.planSeries)) + 's'
@@ -4124,14 +4198,14 @@
           </div>
         </div>`;
       const mobilityHtml = v.mods.mobility.planSess
-        ? `<div class="wv-sub">Mobilidade/descanso: ${wvFmtMinSec(v.mods.mobility.doneSec)} de ${Math.round(v.mods.mobility.planMin)} min · ${v.mods.mobility.doneSess}/${v.mods.mobility.planSess} sessões</div>` : '';
+        ? `<div class="wv-sub">Mobilidade/descanso: ${wvFmtMinSec(v.mods.mobility.doneSec)} de ${fmtPlanMin(v.mods.mobility.planMin)} · ${v.mods.mobility.doneSess}/${v.mods.mobility.planSess} sessões</div>` : '';
       box.innerHTML = `
       <div class="card stack" style="gap:12px;border:2px solid var(--border-strong);">
         <div class="flex-between" style="flex-wrap:wrap;gap:8px;">
           <div>
             <div class="kicker mono">${isCurrent ? 'Semana atual' : 'Semana'} · seg ${fmtD(v.monday)} a dom ${fmtD(v.sunday)}</div>
             <div class="card-title" style="font-size:16px;">Volume da semana</div>
-            <div class="wv-sub mono"><strong style="color:var(--text-primary);font-size:15px;" data-count="${Math.round(v.totalDoneSec || 0)}" data-count-key="wv-total" data-count-format="duration">${wvFmtMinSec(v.totalDoneSec)}</strong> de ${Math.round(v.totalPlanMin)} min planejados${totalPct != null ? ' · ' + totalPct + '%' : ''} · ${v.doneSessions}/${v.sessions + (v.avulsoSessions || 0)} treinos${v.avulsoSessions ? ' · ' + v.avulsoSessions + ' avulso(s) somando no feito' : ''}${v.totalDoneMissing ? ' · feito sem duração registrada' : ''}</div>
+            <div class="wv-sub mono"><strong style="color:var(--text-primary);font-size:15px;" data-count="${Math.round(v.totalDoneSec || 0)}" data-count-key="wv-total" data-count-format="duration">${wvFmtMinSec(v.totalDoneSec)}</strong> de ${fmtPlanMin(v.totalPlanMin)} planejados${totalPct != null ? ' · ' + totalPct + '%' : ''} · ${v.doneSessions}/${v.sessions + (v.avulsoSessions || 0)} treinos${v.avulsoSessions ? ' · ' + v.avulsoSessions + ' avulso(s) somando no feito' : ''}${v.totalDoneMissing ? ' · feito sem duração registrada' : ''}</div>
           </div>
           <div class="flex-wrap" style="gap:6px;">
             <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="moveWeeklyVolume(-1)" aria-label="Semana anterior">‹ Anterior</button>
@@ -4219,7 +4293,7 @@
       if (format === 'sleep') { const m = Math.round(v); return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') + 'min'; }
       if (format === 'duration') {
         const sec = Math.round(v), h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), ss = sec % 60;
-        return h ? h + 'h' + String(m).padStart(2, '0') : m + ':' + String(ss).padStart(2, '0');
+        return h ? h + 'h' + String(m).padStart(2, '0') + 'min' : (ss ? m + ':' + String(ss).padStart(2, '0') : m + 'min');
       }
       if (format === 'km') return (Math.round(v * 100) / 100).toFixed(2).replace(/0$/, '').replace('.', ',') + ' km';
       if (format === 'decimal1') return (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
@@ -4286,11 +4360,12 @@
       const today = localISO();
       const todayEntry = todayReadinessEntry();
       const gated = isTodayGated();
-      const ev = (!gated && todayEntry) ? evaluateReadiness(todayEntry) : null;
+      const waiting = derivedWaiting(); // v44: derivados so apos o portao
+      const ev = (!gated && !waiting && todayEntry) ? evaluateReadiness(todayEntry) : null;
 
       renderMissionCard(latestRd, ev, gated);
       const hl = document.getElementById('dash-headline');
-      if (hl) { const h = dashHeadlineText(todayEntry, ev, gated); hl.innerHTML = `${esc(h.main)}<span class="hl-sub">${esc(h.sub)}</span>`; }
+      if (hl) { const h = waiting ? { main: 'Aguardando sincronização…', sub: derivedStampLabel() } : dashHeadlineText(todayEntry, ev, gated); hl.innerHTML = `${esc(h.main)}<span class="hl-sub">${esc(h.sub)}</span>`; }
       renderSourcesCard();
       renderTodayWorkoutCard();
       renderExpressCheckin();
@@ -4301,7 +4376,11 @@
 
       const rdBox = document.getElementById('dash-readiness-card');
       if (rdBox) {
-        if (gated) {
+        if (waiting) {
+          rdBox.innerHTML = `
+          <div class="flex-between"><div><div class="kicker mono">${fmtDate(today)}</div><div class="card-title">Prontidão</div></div><span class="badge">Aguardando sincronização</span></div>
+          <div style="font-size:13px; line-height:1.5; color:var(--text-secondary);">BioCharge, ATL e CTL são deduzidos por último, depois que <strong>${esc(syncGate.pending.join(' + '))}</strong> trouxer sono e treinos do dia.</div>`;
+        } else if (gated) {
           // v5 — porta da manhã: sem BioCharge, nenhum número de hoje.
           rdBox.innerHTML = `
           <div class="flex-between"><div><div class="kicker mono">${fmtDate(today)}</div><div class="card-title">Prontidão</div></div><span class="badge">Sem dados de hoje</span></div>
@@ -4341,7 +4420,7 @@
         const plan = items.filter(w => !w.avulso).reduce((a, w) => a + (Number(w.planMin) || 0), 0); // v37: avulso soma no feito, nao no planejado
         const done = items.filter(w => w.status === 'completed' || w.status === 'partial').reduce((a, w) => a + (Number(w.actualMin) || Number(w.planMin) || 0), 0);
         const pct = plan > 0 ? Math.min(100, Math.round((done / plan) * 100)) : 0;
-        return `<div class="prog-row"><div class="prog-head"><span><span class="dot" style="background:${m.color};margin-right:6px;"></span>${m.label}</span><span class="mono"><strong data-count="${done}" data-count-key="week-done-${sp}">${done}</strong>/${plan}m (<span data-count="${pct}" data-count-key="week-pct-${sp}" data-count-suffix="%">${pct}%</span>)</span></div><div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${m.color};"></div></div></div>`;
+        return `<div class="prog-row"><div class="prog-head"><span><span class="dot" style="background:${m.color};margin-right:6px;"></span>${m.label}</span><span class="mono"><strong data-count="${done * 60}" data-count-key="week-done-${sp}" data-count-format="duration">${fmtPlanMin(done)}</strong>/${fmtPlanMin(plan)} (<span data-count="${pct}" data-count-key="week-pct-${sp}" data-count-suffix="%">${pct}%</span>)</span></div><div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${m.color};"></div></div></div>`;
       }).join('');
 
       const doneList = list.filter(w => w.status === 'completed' || w.status === 'partial');
@@ -4367,8 +4446,11 @@
         <div class="kpi-card"><div class="flex-between"><span class="kicker mono">ATL</span><span class="badge mono">7d</span></div><div class="kpi-val mono" style="color:var(--alert);" data-count="${pmc.current.atl}" data-count-key="kpi-atl" data-count-format="decimal1">${pmc.current.atl}</div></div>
         <div class="kpi-card"><div class="flex-between"><span class="kicker mono">TSB</span><span class="badge mono">${tsb>=0?'Forma':'Carga'}</span></div><div class="kpi-val mono">${tsb>=0?'+':'-'}<span data-count="${Math.abs(tsb)}" data-count-key="kpi-tsb" data-count-format="decimal1">${Math.abs(tsb)}</span></div></div>
         <div class="kpi-card"><div class="flex-between"><span class="kicker mono">Ramp</span><span class="badge ${rampCls}">${pmc.rampRate>10?'Alto':'OK'}</span></div><div class="kpi-val mono"><span data-count="${Math.abs(pmc.rampRate)}" data-count-key="kpi-ramp" data-count-format="decimal1">${Math.abs(pmc.rampRate)}</span>/s</div></div>`;
-      document.getElementById('kpi-pmc-strip').innerHTML = kpiHtml;
-      document.getElementById('perf-kpi-strip').innerHTML = kpiHtml;
+      const kpiFinal = waiting
+        ? `<div class="kpi-card"><div class="kicker mono">CTL</div><div class="kpi-val mono">—</div></div><div class="kpi-card"><div class="kicker mono">ATL</div><div class="kpi-val mono">—</div></div><div class="kpi-card"><div class="kicker mono">TSB</div><div class="kpi-val mono">—</div></div><div class="kpi-card"><div class="kicker mono">Ramp</div><div class="kpi-val mono">—</div></div>`
+        : kpiHtml;
+      document.getElementById('kpi-pmc-strip').innerHTML = kpiFinal;
+      document.getElementById('perf-kpi-strip').innerHTML = kpiFinal;
       const runs = state.workouts.filter(w => w.sport === 'run' && w.ef);
       document.getElementById('dash-best-ef').textContent = runs.length ? `EF ${Math.max(...runs.map(r => r.ef)).toFixed(2)}` : 'EF --';
       renderZones();
@@ -4583,6 +4665,19 @@
 
     function updateLiveReadinessPreview() {
       const obj = getFormReadinessObject(), ev = evaluateReadiness(obj);
+      if (obj.date === localISO() && derivedWaiting()) {
+        renderPredictionBox(obj);
+        document.getElementById('rd-live-badge').textContent = 'Aguardando sincronização';
+        document.getElementById('rd-live-badge').className = 'badge';
+        document.getElementById('rd-live-gauge').innerHTML = '';
+        document.getElementById('rd-live-rec').textContent = 'BioCharge, ATL e CTL são deduzidos depois da sincronização completa. Correção manual liberada agora.';
+        document.getElementById('rd-live-alerts').innerHTML = '';
+        document.getElementById('rd-pillars-box').innerHTML = '';
+        const pw0 = document.getElementById('rd-pillars-wrap'); if (pw0) pw0.style.display = 'none';
+        const tot0 = totalSleepHrs(obj);
+        document.getElementById('rd-sleep-summary').textContent = `${fmtHM(tot0)}${sleepSourceLabel(obj) ? ' · ' + sleepSourceLabel(obj) : ''}`;
+        return;
+      }
       renderPredictionBox(obj); // v43
       // v9 — base/delta ausentes mostram '—' / 'sem dado', nunca número inventado.
       document.getElementById('rd-hrv-base').textContent = `Base: ${ev.hrvBase != null ? ev.hrvBase + ' ms' : '—'}`;
@@ -5586,12 +5681,12 @@
         String(a.startLocal || '').localeCompare(String(b.startLocal || ''))));
       const morningLine = iso => {
         const r = rdByDay[iso], pmc = pmcByDay[iso];
-        const atlCtl = pmc ? `ATL ${pmc.atl} · CTL ${pmc.ctl}` : 'ATL/CTL sem dado';
+        const atlCtl = (iso === today && derivedWaiting()) ? 'ATL/CTL aguardando sincronização completa' : pmc ? `ATL ${pmc.atl} · CTL ${pmc.ctl}` : 'ATL/CTL sem dado';
         if (!r) return `Como acordei: sem dado · ${atlCtl}`;
         let ev = null; try { ev = evaluateReadiness(r, pmc ? pmc.atl : null); } catch (e) { ev = null; }
-        const bio = ev && ev.bioScore != null ? ev.bioScore + (ev.bioEstimated ? ' (calculado)' : '') : 'sem dado';
+        const bio = (iso === today && derivedWaiting() && !(r.biocharge != null && r.biocharge !== '')) ? 'aguardando sincronização' : ev && ev.bioScore != null ? ev.bioScore + (ev.bioEstimated ? ' (calculado)' : '') : 'sem dado';
         const sleep = totalSleepHrs(r);
-        return `Como acordei: prontidão ${ev ? ev.total + '/100' : 'sem dado'} · BioCharge ${bio} · sono ${sleep != null ? fmtHM(sleep) : 'sem dado'}${sleepSourceLabel(r) ? ' (' + sleepSourceLabel(r) + ')' : ''} · VFC ${sd(r.hrv != null ? r.hrv + 'ms' : null)} · FCR ${sd(r.rhr != null ? r.rhr + 'bpm' : null)} · respiração ${sd(r.respRate != null ? String(r.respRate).replace('.', ',') + ' rpm' : null)} · joelho ${r.knee != null ? r.knee + '/10' : 'sem dado'} · ${atlCtl}`;
+        return `Como acordei: prontidão ${(iso === today && derivedWaiting()) ? 'aguardando sincronização' : ev ? ev.total + '/100' : 'sem dado'} · BioCharge ${bio} · sono ${sleep != null ? fmtHM(sleep) : 'sem dado'}${sleepSourceLabel(r) ? ' (' + sleepSourceLabel(r) + ')' : ''} · VFC ${sd(r.hrv != null ? r.hrv + 'ms' : null)} · FCR ${sd(r.rhr != null ? r.rhr + 'bpm' : null)} · respiração ${sd(r.respRate != null ? String(r.respRate).replace('.', ',') + ' rpm' : null)} · joelho ${r.knee != null ? r.knee + '/10' : 'sem dado'} · ${atlCtl}`;
       };
       const plannedLine = w => {
         const sp = (SPORT_META[w.sport] || {}).label || w.sport || 'Treino';
@@ -5663,7 +5758,7 @@
       const modLine = (label, mod, km) => {
         const doneMin = mod.doneSec / 60;
         const pct = mod.planMin > 0 ? ' (' + Math.round(doneMin / mod.planMin * 100) + '%)' : '';
-        return `${label} ${wvFmtMinSec(mod.doneSec)} de ${mod.planMin} min${pct}` +
+        return `${label} ${wvFmtMinSec(mod.doneSec)} de ${fmtPlanMin(mod.planMin)}${pct}` +
           (km ? ` · ${wvFmtKm(mod.doneKm)} de ${wvFmtKm(mod.planKm)}` : '');
       };
       const zPct = z => { const known = z.z1+z.z2+z.z3+z.z4+z.z5; return known > 0 ? Math.round(z.z2 / known * 100) + '%' : 'sem dado'; };
@@ -6717,7 +6812,8 @@
       persistConnectionInputs(); // v4: ID/chave digitados mas não salvos também valem
       const id = (state.config.intervalsAthleteId || '').trim();
       const key = (state.config.intervalsApiKey || '').trim();
-      if (!id || !key) { if (!silent) toast('Falta o ID e a chave do Intervals.', 'err'); return; }
+      if (!id || !key) { if (!silent) toast('Falta o ID e a chave do Intervals.', 'err'); return false; }
+      if (!syncGate.pending.includes('Intervals') && syncGate.phase !== 'waiting') { beginSyncGate(['Intervals']); renderAll(); }
       const headers = { 'Authorization': 'Basic ' + btoa('API_KEY:' + key) };
       const oldest = localISO(new Date(Date.now() - 42*86400000)), newest = localISO(new Date()), newestEvents = localISO(new Date(Date.now() + 21*86400000)), base = `https://intervals.icu/api/v1/athlete/${encodeURIComponent(id)}`, fb = cleanUrl(state.config.firebaseUrl); // v7: eventos vão até hoje+21d (planejados futuros); activities/wellness ficam até hoje
       try {
@@ -6853,9 +6949,10 @@
             if (Array.isArray(evList)) pruned = await pruneStalePlannedWorkouts(evList, fb); // v7: poda os planejados obsoletos dos dias geridos pelo Intervals
           } catch { /* events inválidos: ignora e segue com activities/wellness */ }
         }
-        state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); saveState(); renderAll();
+        state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); saveState(); gateSourceDone('Intervals', true); renderAll();
         if (!silent) toast(`Sincronizado: ${cnt} treinos${pruned ? `, ${pruned} removido(s)` : ''}${deduped ? `, ${deduped} duplicado(s) unido(s)` : ''}.`, 'ok');
-      } catch (err) { if (!silent) toast(err.message, 'err'); }
+        return true;
+      } catch (err) { gateSourceDone('Intervals', false); renderAll(); if (!silent) toast(err.message, 'err'); return false; }
     }
 
     async function pushPlannedToIntervalsIcu() {
@@ -6874,7 +6971,8 @@
     async function syncAllWithFirebase(silent = false) {
       persistConnectionInputs(); // v4: URL digitada mas não salva também vale
       const base = cleanUrl(state.config.firebaseUrl);
-      if (!base) { if (!silent) toast('Falta a URL do Firebase.', 'err'); return; }
+      if (!base) { if (!silent) toast('Falta a URL do Firebase.', 'err'); return false; }
+      if (!syncGate.pending.includes('Firebase') && syncGate.phase !== 'waiting') { beginSyncGate(['Firebase']); renderAll(); }
       try {
         const [r1, r2, r3, r4, r5] = await Promise.all([fetch(`${base}/prontidao.json`), fetch(`${base}/treinos.json`), fetch(`${base}/gear.json`).catch(() => null), fetch(`${base}/lapides.json`).catch(() => null), fetch(`${base}/calibracao.json`).catch(() => null)]); // v43: calibracao sincronizada
         // v4 — newest-wins por updatedAt: um remoto MAIS VELHO nunca apaga
@@ -6921,18 +7019,31 @@
         if (r5 && r5.ok) { try { mergeCalibration(await r5.json()); } catch {} }
         try { learnFromHistory(); } catch {}
         saveState(); pushCalibrationToFirebase();
+        gateSourceDone('Firebase', true);
         renderAll(); if (!silent) toast('Firebase sincronizado.', 'ok');
-      } catch { if (!silent) toast('Erro no Firebase.', 'err'); }
+        return true;
+      } catch { gateSourceDone('Firebase', false); renderAll(); if (!silent) toast('Erro no Firebase.', 'err'); return false; }
     }
 
     async function runAutoSync(manual = false) {
-      const hasFb = !!cleanUrl(state.config.firebaseUrl), hasIcu = !!(state.config.intervalsAthleteId && state.config.intervalsApiKey);
-      if (!hasFb && !hasIcu) { if (manual) toast('Configure o Firebase ou o Intervals.', 'err'); return; }
-      if (hasFb) await syncAllWithFirebase(true);
-      if (hasIcu) await syncIntervalsIcu(true);
+      const sources = configuredSyncSources();
+      if (!sources.length) {
+        beginSyncGate([]); renderAll();
+        if (manual) toast('Configure o Firebase ou o Intervals.', 'err');
+        applyAutoAdaptationFromReadiness(); applyPostWorkoutAdaptation();
+        return;
+      }
+      beginSyncGate(sources); renderAll(); // v44: derivados aguardam
+      const timer = setTimeout(gateTimeout, 25000);
+      try {
+        if (sources.includes('Firebase')) await syncAllWithFirebase(true);
+        if (sources.includes('Intervals')) await syncIntervalsIcu(true);
+      } finally { clearTimeout(timer); }
+      if (derivedWaiting()) { gateTimeout(); } // fonte nao respondeu no prazo
+      renderAll();
       applyAutoAdaptationFromReadiness();
       applyPostWorkoutAdaptation(); // v5 — reavalia após o 1º treino do dia
-      if (manual) toast('Tudo sincronizado.', 'ok');
+      if (manual) toast(syncGate.phase === 'done' ? 'Tudo sincronizado.' : 'Sincronização incompleta — calculado com o que chegou.', syncGate.phase === 'done' ? 'ok' : 'err');
     }
 
     function exportLocalJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download = `tri703-${localISO()}.json`; a.click(); }
@@ -7049,6 +7160,7 @@
       repairBrickMisassignment(); // v25: corrige brick ja gravado errado
       groupSplitSessions(); // v36: funde sessao dividida ja gravada em partes
       reconcileMatches(); // v37: conferencia/avulso do que ja estava gravado
+      beginSyncGate(configuredSyncSources()); // v44: portao desde a abertura
       document.getElementById('theme-text').textContent = state.config.dark ? 'Modo claro' : 'Modo escuro';
       setViewMode(state.config.focusMode !== false);
       renderAll();
@@ -7065,7 +7177,7 @@
       // Fallback: sem Intervals/Firebase o runAutoSync retorna cedo, então
       // aplica a adaptação com os dados locais de prontidão mesmo assim.
       // Idempotente: se o runAutoSync já adaptou, esta chamada não reaplica.
-      setTimeout(() => { applyAutoAdaptationFromReadiness(); applyPostWorkoutAdaptation(); }, 1200);
+      setTimeout(() => { if (!derivedWaiting()) { applyAutoAdaptationFromReadiness(); applyPostWorkoutAdaptation(); } }, 1200);
     });
   </script>
 </body>
