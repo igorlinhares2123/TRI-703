@@ -11,9 +11,9 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <!-- v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
+  <!-- v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
   <!-- v36: sessao dividida no relogio (aquecimento/principal/desaquecimento como atividades separadas da mesma modalidade, proximas no tempo) vira UMA sessao com sessionParts somadas (duracao min:seg, distancia, FC ponderada, zonas, cal/TSS), casada com o planejado do dia; parte principal nunca some nem e sobrescrita no sync do Intervals; invariante em abertura/render/Firebase/Intervals/manual/import reabsorve partes que voltam sem duplicar soma (lapides); 2 treinos legitimos bem separados (manha/tarde) e brick intactos. -->
-  <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados e dividas preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
+  <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
   <!-- v32: painel de volume semanal (planejado x feito por modalidade, zonas, barra fixa e remador; semana seg-dom com navegacao; sem dado nunca inventado; brick pelas pernas sem duplicar). -->
   <!-- v31: brick fundido absorve tambem o fantasma generico do mesmo dia (Morning Workout/TRAINING, modalidade generica) que casa com o todo/perna/janela, com lapide; segundos de ponta a ponta (merge, salvar manual e todas as telas mostram min:seg). -->
   <!-- v30: exercicios em sequencia de 3 quadros, parados por padrao; toque toca uma repeticao e para; tocar outro pausa o anterior; tamanho proporcional celular/tablet/PC. -->
@@ -30,7 +30,7 @@
   <!-- v16: nova fórmula de prontidão (4 pilares independentes, sem duplicar VFC/FCR/sono — só no BioCharge): BioCharge 45% · Subjetivo & Joelho 20% · ATL 15% · Respiração 20%; Respiração vira pilar (vs base); Notas do treino (dicas do treinador); diagramas SVG dos exercícios de força/circuito. -->
   <!-- v25: brick poliesportivo (bike+corrida no mesmo dia) casa com o brick planejado do dia e funde as duas partes; atividade nunca casa com planejado futuro (fallback +-1d so para passado); reparo automatico do estado errado ja gravado (bike solta + corrida de amanha marcada hoje) restaurando o planejado futuro. -->
   <!-- v24: titulo/descricao do evento do Intervals atualizam o treino casado mesmo se ja estiver parcial/concluido (prescricao muda, executado nao); fallback de casamento aceita o planejado de descanso/mobilidade do dia entre varios. -->
-  <!-- v23: sistema de divida de treino. Parte nao cumprida vira divida nomeada com prazo de 7 dias, visivel no painel, encaixada no proximo treino compativel (teto +20% da sessao, sem impacto extra no joelho, sem dobrar treino duro); vencida ocupa o proximo dia leve; falta por saude/adaptacao nao gera divida; divida com mais de 14 dias expira como perda de adesao. Adesao semanal separada da prontidao fisiologica. -->
+  <!-- v23 (REMOVIDO na v42): sistema de divida de treino. Parte nao cumprida vira divida nomeada com prazo de 7 dias, visivel no painel, encaixada no proximo treino compativel (teto +20% da sessao, sem impacto extra no joelho, sem dobrar treino duro); vencida ocupa o proximo dia leve; falta por saude/adaptacao nao gera divida; divida com mais de 14 dias expira como perda de adesao. Adesao semanal separada da prontidao fisiologica. -->
   <!-- v22: merge de eventos do Intervals casa tambem quando a modalidade local diverge (ex.: descanso/mobilidade virou barra+remador) se houver um unico planejado no dia, atualiza modalidade/titulo/descricao e grava o planejado mesclado no Firebase para nao ressuscitar versao antiga em outro aparelho. -->
   <!-- v21: independencia + auto-calibracao. ATL/CTL e BioCharge sao calculados pelo programa; os campos do Zepp viram apenas correcao opcional. Ao salvar um valor correto (BioCharge, Fadiga ou Condicao), o programa registra o erro, reajusta os parametros do modelo (escala/basal do ATL, tau do CTL, pesos/vies do BioCharge) com regularizacao e limites, e usa a formula nova nos proximos dias. Sem correcao, nada precisa ser digitado. -->
   <!-- v20: ATL/CTL pelo modelo TRIMP calibrado na escala do Zepp (carga do dia = 1,61 x TRIMP de Banister dos treinos + atividade fora de treino por passos; ATL EWMA 7d, CTL EWMA 18d); removidos seedBaseline inventado e valor inicial 28 do PMC; campos opcionais Fadiga/Condicao do Zepp no formulario de prontidao funcionam como ancora e nunca sao sobrescritos pelos syncs; formulario preserva napStart/napEnd. -->
@@ -690,105 +690,89 @@
     @keyframes v40Grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     @keyframes v40Arc { from { stroke-dashoffset: var(--arc-from); } to { stroke-dashoffset: var(--arc-to); } }
     @keyframes v40Draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    /* v42: animacoes de entrada/barra/arco so nos elementos marcados uma
+       vez por enterTabView; no recriado por sync/render nao reinicia. */
     .tab-view.v40-enter { animation: v40Enter .32s ease both; }
-    .tab-view.v40-enter .card, .tab-view.v40-enter .card-hero, .tab-view.v40-enter .kpi-card { animation: v40Enter .38s ease both; }
-    .prog-fill, .hero19-bio-fill, .wv-fill { transform-origin: left center; animation: v40Grow .7s cubic-bezier(.22,.8,.3,1) both; }
-    .hero19-arc-value { animation: v40Arc .9s cubic-bezier(.22,.8,.3,1) both; }
-    .spark-line { stroke-dasharray: 1; animation: v40Draw .9s ease both; }
+    .v42-anim-bar { transform-origin: left center; animation: v40Grow .7s cubic-bezier(.22,.8,.3,1) both; }
+    .v42-anim-arc { animation: v40Arc .9s cubic-bezier(.22,.8,.3,1) both; }
+    .v42-anim-line { stroke-dasharray: 1; animation: v40Draw .9s ease both; }
     @media (prefers-reduced-motion: reduce) {
-      .tab-view.v40-enter, .tab-view.v40-enter .card, .tab-view.v40-enter .card-hero, .tab-view.v40-enter .kpi-card,
-      .prog-fill, .hero19-bio-fill, .wv-fill, .hero19-arc-value, .spark-line { animation: none !important; }
+      .tab-view.v40-enter, .v42-enter-item, .v42-anim-bar, .v42-anim-arc, .v42-anim-line { animation: none !important; }
       .prog-fill { transition: none !important; }
     }
 
-    /* v41 — impacto visual perceptivel ao abrir: hero preto dentro da
-       identidade preto/branco, cor so no status. Sem foto/vidro. */
+    /* v42 — hero calmo: preto proporcional, sem brilho radial/sombra
+       pesada e sem verde dominante. Preenchimentos brancos; cor de
+       status so em ponto/texto pequeno. */
     #focus-mission-card {
-      --hero-accent: #059669;
-      position: relative; isolation: isolate; overflow: hidden;
-      background:
-        radial-gradient(560px 300px at 88% -12%, color-mix(in srgb, var(--hero-accent) 34%, transparent), transparent 62%),
-        radial-gradient(420px 260px at -8% 108%, rgba(255,255,255,.13), transparent 60%),
-        linear-gradient(155deg, #242428 0%, #0A0A0B 58%, #000 100%);
-      color: #fff; border: 2px solid #000; border-radius: 28px;
-      padding: clamp(20px, 4.5vw, 34px);
-      box-shadow: 0 8px 0 #000, 0 30px 55px -24px rgba(0,0,0,.65);
-    }
-    #focus-mission-card::before {
-      content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
-      background:
-        linear-gradient(115deg, transparent 0 58%, rgba(255,255,255,.075) 58% 58.35%, transparent 58.35%),
-        repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 72px);
+      --hero-accent: #fff;
+      position: relative; overflow: hidden;
+      background: linear-gradient(160deg, #1B1B1E 0%, #101012 100%);
+      color: #fff; border: 1.5px solid #000; border-radius: 20px;
+      padding: clamp(16px, 3.5vw, 24px);
+      box-shadow: 0 4px 0 #000, 0 16px 28px -20px rgba(0,0,0,.55);
     }
     #focus-mission-card .dash-headline {
-      max-width: 760px; color:#fff; font-size:clamp(34px,8.2vw,58px);
-      line-height:.98; letter-spacing:-.045em; text-wrap:balance;
-      animation:v41Headline .75s cubic-bezier(.16,1,.3,1) both;
+      max-width: 680px; color:#fff; font-size:clamp(28px,6.4vw,42px);
+      line-height:1.02; letter-spacing:-.035em; text-wrap:balance;
     }
     #focus-mission-card .dash-headline::before {
-      content:''; display:block; width:54px; height:7px; border-radius:99px;
-      background:var(--hero-accent); margin-bottom:14px;
-      box-shadow:0 0 24px color-mix(in srgb,var(--hero-accent) 75%,transparent);
-      transform-origin:left; animation:v41Bar .8s .08s cubic-bezier(.16,1,.3,1) both;
+      content:''; display:block; width:38px; height:5px; border-radius:99px;
+      background:#fff; margin-bottom:10px;
     }
     #focus-mission-card .dash-headline .hl-sub {
-      margin-top:10px; color:rgba(255,255,255,.72);
-      font-size:clamp(13px,3.5vw,16px); font-weight:700; letter-spacing:-.01em;
+      margin-top:8px; color:rgba(255,255,255,.7);
+      font-size:clamp(13px,3.2vw,15px); font-weight:700; letter-spacing:-.01em;
     }
-    #focus-mission-card .hero19 { max-width:none; margin-top:6px; }
-    #focus-mission-card .hero19-main { gap:20px; }
+    #focus-mission-card .hero19 { max-width:none; margin-top:4px; }
+    #focus-mission-card .hero19-main { gap:16px; }
     #focus-mission-card .hero19-date,
-    #focus-mission-card .hero19-arc-label { color:rgba(255,255,255,.62); }
-    #focus-mission-card .hero19-arc-wrap {
-      width:min(272px,76vw); filter:drop-shadow(0 16px 28px rgba(0,0,0,.45));
-      animation:v41Pop .85s .12s cubic-bezier(.16,1,.3,1) both;
-    }
-    #focus-mission-card .hero19-num { color:#fff; font-size:clamp(88px,24vw,118px); text-shadow:0 8px 30px rgba(0,0,0,.45); }
-    #focus-mission-card .hero19-awaiting { color:rgba(255,255,255,.68); }
-    #focus-mission-card .hero19-status { background:rgba(255,255,255,.08) !important; box-shadow:0 0 22px -6px currentColor; }
+    #focus-mission-card .hero19-arc-label { color:rgba(255,255,255,.6); }
+    #focus-mission-card .hero19-arc-wrap { width:min(208px,62vw); }
+    #focus-mission-card .hero19-num { color:#fff; font-size:clamp(72px,19vw,92px); }
+    #focus-mission-card .hero19-awaiting { color:rgba(255,255,255,.66); }
+    #focus-mission-card .hero19-status { color:#fff !important; border-color:rgba(255,255,255,.55) !important; background:rgba(255,255,255,.07) !important; }
+    #focus-mission-card .hero19-status .status-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:6px; vertical-align:1px; }
     #focus-mission-card .hero19-card {
-      position:relative; overflow:hidden; padding:15px 7px 13px;
-      background:rgba(255,255,255,.075); border:1px solid rgba(255,255,255,.16);
-      border-radius:18px; box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 28px -18px #000;
-      transition:transform .18s ease,border-color .18s ease,background .18s ease;
+      position:relative; overflow:hidden; padding:12px 6px 11px;
+      background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14);
+      border-radius:14px;
+      transition:transform .16s ease,border-color .16s ease,background .16s ease;
     }
     #focus-mission-card .hero19-card::after {
-      content:''; position:absolute; left:12px; right:12px; bottom:0; height:4px;
-      border-radius:99px 99px 0 0; background:var(--mini-accent,#fff);
-      transform-origin:left; animation:v41Bar .9s .25s cubic-bezier(.16,1,.3,1) both;
+      content:''; position:absolute; left:12px; right:12px; bottom:0; height:3px;
+      border-radius:99px 99px 0 0; background:rgba(255,255,255,.55);
     }
-    #focus-mission-card .hero19-card:hover { transform:translateY(-3px); border-color:rgba(255,255,255,.34); background:rgba(255,255,255,.11); }
-    #focus-mission-card .hero19-card-label { color:rgba(255,255,255,.58); }
-    #focus-mission-card .hero19-card-value { color:#fff; font-size:clamp(19px,5.4vw,26px); }
-    #focus-mission-card .hero19-card-sub { color:rgba(255,255,255,.52); }
-    #focus-mission-card .hero19-bio-track { height:16px; border-color:rgba(255,255,255,.82); background:rgba(255,255,255,.06); }
-    #focus-mission-card .hero19-bio-fill { background:linear-gradient(90deg,#fff,var(--hero-accent)); box-shadow:0 0 18px color-mix(in srgb,var(--hero-accent) 65%,transparent); }
-    #focus-mission-card .hero19-sentence { color:rgba(255,255,255,.88); font-size:15px; }
+    #focus-mission-card .hero19-card:hover { transform:translateY(-1px); border-color:rgba(255,255,255,.28); background:rgba(255,255,255,.09); }
+    #focus-mission-card .hero19-card-label { color:rgba(255,255,255,.56); }
+    #focus-mission-card .hero19-card-value { color:#fff; font-size:clamp(18px,5vw,23px); }
+    #focus-mission-card .hero19-card-sub { color:rgba(255,255,255,.5); }
+    #focus-mission-card .hero19-bio-track { height:13px; border-color:rgba(255,255,255,.75); background:rgba(255,255,255,.05); }
+    #focus-mission-card .hero19-bio-fill { background:#fff; }
+    #focus-mission-card .hero19-sentence { color:rgba(255,255,255,.84); font-size:14px; }
     #focus-mission-card .hero15-session {
-      background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.16); color:#fff;
-      box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
+      background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.15); color:#fff;
       transition:transform .16s ease,background .16s ease,border-color .16s ease;
     }
-    #focus-mission-card .hero15-session:hover { background:rgba(255,255,255,.13); border-color:rgba(255,255,255,.32); transform:translateY(-2px); }
+    #focus-mission-card .hero15-session:hover { background:rgba(255,255,255,.11); border-color:rgba(255,255,255,.28); transform:translateY(-1px); }
     #focus-mission-card .hero15-session:active { transform:translateY(1px) scale(.995); }
     #focus-mission-card .mission-banner {
-      background:rgba(255,255,255,.92); color:#0A0A0A; border-color:#fff;
-      box-shadow:0 6px 0 rgba(255,255,255,.22),0 22px 38px -22px #000;
+      background:rgba(255,255,255,.94); color:#0A0A0A; border-color:#fff;
     }
-    #focus-mission-card .kicker { color:rgba(255,255,255,.62); }
-    #focus-mission-card .imprevisto-chip { border-color:rgba(255,255,255,.35); box-shadow:0 3px 0 rgba(255,255,255,.28); }
-    #focus-mission-card .btn-3d-light { box-shadow:0 4px 0 rgba(255,255,255,.35),0 12px 22px -12px #000; }
+    #focus-mission-card .kicker { color:rgba(255,255,255,.6); }
+    #focus-mission-card .imprevisto-chip { border-color:rgba(255,255,255,.32); box-shadow:0 3px 0 rgba(255,255,255,.24); }
+    #focus-mission-card .btn-3d-light { box-shadow:0 4px 0 rgba(255,255,255,.3); }
     @media (min-width:680px) {
-      #focus-mission-card .hero19-main { grid-template-columns:minmax(260px,320px) minmax(0,1fr); gap:34px; }
-      #focus-mission-card .hero19-arc-wrap { width:292px; }
-      #focus-mission-card .hero19-num { font-size:118px; }
-      #focus-mission-card .hero19-card { padding:18px 10px 16px; }
-      #focus-mission-card .hero19-card-value { font-size:27px; }
+      #focus-mission-card .hero19-main { grid-template-columns:minmax(220px,260px) minmax(0,1fr); gap:26px; }
+      #focus-mission-card .hero19-arc-wrap { width:232px; }
+      #focus-mission-card .hero19-num { font-size:96px; }
+      #focus-mission-card .hero19-card { padding:14px 8px 13px; }
+      #focus-mission-card .hero19-card-value { font-size:24px; }
     }
     @media (min-width:1024px) {
-      #focus-mission-card .hero19-main { grid-template-columns:350px minmax(0,1fr); gap:44px; }
-      #focus-mission-card .hero19-arc-wrap { width:322px; }
-      #focus-mission-card .hero19-num { font-size:132px; }
+      #focus-mission-card .hero19-main { grid-template-columns:280px minmax(0,1fr); gap:34px; }
+      #focus-mission-card .hero19-arc-wrap { width:248px; }
+      #focus-mission-card .hero19-num { font-size:104px; }
     }
 
     /* Entrada escalonada e troca de aba perceptivel (so abertura/troca). */
@@ -798,20 +782,12 @@
     @keyframes v41Enter { from{opacity:0;transform:translateY(24px) scale(.992)} to{opacity:1;transform:none} }
     @keyframes v41Tab { from{opacity:0;transform:translateX(18px)} to{opacity:1;transform:none} }
     .tab-view.v41-enter { animation:v41Tab .42s cubic-bezier(.16,1,.3,1) both; }
-    .tab-view.v41-enter > *,
-    .tab-view.v41-enter .card,
-    .tab-view.v41-enter .card-hero,
-    .tab-view.v41-enter .kpi-card,
-    .tab-view.v41-enter .wv-tile,
-    .tab-view.v41-enter .workout-item {
+    /* v42: so elementos existentes na ativacao recebem a classe; nos
+       recriados por render/sync durante/depois nao reiniciam a entrada. */
+    .v42-enter-item {
       animation:v41Enter .62s cubic-bezier(.16,1,.3,1) both;
       animation-delay:calc(min(var(--stagger,0),10) * 55ms);
     }
-    .prog-fill,.hero19-bio-fill,.wv-fill,.wv-zonebar>div,.v3-zonebar>div,.sleep-bar>div {
-      transform-origin:left center; animation:v41Bar .95s cubic-bezier(.16,1,.3,1) both;
-    }
-    .hero19-arc-value { animation:v40Arc 1.15s cubic-bezier(.16,1,.3,1) both; filter:drop-shadow(0 0 7px currentColor); }
-    .spark-line,.chart-line { stroke-dasharray:1; animation:v40Draw 1.15s cubic-bezier(.4,0,.2,1) both; }
 
     /* Microinteracoes: pressao 3D, elevacao e seletores vivos. */
     .btn-3d,.btn,.nav-btn,.mobile-nav-btn,.week-tab,.seg-btn,.mode-3d-switch button,.imprevisto-chip,.reason-chip {
@@ -1913,7 +1889,7 @@
       gear: [],
       seedBaseline: [],
       calibration: null,
-      debts: [],
+      debts: [], // v42: legado purgado; sistema de divida removido
       deletedWorkoutIds: [],
       peaks: { bike: { p5: 245, p20: 210, p60: 185 }, run: { r1k: 215, r5k: 251, r10k: 295 } },
       config: {
@@ -1965,7 +1941,7 @@
           state.seedBaseline = []; // v20: linha de base inventada removida
           if (p.peaks) state.peaks = p.peaks;
           if (p.calibration) state.calibration = p.calibration;
-          if (Array.isArray(p.debts)) state.debts = p.debts;
+          state.debts = []; // v42: dividas antigas ignoradas/purgadas
           if (Array.isArray(p.deletedWorkoutIds)) state.deletedWorkoutIds = p.deletedWorkoutIds;
           if (p.matchPrefs && typeof p.matchPrefs === 'object') state.matchPrefs = p.matchPrefs;
           state.config = { ...state.config, ...(p.config || {}) };
@@ -2003,13 +1979,27 @@
     }
 
     let v41EnterTimer = null;
+    // v42 — trava de animacao: uma ativacao (abertura/troca de aba) arma
+    // UMA rodada. Renders/sync seguintes nao rearmam; valor que muda
+    // transiciona do anterior ao novo em animateCounts, sem recontar.
+    let countAnimActivation = 0, countAnimArmedFor = 0;
+    function armCountAnimation() { countAnimActivation += 1; countAnimArmedFor = countAnimActivation; }
     function enterTabView(view) {
       if (!view) return;
+      armCountAnimation();
+      const marked = [];
       view.querySelectorAll(':scope > *, .card, .card-hero, .kpi-card, .wv-tile, .workout-item')
-        .forEach((el, i) => el.style.setProperty('--stagger', i));
+        .forEach((el, i) => { el.style.setProperty('--stagger', i); el.classList.add('v42-enter-item'); marked.push(el); });
+      view.querySelectorAll('.prog-fill,.hero19-bio-fill,.wv-fill,.wv-zonebar>div,.v3-zonebar>div,.sleep-bar>div')
+        .forEach(el => { el.classList.add('v42-anim-bar'); marked.push(el); });
+      view.querySelectorAll('.hero19-arc-value').forEach(el => { el.classList.add('v42-anim-arc'); marked.push(el); });
+      view.querySelectorAll('.spark-line,.chart-line').forEach(el => { el.classList.add('v42-anim-line'); marked.push(el); });
       view.classList.remove('v41-enter'); void view.offsetWidth; view.classList.add('v41-enter');
       clearTimeout(v41EnterTimer);
-      v41EnterTimer = setTimeout(() => view.classList.remove('v41-enter'), 1250);
+      v41EnterTimer = setTimeout(() => {
+        view.classList.remove('v41-enter');
+        marked.forEach(el => el.classList.remove('v42-enter-item','v42-anim-bar','v42-anim-arc','v42-anim-line'));
+      }, 1400);
     }
     function switchTab(tab) {
       document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
@@ -2820,13 +2810,13 @@
       const offset = v == null ? arc : arc * (1 - v / 100);
       return `<svg viewBox="0 0 200 200" role="img" aria-label="${v == null ? 'Prontidão aguardando BioCharge' : 'Prontidão ' + v}">
         <circle cx="${c}" cy="${c}" r="${r}" fill="none" style="stroke:var(--border-strong);opacity:0.35;" stroke-width="17" stroke-dasharray="${arc.toFixed(1)} ${circ.toFixed(1)}" stroke-linecap="round" transform="rotate(135 ${c} ${c})"/>
-        ${v == null ? '' : `<circle class="hero19-arc-value" style="--arc-from:${arc.toFixed(1)};--arc-to:${offset.toFixed(1)};" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${color}" stroke-width="17" stroke-dasharray="${arc.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" stroke-linecap="round" transform="rotate(135 ${c} ${c})"/>`}
+        ${v == null ? '' : `<circle class="hero19-arc-value" style="--arc-from:${arc.toFixed(1)};--arc-to:${offset.toFixed(1)};" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#FFFFFF" stroke-width="15" stroke-dasharray="${arc.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" stroke-linecap="round" transform="rotate(135 ${c} ${c})"/>`}
       </svg>`;
     }
     // v19 — cartão compacto do hero (Sono / Recuperação / Carga): nome,
     // valor principal, palavra de estado com cor honesta e sub discreto.
     function renderHeroMetricCard(label, value, state, stateColor, sub, countAttrs = '') {
-      return `<div class="hero19-card" style="--mini-accent:${stateColor};">
+      return `<div class="hero19-card">
         <div class="hero19-card-label">${esc(label)}</div>
         <div class="hero19-card-value" ${countAttrs}>${esc(value)}</div>
         <div class="hero19-card-state" style="color:${stateColor};">${esc(state)}</div>
@@ -2893,7 +2883,7 @@
                 <div class="hero19-arc-label">Prontidão</div>
                 <div class="hero19-num" ${score != null ? `data-count="${score}" data-count-key="hero-score"` : ''}>${score != null ? score : '—'}</div>
                 ${score != null
-                  ? `<div class="hero19-status" style="color:${statusColor};border-color:${statusColor};background:${statusColor}14;">${esc(ev.status)}</div>`
+                  ? `<div class="hero19-status"><span class="status-dot" style="background:${statusColor};"></span>${esc(ev.status)}</div>`
                   : `<div class="hero19-awaiting">Sem dados de hoje</div>`}
               </div>
             </div>
@@ -3297,94 +3287,18 @@
     }
 
 
-    // ===== v23 — divida de treino (consequencia com compensacao segura) =====
-    function debtDueDate(fromIso, days) { const d = new Date(fromIso + 'T12:00:00'); d.setDate(d.getDate() + days); return localISO(d); }
-    function ensureDebts() {
-      if (!Array.isArray(state.debts)) state.debts = [];
-      const today = localISO();
-      // Divida real ja conhecida: remador nao feito em 11/12/2026.
-      if (today <= '2026-12-25' && !state.debts.some(d => d.id === 'debt-20261211-remador')) {
-        state.debts.push({ id: 'debt-20261211-remador', createdDate: '2026-12-11', dueDate: '2026-12-18',
-          label: 'Abdominal remador 4x30s', kind: 'strength', amountMin: 8, status: 'open', sourceTitle: 'Descanso + Barra Fixa e Abdominal Remador' });
-      }
-      // Planejado vencido sem registro vira divida (uma por treino).
-      state.workouts.forEach(w => {
-        const d = (w.date || '').split('T')[0];
-        if (w.status === 'planned' && d && d < today && d >= debtDueDate(today, -14)
-            && !state.debts.some(x => x.sourceWorkoutId === w.id)) {
-          state.debts.push({ id: 'debt-' + w.id, sourceWorkoutId: w.id, createdDate: d, dueDate: debtDueDate(d, 7),
-            label: w.title || 'Treino', kind: w.sport || 'strength',
-            amountMin: Math.max(10, Math.round((Number(w.planMin) || 45) * 0.6)), status: 'open', sourceTitle: w.title || '' });
-        }
-      });
-      // Expiracao: >14 dias vira perda de adesao, nao carga acumulada.
-      state.debts.forEach(d => { if (d.status === 'open' && d.createdDate < debtDueDate(today, -14)) d.status = 'expired'; });
-      return state.debts;
-    }
-    function openDebts() { return ensureDebts().filter(d => d.status === 'open').sort((a, b) => a.dueDate.localeCompare(b.dueDate)); }
-    function debtCompensationTarget(debt) {
-      const today = localISO();
-      const planned = state.workouts.filter(w => w.status === 'planned' && (w.date || '').split('T')[0] >= today)
-        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-      if (!planned.length) return null;
-      const overdue = debt.dueDate < today;
-      const compatible = planned.filter(w => {
-        if (debt.kind === 'strength') return w.sport === 'strength' || /descanso|mobilidade|circuito/i.test(w.title || '');
-        if (debt.kind === 'run') return w.sport === 'run';
-        if (debt.kind === 'swim') return w.sport === 'swim';
-        if (debt.kind === 'bike' || debt.kind === 'brick') return w.sport === 'bike' || w.sport === 'brick';
-        return true;
-      });
-      if (compatible.length) return compatible[0];
-      if (overdue) return planned.find(w => (Number(w.planMin) || 99) <= 60) || planned[0];
-      return planned[0];
-    }
+    // v42 — sistema de divida de treino REMOVIDO a pedido do Igor:
+    // sem cartao, sem criacao automatica, sem compensacao/justificativa.
+    // Treino pulado/parcial segue registrado como tal, sem virar divida.
+    // Aderencia semanal permanece, independente de divida.
     function weeklyAdherence() {
-      const today = localISO(), from = debtDueDate(today, -6);
+      const today = localISO();
+      const fromDate = new Date(today + 'T12:00:00'); fromDate.setDate(fromDate.getDate() - 6);
+      const from = localISO(fromDate);
       const list = state.workouts.filter(w => { const d = (w.date || '').split('T')[0]; return d >= from && d <= today && ['completed','partial','skipped'].includes(w.status); });
       if (!list.length) return null;
       const pts = list.reduce((a, w) => a + (w.status === 'completed' ? 1 : w.status === 'partial' ? 0.5 : 0), 0);
       return Math.round((pts / list.length) * 100);
-    }
-    function payDebt(id) { const d = ensureDebts().find(x => x.id === id); if (!d) return; d.status = 'paid'; d.paidDate = localISO(); saveState(); renderAll(); toast('Dívida paga. Boa.', 'ok'); }
-    function excuseDebt(id) { const d = ensureDebts().find(x => x.id === id); if (!d) return; d.status = 'excused'; d.paidDate = localISO(); saveState(); renderAll(); toast('Justificada por saúde. Sem dívida.', 'ok'); }
-    function renderDebtCard() {
-      const debts = openDebts(); const adh = weeklyAdherence();
-      const adhHtml = adh != null ? `<span class="badge ${adh >= 90 ? 'badge-green' : adh >= 70 ? 'badge-amber' : 'badge-red'}">Adesão 7d: ${adh}%</span>` : '';
-      if (!debts.length) return `<div class="banner banner-green" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span>Sem dívida de treino. Plano em dia.</span>${adhHtml}</div>`;
-      const rows = debts.map(d => {
-        const target = debtCompensationTarget(d);
-        const overdue = d.dueDate < localISO();
-        const cap = target ? Math.max(5, Math.round((Number(target.planMin) || 45) * 0.2)) : d.amountMin;
-        const amt = Math.min(d.amountMin || cap, cap);
-        return `<div style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
-          <div class="flex-between" style="flex-wrap:wrap;gap:6px;"><strong style="font-size:14px;">${esc(d.label)}</strong>
-          <span class="badge ${overdue ? 'badge-red' : 'badge-amber'}">${overdue ? 'VENCIDA' : 'vence ' + fmtDate(d.dueDate)}</span></div>
-          <div style="font-size:12px;color:var(--text-secondary);">Compensação: <strong>${amt} min</strong>${target ? ` no treino de ${fmtDate(target.date)} — ${esc(target.title)}` : ' no próximo treino compatível'}${overdue ? ' (ocupa o próximo dia leve)' : ''}. Sem dobrar carga, sem impacto extra no joelho.</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn-3d btn-3d-dark btn-3d-sm" onclick="payDebt('${d.id}')">Fiz a compensação</button>
-            <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="excuseDebt('${d.id}')">Justificar (saúde)</button>
-          </div></div>`;
-      }).join('');
-      return `<div class="card stack" style="gap:10px;border:2px solid #D97706;">
-        <div class="flex-between" style="flex-wrap:wrap;gap:6px;"><div class="card-title">Dívida de treino (${debts.length})</div>${adhHtml}</div>
-        ${rows}</div>`;
-    }
-    // Nasce divida ao salvar treino pulado/parcial sem motivo de saude.
-    function registerDebtFromWorkout(w, prevStatus) {
-      if (w?.avulso) return; // v37: avulso nao cria divida
-      if (!w || !['skipped','partial'].includes(w.status)) return;
-      if (prevStatus === w.status) return;
-      const reason = String(w.deviationReason || '').toLowerCase();
-      if (/doente|gripe|saúde|saude|joelho|fadiga|sono|resfriado/.test(reason)) return; // saude nao gera divida
-      ensureDebts();
-      if (state.debts.some(d => d.sourceWorkoutId === w.id && d.status === 'open')) return;
-      const frac = w.status === 'skipped' ? 0.6 : 0.4;
-      state.debts.push({ id: 'debt-' + w.id + '-' + Date.now(), sourceWorkoutId: w.id,
-        createdDate: (w.date || localISO()).split('T')[0], dueDate: debtDueDate((w.date || localISO()).split('T')[0], 7),
-        label: (w.status === 'skipped' ? 'Compensar: ' : 'Parte faltante: ') + (w.title || 'Treino'),
-        kind: w.sport || 'strength', amountMin: Math.max(10, Math.round((Number(w.planMin) || 45) * frac)),
-        status: 'open', sourceTitle: w.title || '' });
     }
 
     function renderMissionCard(latestRd, ev, gated = false) {
@@ -3420,14 +3334,13 @@
       // O banner da missão (próximo treino) e os chips de imprevisto ficam
       // abaixo, como antes.
       const kneeNow = latestRd && latestRd.knee != null && !isNaN(Number(latestRd.knee)) ? Number(latestRd.knee) : null;
-      box.style.setProperty('--hero-accent', kneeNow != null && kneeNow >= 5 ? '#DC2626' : (!gated && ev ? ev.color : '#D97706'));
-      box.innerHTML = `
+      box.style.setProperty('--hero-accent', '#FFFFFF'); // v42: sem verde dominante
+      const heroHtml = `
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;">
           <div class="dash-headline" id="dash-headline" aria-live="polite"></div>
           <button class="btn-3d btn-3d-light btn-3d-sm" onclick="switchTab('readiness')">Manhã</button>
         </div>
         ${renderHeroToday(ev, gated)}
-        ${renderDebtCard()}
         ${missionHtml}
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
           <span class="kicker mono" style="margin-right:4px;">Imprevisto</span>
@@ -3435,6 +3348,9 @@
           <button type="button" class="imprevisto-chip" onclick="applyImprevisto('short_time')">Só 30 min</button>
           <button type="button" class="imprevisto-chip" onclick="applyImprevisto('sick')">Gripe</button>
         </div>`;
+      // v42: render/sync com mesmo conteudo nao recria o hero (nao reinicia
+      // arco/barras/contagem); conteudo novo substitui uma vez.
+      if (box._v42HeroHtml !== heroHtml) { box.innerHTML = heroHtml; box._v42HeroHtml = heroHtml; }
     }
 
     function applyImprevisto(kind) {
@@ -4145,30 +4061,53 @@
       if (format === 'decimal1') return (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
       return Math.round(v) + (suffix || '');
     }
+    // v42: contagem uma vez por ativacao. force so vale se enterTabView
+    // armou esta ativacao; chamada repetida na mesma ativacao e no-op.
+    // Sem armamento (render/sync): mesmo valor = texto final; valor novo
+    // transiciona curto do anterior ao novo. Animacao em andamento para
+    // o mesmo alvo nunca reinicia (o rAF atualiza o no atual da chave).
+    const countAnimState = new Map(); // key -> {target,current,raf,activation}
     function animateCounts(root, force = false) {
       const scope = root || document;
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const activation = countAnimArmedFor || 0;
+      const armed = activation > 0;
+      if (armed) countAnimArmedFor = 0; // consome: uma rodada por ativacao
       scope.querySelectorAll('[data-count]').forEach((el, idx) => {
         const target = Number(el.getAttribute('data-count'));
         if (isNaN(target)) return;
         const suffix = el.getAttribute('data-count-suffix') || '';
         const format = el.getAttribute('data-count-format') || '';
         const key = el.getAttribute('data-count-key') || (el.className + ':' + idx + ':' + suffix + format);
-        const previous = countMemory.has(key) ? countMemory.get(key) : null;
-        countMemory.set(key, target);
-        if (reduced || (!force && previous === target)) {
-          el.textContent = formatCountValue(target, format, suffix); return;
+        const prev = countAnimState.get(key) || null;
+        const previous = prev ? prev.target : (countMemory.has(key) ? countMemory.get(key) : null);
+        const setFinal = () => { el.textContent = formatCountValue(target, format, suffix); };
+        if (prev && prev.raf && prev.target === target) return; // ja animando p/ este alvo
+        if (reduced) {
+          if (prev && prev.raf) cancelAnimationFrame(prev.raf);
+          countAnimState.set(key, { target, current: target, raf: null, activation });
+          countMemory.set(key, target); setFinal(); return;
         }
-        const from = (!force && previous != null) ? previous : 0;
-        const t0 = performance.now(), dur = 950;
+        let from = null, dur = 950;
+        if (armed) from = 0; // abertura/troca de aba: conta uma vez
+        else if (previous != null && previous !== target) { from = prev && prev.current != null ? prev.current : previous; dur = 380; }
+        else { countAnimState.set(key, { target, current: target, raf: null, activation: prev ? prev.activation : 0 }); countMemory.set(key, target); setFinal(); return; }
+        if (prev && prev.raf) cancelAnimationFrame(prev.raf);
+        const st = { target, current: from, raf: null, activation };
+        countAnimState.set(key, st); countMemory.set(key, target);
+        const t0 = performance.now();
         const step = now => {
+          if (countAnimState.get(key) !== st) return; // substituida
           const k = Math.min(1, (now - t0) / dur);
           const eased = 1 - Math.pow(1 - k, 4);
-          el.textContent = formatCountValue(from + (target - from) * eased, format, suffix);
-          if (k < 1 && el.isConnected) requestAnimationFrame(step);
-          else el.textContent = formatCountValue(target, format, suffix);
+          st.current = from + (target - from) * eased;
+          const txt = formatCountValue(st.current, format, suffix);
+          // no pode ter sido recriado por render: atualiza o atual da chave
+          document.querySelectorAll('[data-count-key="' + key + '"]').forEach(n => { n.textContent = txt; });
+          if (k < 1) st.raf = requestAnimationFrame(step);
+          else { st.raf = null; st.current = target; document.querySelectorAll('[data-count-key="' + key + '"]').forEach(n => { n.textContent = formatCountValue(target, format, suffix); }); }
         };
-        requestAnimationFrame(step);
+        st.raf = requestAnimationFrame(step);
       });
     }
 
@@ -5191,7 +5130,6 @@
       const idx = state.workouts.findIndex(x => x.id === id);
       const prevStatus = idx >= 0 ? state.workouts[idx].status : null;
       if (idx >= 0) state.workouts[idx] = w; else state.workouts.push(w);
-      registerDebtFromWorkout(w, prevStatus); // v23
       saveState(); closeModal(); renderAll();
       applyPostWorkoutAdaptation(); // v5 — treino entregue: reavalia a 2ª sessão
       pushWorkoutToFirebase(w);
@@ -5564,7 +5502,6 @@
       const due = Object.entries(wkByDay).filter(([d]) => d <= today).flatMap(([, l]) => l).filter(w => !w.avulso); // v37: avulso fora da adesao
       const adh = due.length ? Math.round(due.reduce((a, w) =>
         a + (w.status === 'completed' ? 1 : w.status === 'partial' ? 0.5 : 0), 0) / due.length * 100) : null;
-      const debts = (state.debts || []).filter(d => d.status === 'open');
       out.push('RESUMO DA SEMANA' + (estado === 'semana em andamento' ? ' ATÉ AQUI' : ''));
       out.push(modLine('Bike', v.mods.bike, true));
       out.push(modLine('Corrida', v.mods.run, true));
@@ -5574,8 +5511,6 @@
       out.push(`Barra ${v.barra.doneReps != null ? v.barra.doneReps : 'sem dado'} de ${v.barra.planReps != null ? v.barra.planReps : 'sem dado'} reps · Remador ${v.remador.doneSec != null ? v.remador.doneSec + 's' : (v.remador.doneReps != null ? v.remador.doneReps + ' reps' : 'sem dado')} de ${v.remador.planSec != null ? v.remador.planSec + 's' : 'sem dado'}`);
       out.push(`Z2 feito ${zPct(v.zonesDone)} · Z2 planejado ${zPct(v.zonesPlan)}`);
       out.push(`Sessões ${v.doneSessions}/${v.sessions + (v.avulsoSessions || 0)}${v.avulsoSessions ? ' (' + v.avulsoSessions + ' avulso(s))' : ''} · Adesão ${adh != null ? adh + '%' : 'sem dado'}`);
-      out.push(debts.length ? 'Dívidas abertas: ' + debts.map(d =>
-        `${d.label} (vence ${fmtD(d.dueDate)})`).join(' · ') : 'Dívidas abertas: nenhuma');
       return out.join('\n');
     }
     /* CW34-END */
@@ -5601,7 +5536,7 @@
     // tinha ordem de remover os antigos. Regra agora, documentada:
     // - Para cada semana seg-dom coberta pelo JSON, todo PLANEJADO antigo
     //   daquela semana que nao esta no plano novo sai, com lapide.
-    // - Executado/parcial/pulado (registro real) e dividas NUNCA sao
+    // - Executado/parcial/pulado (registro real) NUNCA e
     //   apagados. Se o plano novo cobre um slot (data+modalidade) ja
     //   executado, nao nasce planejado fantasma ao lado do feito.
     // - Sem id no JSON, o id e deterministico (data+modalidade+titulo+
@@ -6828,7 +6763,7 @@
     }
 
     function exportLocalJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download = `tri703-${localISO()}.json`; a.click(); }
-    function importLocalJson(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { const parsed = JSON.parse(ev.target.result); const lapides = [...new Set([...(state.deletedWorkoutIds || []), ...(Array.isArray(parsed.deletedWorkoutIds) ? parsed.deletedWorkoutIds : [])].map(String))]; const prefs = { ...(state.matchPrefs || {}), ...(parsed.matchPrefs || {}) }; state = {...state, ...parsed, deletedWorkoutIds: lapides, matchPrefs: prefs}; state.workouts = (state.workouts || []).filter(w => !isTombstoned(w?.id, w?.intervalsId, w?.intervalsEventId)); backfillTimestamps(); normalizeWorkoutWeeks(); state.calWeek = currentWeekNum(); saveState(); renderAll(); toast('Importado.', 'ok'); } catch { toast('JSON inválido', 'err'); } }; r.readAsText(f); }
+    function importLocalJson(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { const parsed = JSON.parse(ev.target.result); const lapides = [...new Set([...(state.deletedWorkoutIds || []), ...(Array.isArray(parsed.deletedWorkoutIds) ? parsed.deletedWorkoutIds : [])].map(String))]; const prefs = { ...(state.matchPrefs || {}), ...(parsed.matchPrefs || {}) }; state = {...state, ...parsed, debts: [], deletedWorkoutIds: lapides, matchPrefs: prefs}; state.workouts = (state.workouts || []).filter(w => !isTombstoned(w?.id, w?.intervalsId, w?.intervalsEventId)); backfillTimestamps(); normalizeWorkoutWeeks(); state.calWeek = currentWeekNum(); saveState(); renderAll(); toast('Importado.', 'ok'); } catch { toast('JSON inválido', 'err'); } }; r.readAsText(f); }
 
     function renderChat() { document.getElementById('chat-messages').innerHTML = state.chat.map(m => `<div class="msg ${m.role}"><div class="msg-role mono">${m.role==='user'?'Você':'API'}</div><div class="msg-bubble">${esc(m.text)}</div></div>`).join(''); }
     function clearChat() { state.chat = [{ role:'model', text:'Chat limpo.' }]; saveState(); renderChat(); }
