@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <!-- v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
+  <!-- v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
   <!-- v36: sessao dividida no relogio (aquecimento/principal/desaquecimento como atividades separadas da mesma modalidade, proximas no tempo) vira UMA sessao com sessionParts somadas (duracao min:seg, distancia, FC ponderada, zonas, cal/TSS), casada com o planejado do dia; parte principal nunca some nem e sobrescrita no sync do Intervals; invariante em abertura/render/Firebase/Intervals/manual/import reabsorve partes que voltam sem duplicar soma (lapides); 2 treinos legitimos bem separados (manha/tarde) e brick intactos. -->
   <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados e dividas preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
   <!-- v32: painel de volume semanal (planejado x feito por modalidade, zonas, barra fixa e remador; semana seg-dom com navegacao; sem dado nunca inventado; brick pelas pernas sem duplicar). -->
@@ -672,6 +672,34 @@
       .pdf-status { font-size: 11px; font-weight: 700; margin-top: 8px; }
       .pdf-check { display: inline-block; width: 14px; height: 14px; border: 2px solid #000000; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
     }
+
+    /* v40 — camada visual: frase-leitura, fontes, animacoes leves.
+       Preserva layout/cores/botoes 3D; sem foto de fundo nem vidro. */
+    .dash-headline { font-size: clamp(20px, 5.4vw, 30px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.18; color: var(--text-primary); }
+    .dash-headline .hl-sub { display: block; margin-top: 3px; font-size: clamp(12px, 3.4vw, 14px); font-weight: 600; color: var(--text-secondary); letter-spacing: 0; }
+    .sources-card { border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); padding: 0; overflow: hidden; }
+    .sources-card summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; font-size: 13px; font-weight: 800; }
+    .sources-card summary::-webkit-details-marker { display: none; }
+    .sources-rows { display: grid; grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--border); }
+    .source-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 14px; font-size: 12px; border-top: 1px solid var(--border); min-width: 0; }
+    .source-row:first-child { border-top: none; }
+    .source-name { font-weight: 800; white-space: nowrap; }
+    .source-detail { color: var(--text-secondary); text-align: right; min-width: 0; overflow-wrap: anywhere; }
+    @media (min-width: 680px) { .sources-rows { grid-template-columns: repeat(3, minmax(0,1fr)); } .source-row { flex-direction: column; gap: 2px; border-top: none; border-left: 1px solid var(--border); } .source-row:first-child { border-left: none; } .source-detail { text-align: left; } }
+    @keyframes v40Enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes v40Grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes v40Arc { from { stroke-dashoffset: var(--arc-from); } to { stroke-dashoffset: var(--arc-to); } }
+    @keyframes v40Draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    .tab-view.v40-enter { animation: v40Enter .32s ease both; }
+    .tab-view.v40-enter .card, .tab-view.v40-enter .card-hero, .tab-view.v40-enter .kpi-card { animation: v40Enter .38s ease both; }
+    .prog-fill, .hero19-bio-fill, .wv-fill { transform-origin: left center; animation: v40Grow .7s cubic-bezier(.22,.8,.3,1) both; }
+    .hero19-arc-value { animation: v40Arc .9s cubic-bezier(.22,.8,.3,1) both; }
+    .spark-line { stroke-dasharray: 1; animation: v40Draw .9s ease both; }
+    @media (prefers-reduced-motion: reduce) {
+      .tab-view.v40-enter, .tab-view.v40-enter .card, .tab-view.v40-enter .card-hero, .tab-view.v40-enter .kpi-card,
+      .prog-fill, .hero19-bio-fill, .wv-fill, .hero19-arc-value, .spark-line { animation: none !important; }
+      .prog-fill { transition: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -769,6 +797,7 @@
               </div>
             </div>
 
+            <div class="dash-headline" id="dash-headline" aria-live="polite"></div>
             <div class="card-hero stack" id="focus-mission-card"></div>
 
             <div id="today-workout-card"></div>
@@ -792,6 +821,7 @@
               </div>
             </div>
 
+            <div id="sources-box"></div>
             <div id="express-checkin-box"></div>
             <div id="action-alert-box"></div>
 
@@ -1825,7 +1855,10 @@
 
     function switchTab(tab) {
       document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
-      document.getElementById('tab-' + tab).classList.remove('hidden');
+      const view = document.getElementById('tab-' + tab);
+      view.classList.remove('hidden');
+      view.classList.remove('v40-enter'); void view.offsetWidth; view.classList.add('v40-enter');
+      animateCounts(view);
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.mob === tab));
       if (tab === 'readiness') renderReadinessTab();
@@ -2590,7 +2623,7 @@
       const y = v => pad + (H - pad * 2) * (1 - (v - min) / range);
       const line = vals.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
       const area = `${line} L${x(vals.length - 1).toFixed(1)},${H - pad} L${x(0).toFixed(1)},${H - pad} Z`;
-      return `<div style="margin-top:6px;"><div class="flex-between" style="font-size:11px;"><span style="font-weight:800;">VFC · 14 dias</span><span class="mono" style="color:var(--text-muted);">${min}–${max} ms</span></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:40px;display:block;"><path d="${area}" fill="#000" opacity="0.06"/><path d="${line}" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(vals.length - 1).toFixed(1)}" cy="${y(vals[vals.length - 1]).toFixed(1)}" r="3" fill="#000"/></svg></div>`;
+      return `<div style="margin-top:6px;"><div class="flex-between" style="font-size:11px;"><span style="font-weight:800;">VFC · 14 dias</span><span class="mono" style="color:var(--text-muted);">${min}–${max} ms</span></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:40px;display:block;"><path d="${area}" fill="#000" opacity="0.06"/><path class="spark-line" pathLength="1" d="${line}" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(vals.length - 1).toFixed(1)}" cy="${y(vals[vals.length - 1]).toFixed(1)}" r="3" fill="#000"/></svg></div>`;
     }
 
     // v15/v19 — hero "Hoje de relance": primeira coisa do painel. Fica no
@@ -2628,7 +2661,7 @@
       const offset = v == null ? arc : arc * (1 - v / 100);
       return `<svg viewBox="0 0 200 200" role="img" aria-label="${v == null ? 'Prontidão aguardando BioCharge' : 'Prontidão ' + v}">
         <circle cx="${c}" cy="${c}" r="${r}" fill="none" style="stroke:var(--border-strong);opacity:0.35;" stroke-width="14" stroke-dasharray="${arc.toFixed(1)} ${circ.toFixed(1)}" stroke-linecap="round" transform="rotate(135 ${c} ${c})"/>
-        ${v == null ? '' : `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${color}" stroke-width="14" stroke-dasharray="${arc.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" stroke-linecap="round" transform="rotate(135 ${c} ${c})"/>`}
+        ${v == null ? '' : `<circle class="hero19-arc-value" style="--arc-from:${arc.toFixed(1)};--arc-to:${offset.toFixed(1)};" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${color}" stroke-width="14" stroke-dasharray="${arc.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" stroke-linecap="round" transform="rotate(135 ${c} ${c})"/>`}
       </svg>`;
     }
     // v19 — cartão compacto do hero (Sono / Recuperação / Carga): nome,
@@ -2699,7 +2732,7 @@
               ${renderHeroReadinessArc(score, statusColor)}
               <div class="hero19-arc-center">
                 <div class="hero19-arc-label">Prontidão</div>
-                <div class="hero19-num">${score != null ? score : '—'}</div>
+                <div class="hero19-num" ${score != null ? `data-count="${score}"` : ''}>${score != null ? score : '—'}</div>
                 ${score != null
                   ? `<div class="hero19-status" style="color:${statusColor};border-color:${statusColor};background:${statusColor}14;">${esc(ev.status)}</div>`
                   : `<div class="hero19-awaiting">Sem dados de hoje</div>`}
@@ -2714,7 +2747,7 @@
               ${renderHeroMetricCard('Carga', atlLabel, atlState[0], atlState[1], 'ATL')}
             </div>
             <div>
-              <div class="hero19-bio-head"><span style="font-weight:800;">BioCharge${bcEstimated ? ' <span class="mono" style="font-size:10px; color:var(--text-muted);">calculado</span>' : ''}</span><span class="mono">${bcNum != null ? bcNum + '/100' : '—'}</span></div>
+              <div class="hero19-bio-head"><span style="font-weight:800;">BioCharge${bcEstimated ? ' <span class="mono" style="font-size:10px; color:var(--text-muted);">calculado</span>' : ''}</span><span class="mono" ${bcNum != null ? `data-count="${bcNum}" data-count-suffix="/100"` : ''}>${bcNum != null ? bcNum + '/100' : '—'}</span></div>
               <div class="hero19-bio-track"><div class="hero19-bio-fill" style="width:${bcNum != null ? bcNum : 0}%;"></div></div>
             </div>
             <div class="hero19-sentence">${esc(heroSummarySentence(entry, ev))}</div>
@@ -3878,6 +3911,82 @@
       </div>`;
     }
 
+
+    // v40 — frase-leitura do topo: so dados reais de hoje; sem dado, honesta.
+    function dashHeadlineText(entry, ev, gated) {
+      if (gated || !entry || !ev) return { main: 'Sem dados de hoje ainda.', sub: 'Sincroniza Firebase e Intervals para fechar a prontidão.' };
+      const knee = entry.knee != null && !isNaN(Number(entry.knee)) ? Number(entry.knee) : null;
+      const sleep = totalSleepHrs(entry);
+      let main;
+      if (knee != null && knee >= 5) main = 'Joelho pede cuidado hoje.';
+      else if (ev.total >= 75) main = 'Recuperação em dia.';
+      else if (ev.total >= 50) main = 'Recuperação parcial.';
+      else main = 'Recuperação baixa hoje.';
+      const bits = [`Prontidão ${ev.total}`];
+      if (sleep != null) bits.push(`sono ${fmtHM(sleep)}`);
+      if (knee != null) bits.push(`joelho ${knee}/10`);
+      return { main, sub: bits.join(' · ') };
+    }
+    function fmtStamp(ts) {
+      const n = Number(ts); if (!n || isNaN(n)) return '';
+      const d = new Date(n); if (isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+    // v40 — fontes: de onde veio o dado e quando. Nunca mostra chave/URL.
+    function renderSourcesCard() {
+      const box = document.getElementById('sources-box'); if (!box) return;
+      const today = localISO();
+      const entry = todayReadinessEntry();
+      const latestRd = [...state.readiness].sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+      const rd = entry || latestRd;
+      const sleepLbl = rd ? sleepSourceLabel(rd) : '';
+      const zeppDetail = rd
+        ? `${entry ? 'hoje' : 'último ' + fmtDate(rd.date)}${totalSleepHrs(rd) != null ? ' · sono ' + fmtHM(totalSleepHrs(rd)) : ' · sono sem dado'}${sleepLbl ? ' · ' + sleepLbl : ''}`
+        : 'sem dado';
+      const done = state.workouts.filter(w => w.status === 'completed' || w.status === 'partial')
+        .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+      const lastIcu = done.find(w => w.intervalsId || w.intervalsEventId);
+      const icuConfigured = !!(state.config.intervalsAthleteId && state.config.intervalsApiKey);
+      const icuDetail = lastIcu
+        ? `último treino ${fmtDate(lastIcu.date)}${lastIcu.updatedAt ? ' · ' + fmtStamp(lastIcu.updatedAt) : ''}`
+        : (icuConfigured ? 'conectado · sem treino importado ainda' : 'sem dado');
+      const manual = done.find(w => !w.intervalsId && !w.intervalsEventId);
+      const manualDetail = (entry && entry.sleepSource === 'manual')
+        ? 'sono corrigido à mão hoje'
+        : manual ? `último registro ${fmtDate(manual.date)}` : 'sem dado';
+      const fb = !!cleanUrl(state.config.firebaseUrl);
+      box.innerHTML = `<details class="sources-card">
+        <summary><span>Fontes</span><span class="mono" style="font-size:11px;color:var(--text-muted);font-weight:700;">${fb ? 'Firebase conectado' : 'Firebase sem dado'} · toque para detalhe</span></summary>
+        <div class="sources-rows">
+          <div class="source-row"><span class="source-name">Zepp / Health Sync</span><span class="source-detail">${esc(zeppDetail)}</span></div>
+          <div class="source-row"><span class="source-name">Intervals.icu</span><span class="source-detail">${esc(icuDetail)}</span></div>
+          <div class="source-row"><span class="source-name">Manual</span><span class="source-detail">${esc(manualDetail)}</span></div>
+        </div>
+      </details>`;
+    }
+    // v40 — numeros contando ate o valor real; nao bloqueia toque,
+    // respeita reduced-motion e nao reconta o mesmo valor a cada render.
+    function animateCounts(root) {
+      const scope = root || document;
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      scope.querySelectorAll('[data-count]').forEach(el => {
+        const target = Number(el.getAttribute('data-count'));
+        if (isNaN(target)) return;
+        const suffix = el.getAttribute('data-count-suffix') || '';
+        if (reduced || el.dataset.counted === String(target)) { el.textContent = target + suffix; el.dataset.counted = String(target); return; }
+        el.dataset.counted = String(target);
+        const t0 = performance.now(), dur = 650;
+        const step = now => {
+          const k = Math.min(1, (now - t0) / dur);
+          const eased = 1 - Math.pow(1 - k, 3);
+          el.textContent = Math.round(target * eased) + suffix;
+          if (k < 1 && el.isConnected) requestAnimationFrame(step);
+          else el.textContent = target + suffix;
+        };
+        requestAnimationFrame(step);
+      });
+    }
+
     function renderDashboard() {
       const days = Math.max(0, Math.ceil((new Date('2027-01-02T00:00:00') - new Date()) / 86400000));
       const cd = document.getElementById('countdown-el');
@@ -3891,7 +4000,11 @@
       const gated = isTodayGated();
       const ev = (!gated && todayEntry) ? evaluateReadiness(todayEntry) : null;
 
+      const hl = document.getElementById('dash-headline');
+      if (hl) { const h = dashHeadlineText(todayEntry, ev, gated); hl.innerHTML = `${esc(h.main)}<span class="hl-sub">${esc(h.sub)}</span>`; }
       renderMissionCard(latestRd, ev, gated);
+      renderSourcesCard();
+      animateCounts(document.getElementById('tab-dashboard'));
       renderTodayWorkoutCard();
       renderExpressCheckin();
       renderActionAlertBox();
