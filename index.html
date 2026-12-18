@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <!-- v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
+  <!-- v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
   <!-- v36: sessao dividida no relogio (aquecimento/principal/desaquecimento como atividades separadas da mesma modalidade, proximas no tempo) vira UMA sessao com sessionParts somadas (duracao min:seg, distancia, FC ponderada, zonas, cal/TSS), casada com o planejado do dia; parte principal nunca some nem e sobrescrita no sync do Intervals; invariante em abertura/render/Firebase/Intervals/manual/import reabsorve partes que voltam sem duplicar soma (lapides); 2 treinos legitimos bem separados (manha/tarde) e brick intactos. -->
   <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados e dividas preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
   <!-- v32: painel de volume semanal (planejado x feito por modalidade, zonas, barra fixa e remador; semana seg-dom com navegacao; sem dado nunca inventado; brick pelas pernas sem duplicar). -->
@@ -700,6 +700,156 @@
       .prog-fill, .hero19-bio-fill, .wv-fill, .hero19-arc-value, .spark-line { animation: none !important; }
       .prog-fill { transition: none !important; }
     }
+
+    /* v41 — impacto visual perceptivel ao abrir: hero preto dentro da
+       identidade preto/branco, cor so no status. Sem foto/vidro. */
+    #focus-mission-card {
+      --hero-accent: #059669;
+      position: relative; isolation: isolate; overflow: hidden;
+      background:
+        radial-gradient(560px 300px at 88% -12%, color-mix(in srgb, var(--hero-accent) 34%, transparent), transparent 62%),
+        radial-gradient(420px 260px at -8% 108%, rgba(255,255,255,.13), transparent 60%),
+        linear-gradient(155deg, #242428 0%, #0A0A0B 58%, #000 100%);
+      color: #fff; border: 2px solid #000; border-radius: 28px;
+      padding: clamp(20px, 4.5vw, 34px);
+      box-shadow: 0 8px 0 #000, 0 30px 55px -24px rgba(0,0,0,.65);
+    }
+    #focus-mission-card::before {
+      content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
+      background:
+        linear-gradient(115deg, transparent 0 58%, rgba(255,255,255,.075) 58% 58.35%, transparent 58.35%),
+        repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 72px);
+    }
+    #focus-mission-card .dash-headline {
+      max-width: 760px; color:#fff; font-size:clamp(34px,8.2vw,58px);
+      line-height:.98; letter-spacing:-.045em; text-wrap:balance;
+      animation:v41Headline .75s cubic-bezier(.16,1,.3,1) both;
+    }
+    #focus-mission-card .dash-headline::before {
+      content:''; display:block; width:54px; height:7px; border-radius:99px;
+      background:var(--hero-accent); margin-bottom:14px;
+      box-shadow:0 0 24px color-mix(in srgb,var(--hero-accent) 75%,transparent);
+      transform-origin:left; animation:v41Bar .8s .08s cubic-bezier(.16,1,.3,1) both;
+    }
+    #focus-mission-card .dash-headline .hl-sub {
+      margin-top:10px; color:rgba(255,255,255,.72);
+      font-size:clamp(13px,3.5vw,16px); font-weight:700; letter-spacing:-.01em;
+    }
+    #focus-mission-card .hero19 { max-width:none; margin-top:6px; }
+    #focus-mission-card .hero19-main { gap:20px; }
+    #focus-mission-card .hero19-date,
+    #focus-mission-card .hero19-arc-label { color:rgba(255,255,255,.62); }
+    #focus-mission-card .hero19-arc-wrap {
+      width:min(272px,76vw); filter:drop-shadow(0 16px 28px rgba(0,0,0,.45));
+      animation:v41Pop .85s .12s cubic-bezier(.16,1,.3,1) both;
+    }
+    #focus-mission-card .hero19-num { color:#fff; font-size:clamp(88px,24vw,118px); text-shadow:0 8px 30px rgba(0,0,0,.45); }
+    #focus-mission-card .hero19-awaiting { color:rgba(255,255,255,.68); }
+    #focus-mission-card .hero19-status { background:rgba(255,255,255,.08) !important; box-shadow:0 0 22px -6px currentColor; }
+    #focus-mission-card .hero19-card {
+      position:relative; overflow:hidden; padding:15px 7px 13px;
+      background:rgba(255,255,255,.075); border:1px solid rgba(255,255,255,.16);
+      border-radius:18px; box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 28px -18px #000;
+      transition:transform .18s ease,border-color .18s ease,background .18s ease;
+    }
+    #focus-mission-card .hero19-card::after {
+      content:''; position:absolute; left:12px; right:12px; bottom:0; height:4px;
+      border-radius:99px 99px 0 0; background:var(--mini-accent,#fff);
+      transform-origin:left; animation:v41Bar .9s .25s cubic-bezier(.16,1,.3,1) both;
+    }
+    #focus-mission-card .hero19-card:hover { transform:translateY(-3px); border-color:rgba(255,255,255,.34); background:rgba(255,255,255,.11); }
+    #focus-mission-card .hero19-card-label { color:rgba(255,255,255,.58); }
+    #focus-mission-card .hero19-card-value { color:#fff; font-size:clamp(19px,5.4vw,26px); }
+    #focus-mission-card .hero19-card-sub { color:rgba(255,255,255,.52); }
+    #focus-mission-card .hero19-bio-track { height:16px; border-color:rgba(255,255,255,.82); background:rgba(255,255,255,.06); }
+    #focus-mission-card .hero19-bio-fill { background:linear-gradient(90deg,#fff,var(--hero-accent)); box-shadow:0 0 18px color-mix(in srgb,var(--hero-accent) 65%,transparent); }
+    #focus-mission-card .hero19-sentence { color:rgba(255,255,255,.88); font-size:15px; }
+    #focus-mission-card .hero15-session {
+      background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.16); color:#fff;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
+      transition:transform .16s ease,background .16s ease,border-color .16s ease;
+    }
+    #focus-mission-card .hero15-session:hover { background:rgba(255,255,255,.13); border-color:rgba(255,255,255,.32); transform:translateY(-2px); }
+    #focus-mission-card .hero15-session:active { transform:translateY(1px) scale(.995); }
+    #focus-mission-card .mission-banner {
+      background:rgba(255,255,255,.92); color:#0A0A0A; border-color:#fff;
+      box-shadow:0 6px 0 rgba(255,255,255,.22),0 22px 38px -22px #000;
+    }
+    #focus-mission-card .kicker { color:rgba(255,255,255,.62); }
+    #focus-mission-card .imprevisto-chip { border-color:rgba(255,255,255,.35); box-shadow:0 3px 0 rgba(255,255,255,.28); }
+    #focus-mission-card .btn-3d-light { box-shadow:0 4px 0 rgba(255,255,255,.35),0 12px 22px -12px #000; }
+    @media (min-width:680px) {
+      #focus-mission-card .hero19-main { grid-template-columns:minmax(260px,320px) minmax(0,1fr); gap:34px; }
+      #focus-mission-card .hero19-arc-wrap { width:292px; }
+      #focus-mission-card .hero19-num { font-size:118px; }
+      #focus-mission-card .hero19-card { padding:18px 10px 16px; }
+      #focus-mission-card .hero19-card-value { font-size:27px; }
+    }
+    @media (min-width:1024px) {
+      #focus-mission-card .hero19-main { grid-template-columns:350px minmax(0,1fr); gap:44px; }
+      #focus-mission-card .hero19-arc-wrap { width:322px; }
+      #focus-mission-card .hero19-num { font-size:132px; }
+    }
+
+    /* Entrada escalonada e troca de aba perceptivel (so abertura/troca). */
+    @keyframes v41Headline { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:none} }
+    @keyframes v41Pop { from{opacity:0;transform:translateY(18px) scale(.94)} to{opacity:1;transform:none} }
+    @keyframes v41Bar { from{transform:scaleX(0)} to{transform:scaleX(1)} }
+    @keyframes v41Enter { from{opacity:0;transform:translateY(24px) scale(.992)} to{opacity:1;transform:none} }
+    @keyframes v41Tab { from{opacity:0;transform:translateX(18px)} to{opacity:1;transform:none} }
+    .tab-view.v41-enter { animation:v41Tab .42s cubic-bezier(.16,1,.3,1) both; }
+    .tab-view.v41-enter > *,
+    .tab-view.v41-enter .card,
+    .tab-view.v41-enter .card-hero,
+    .tab-view.v41-enter .kpi-card,
+    .tab-view.v41-enter .wv-tile,
+    .tab-view.v41-enter .workout-item {
+      animation:v41Enter .62s cubic-bezier(.16,1,.3,1) both;
+      animation-delay:calc(min(var(--stagger,0),10) * 55ms);
+    }
+    .prog-fill,.hero19-bio-fill,.wv-fill,.wv-zonebar>div,.v3-zonebar>div,.sleep-bar>div {
+      transform-origin:left center; animation:v41Bar .95s cubic-bezier(.16,1,.3,1) both;
+    }
+    .hero19-arc-value { animation:v40Arc 1.15s cubic-bezier(.16,1,.3,1) both; filter:drop-shadow(0 0 7px currentColor); }
+    .spark-line,.chart-line { stroke-dasharray:1; animation:v40Draw 1.15s cubic-bezier(.4,0,.2,1) both; }
+
+    /* Microinteracoes: pressao 3D, elevacao e seletores vivos. */
+    .btn-3d,.btn,.nav-btn,.mobile-nav-btn,.week-tab,.seg-btn,.mode-3d-switch button,.imprevisto-chip,.reason-chip {
+      -webkit-tap-highlight-color:transparent;
+      transition:transform .13s cubic-bezier(.2,.9,.3,1.4),box-shadow .13s ease,filter .15s ease,background .18s ease,color .18s ease,border-color .18s ease;
+    }
+    .btn-3d:hover,.btn:hover { transform:translateY(-2px); filter:brightness(1.04); }
+    .btn-3d:active,.btn:active,.week-tab:active,.seg-btn:active,.imprevisto-chip:active,.reason-chip:active {
+      transform:translateY(3px) scale(.985) !important;
+    }
+    .card,.kpi-card,.wv-tile,.wv-block,.workout-item,.zone-box,.sources-card {
+      transition:transform .2s cubic-bezier(.16,1,.3,1),box-shadow .2s ease,border-color .2s ease;
+    }
+    @media (hover:hover) {
+      .card:hover,.kpi-card:hover,.wv-tile:hover,.workout-item:hover {
+        transform:translateY(-3px); border-color:var(--border-strong);
+        box-shadow:0 5px 0 rgba(0,0,0,.9),0 24px 38px -24px rgba(0,0,0,.5);
+      }
+      html.dark .card:hover,html.dark .kpi-card:hover,html.dark .wv-tile:hover,html.dark .workout-item:hover {
+        box-shadow:0 5px 0 #000,0 24px 38px -22px rgba(0,0,0,.85);
+      }
+    }
+    .card:active,.kpi-card:active,.wv-tile:active,.workout-item:active { transform:translateY(1px) scale(.997); }
+    .nav-btn.active,.mobile-nav-btn.active { box-shadow:inset 0 -3px 0 currentColor,0 8px 18px -12px rgba(0,0,0,.45); }
+    .mobile-nav-btn.active svg { transform:translateY(-2px) scale(1.12); }
+    .mobile-nav-btn svg,.nav-btn svg { transition:transform .18s cubic-bezier(.2,.9,.3,1.5); }
+    .nav-btn.active svg { transform:scale(1.12); }
+    .select,.input,.textarea { transition:border-color .16s ease,box-shadow .16s ease,background .16s ease; }
+    .select:focus,.input:focus,.textarea:focus { box-shadow:0 0 0 3px rgba(0,0,0,.14),0 4px 0 #000; }
+    html.dark .select:focus,html.dark .input:focus,html.dark .textarea:focus { box-shadow:0 0 0 3px rgba(255,255,255,.16),0 4px 0 #000; }
+    .modal-backdrop.open .modal-card { animation:v41Pop .38s cubic-bezier(.16,1,.3,1) both; }
+    @media (prefers-reduced-motion: reduce) {
+      *,*::before,*::after {
+        animation-duration:.001ms !important; animation-delay:0ms !important;
+        animation-iteration-count:1 !important; scroll-behavior:auto !important;
+        transition-duration:.001ms !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -797,7 +947,6 @@
               </div>
             </div>
 
-            <div class="dash-headline" id="dash-headline" aria-live="polite"></div>
             <div class="card-hero stack" id="focus-mission-card"></div>
 
             <div id="today-workout-card"></div>
@@ -1853,17 +2002,27 @@
       saveState();
     }
 
+    let v41EnterTimer = null;
+    function enterTabView(view) {
+      if (!view) return;
+      view.querySelectorAll(':scope > *, .card, .card-hero, .kpi-card, .wv-tile, .workout-item')
+        .forEach((el, i) => el.style.setProperty('--stagger', i));
+      view.classList.remove('v41-enter'); void view.offsetWidth; view.classList.add('v41-enter');
+      clearTimeout(v41EnterTimer);
+      v41EnterTimer = setTimeout(() => view.classList.remove('v41-enter'), 1250);
+    }
     function switchTab(tab) {
       document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
       const view = document.getElementById('tab-' + tab);
       view.classList.remove('hidden');
-      view.classList.remove('v40-enter'); void view.offsetWidth; view.classList.add('v40-enter');
-      animateCounts(view);
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.mob === tab));
+      if (tab === 'dashboard') renderDashboard();
       if (tab === 'readiness') renderReadinessTab();
       if (tab === 'performance') renderPerformanceTab();
       if (tab === 'race') { calcRaceSim(); calcNutrition(); renderGearList(); }
+      enterTabView(view);
+      animateCounts(view, true);
     }
 
     function toggleTheme() {
@@ -2660,16 +2819,16 @@
       const v = (score == null || isNaN(Number(score))) ? null : Math.max(0, Math.min(100, Number(score)));
       const offset = v == null ? arc : arc * (1 - v / 100);
       return `<svg viewBox="0 0 200 200" role="img" aria-label="${v == null ? 'Prontidão aguardando BioCharge' : 'Prontidão ' + v}">
-        <circle cx="${c}" cy="${c}" r="${r}" fill="none" style="stroke:var(--border-strong);opacity:0.35;" stroke-width="14" stroke-dasharray="${arc.toFixed(1)} ${circ.toFixed(1)}" stroke-linecap="round" transform="rotate(135 ${c} ${c})"/>
-        ${v == null ? '' : `<circle class="hero19-arc-value" style="--arc-from:${arc.toFixed(1)};--arc-to:${offset.toFixed(1)};" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${color}" stroke-width="14" stroke-dasharray="${arc.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" stroke-linecap="round" transform="rotate(135 ${c} ${c})"/>`}
+        <circle cx="${c}" cy="${c}" r="${r}" fill="none" style="stroke:var(--border-strong);opacity:0.35;" stroke-width="17" stroke-dasharray="${arc.toFixed(1)} ${circ.toFixed(1)}" stroke-linecap="round" transform="rotate(135 ${c} ${c})"/>
+        ${v == null ? '' : `<circle class="hero19-arc-value" style="--arc-from:${arc.toFixed(1)};--arc-to:${offset.toFixed(1)};" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${color}" stroke-width="17" stroke-dasharray="${arc.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" stroke-linecap="round" transform="rotate(135 ${c} ${c})"/>`}
       </svg>`;
     }
     // v19 — cartão compacto do hero (Sono / Recuperação / Carga): nome,
     // valor principal, palavra de estado com cor honesta e sub discreto.
-    function renderHeroMetricCard(label, value, state, stateColor, sub) {
-      return `<div class="hero19-card">
+    function renderHeroMetricCard(label, value, state, stateColor, sub, countAttrs = '') {
+      return `<div class="hero19-card" style="--mini-accent:${stateColor};">
         <div class="hero19-card-label">${esc(label)}</div>
-        <div class="hero19-card-value">${esc(value)}</div>
+        <div class="hero19-card-value" ${countAttrs}>${esc(value)}</div>
         <div class="hero19-card-state" style="color:${stateColor};">${esc(state)}</div>
         ${sub ? `<div class="hero19-card-sub">${esc(sub)}</div>` : ''}
       </div>`;
@@ -2732,7 +2891,7 @@
               ${renderHeroReadinessArc(score, statusColor)}
               <div class="hero19-arc-center">
                 <div class="hero19-arc-label">Prontidão</div>
-                <div class="hero19-num" ${score != null ? `data-count="${score}"` : ''}>${score != null ? score : '—'}</div>
+                <div class="hero19-num" ${score != null ? `data-count="${score}" data-count-key="hero-score"` : ''}>${score != null ? score : '—'}</div>
                 ${score != null
                   ? `<div class="hero19-status" style="color:${statusColor};border-color:${statusColor};background:${statusColor}14;">${esc(ev.status)}</div>`
                   : `<div class="hero19-awaiting">Sem dados de hoje</div>`}
@@ -2742,12 +2901,12 @@
           </div>
           <div class="hero19-side">
             <div class="hero19-cards">
-              ${renderHeroMetricCard('Sono', sleepHrs == null ? '—' : fmtHM(sleepHrs), sleepState[0], sleepState[1], entry ? sleepSourceLabel(entry) : '')}
-              ${renderHeroMetricCard('Recuperação', hrv == null ? '—' : hrv + ' ms', hrvState[0], hrvState[1], ev && ev.hrvBase != null ? 'base ' + ev.hrvBase + ' ms' : '')}
-              ${renderHeroMetricCard('Carga', atlLabel, atlState[0], atlState[1], 'ATL')}
+              ${renderHeroMetricCard('Sono', sleepHrs == null ? '—' : fmtHM(sleepHrs), sleepState[0], sleepState[1], entry ? sleepSourceLabel(entry) : '', sleepHrs == null ? '' : `data-count="${Math.round(sleepHrs * 60)}" data-count-key="hero-sleep" data-count-format="sleep"`)}
+              ${renderHeroMetricCard('Recuperação', hrv == null ? '—' : hrv + ' ms', hrvState[0], hrvState[1], ev && ev.hrvBase != null ? 'base ' + ev.hrvBase + ' ms' : '', hrv == null ? '' : `data-count="${hrv}" data-count-key="hero-hrv" data-count-suffix=" ms"`)}
+              ${renderHeroMetricCard('Carga', atlLabel, atlState[0], atlState[1], 'ATL', atlNum == null ? '' : `data-count="${atlNum}" data-count-key="hero-atl" data-count-format="decimal1"`)}
             </div>
             <div>
-              <div class="hero19-bio-head"><span style="font-weight:800;">BioCharge${bcEstimated ? ' <span class="mono" style="font-size:10px; color:var(--text-muted);">calculado</span>' : ''}</span><span class="mono" ${bcNum != null ? `data-count="${bcNum}" data-count-suffix="/100"` : ''}>${bcNum != null ? bcNum + '/100' : '—'}</span></div>
+              <div class="hero19-bio-head"><span style="font-weight:800;">BioCharge${bcEstimated ? ' <span class="mono" style="font-size:10px; color:var(--text-muted);">calculado</span>' : ''}</span><span class="mono" ${bcNum != null ? `data-count="${bcNum}" data-count-key="hero-biocharge" data-count-suffix="/100"` : ''}>${bcNum != null ? bcNum + '/100' : '—'}</span></div>
               <div class="hero19-bio-track"><div class="hero19-bio-fill" style="width:${bcNum != null ? bcNum : 0}%;"></div></div>
             </div>
             <div class="hero19-sentence">${esc(heroSummarySentence(entry, ev))}</div>
@@ -3260,8 +3419,13 @@
       // (prontidão dominante + cartões + BioCharge + frase + sessões).
       // O banner da missão (próximo treino) e os chips de imprevisto ficam
       // abaixo, como antes.
+      const kneeNow = latestRd && latestRd.knee != null && !isNaN(Number(latestRd.knee)) ? Number(latestRd.knee) : null;
+      box.style.setProperty('--hero-accent', kneeNow != null && kneeNow >= 5 ? '#DC2626' : (!gated && ev ? ev.color : '#D97706'));
       box.innerHTML = `
-        <div style="display:flex;justify-content:flex-end;"><button class="btn-3d btn-3d-light btn-3d-sm" onclick="switchTab('readiness')">Manhã</button></div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;">
+          <div class="dash-headline" id="dash-headline" aria-live="polite"></div>
+          <button class="btn-3d btn-3d-light btn-3d-sm" onclick="switchTab('readiness')">Manhã</button>
+        </div>
         ${renderHeroToday(ev, gated)}
         ${renderDebtCard()}
         ${missionHtml}
@@ -3823,13 +3987,13 @@
       const tile = (label, mod, color, showKm) => {
         const pct = wvPct(mod.doneSec / 60, mod.planMin);
         const kmLine = showKm
-          ? `<div class="wv-sub mono">${wvFmtKm(mod.doneKm)} <span>de ${wvFmtKm(mod.planKm)}</span></div>` : '';
+          ? `<div class="wv-sub mono">${mod.doneKm == null ? 'sem dado' : `<span data-count="${mod.doneKm}" data-count-key="wv-km-${label}" data-count-format="km">${wvFmtKm(mod.doneKm)}</span>`} <span>de ${wvFmtKm(mod.planKm)}</span></div>` : '';
         const missing = (mod.doneMinMissing ? ' · feito sem duração registrada' : '')
           + (showKm && mod.planKmMissing && mod.planKm == null ? ' · km planejado sem dado' : '');
         return `<div class="wv-tile">
           <div class="wv-tile-head"><span><span class="dot" style="background:${color};margin-right:6px;"></span>${label}</span>
           <span class="mono wv-sess">${mod.doneSess}/${mod.planSess} sessões</span></div>
-          <div class="wv-big mono">${wvFmtMinSec(mod.doneSec)}<span class="wv-plan"> / ${Math.round(mod.planMin)} min</span></div>
+          <div class="wv-big mono"><span data-count="${Math.round(mod.doneSec || 0)}" data-count-key="wv-dur-${label}" data-count-format="duration">${wvFmtMinSec(mod.doneSec)}</span><span class="wv-plan"> / ${Math.round(mod.planMin)} min</span></div>
           ${kmLine}
           <div class="prog-track"><div class="prog-fill" style="width:${pct == null ? 0 : Math.min(100, pct)}%;background:${pct != null && pct >= 100 ? '#059669' : '#000'};"></div></div>
           <div class="wv-sub">${pct == null ? 'sem planejado' : pct + '% do planejado'}${missing}</div>
@@ -3843,7 +4007,7 @@
         ? `<div class="wv-zonebar">${zoneRows.map(([k, , c]) => zones[k] > 0
             ? `<div style="width:${(zones[k] / total * 100).toFixed(1)}%;background:${c};"></div>` : '').join('')}</div>`
         : `<div class="wv-sub">sem dado</div>`;
-      const zonePct = (zones, total, k) => total > 0 ? Math.round(zones[k] / total * 100) + '%' : 'sem dado';
+      const zonePct = (zones, total, k, key) => total > 0 ? `<span data-count="${Math.round(zones[k] / total * 100)}" data-count-key="${key}" data-count-suffix="%">${Math.round(zones[k] / total * 100)}%</span>` : 'sem dado';
       const zonesHtml = `
         <div class="wv-block">
           <div class="flex-between" style="flex-wrap:wrap;gap:6px;">
@@ -3853,22 +4017,22 @@
           <div class="wv-zoneline"><span class="wv-zonelbl">Planejado</span>${zoneBar(v.zonesPlan, zpTotal)}</div>
           <div class="wv-zoneline"><span class="wv-zonelbl">Feito</span>${zoneBar(v.zonesDone, zdTotal)}</div>
           <div class="wv-zonetable mono">
-            ${zoneRows.map(([k, lbl, c]) => `<div><span style="color:${c};font-weight:800;">${lbl}</span><br>${zonePct(v.zonesDone, zdTotal, k)} <span>de ${zonePct(v.zonesPlan, zpTotal, k)}</span></div>`).join('')}
+            ${zoneRows.map(([k, lbl, c]) => `<div><span style="color:${c};font-weight:800;">${lbl}</span><br>${zonePct(v.zonesDone, zdTotal, k, 'wv-zone-done-' + k)} <span>de ${zonePct(v.zonesPlan, zpTotal, k, 'wv-zone-plan-' + k)}</span></div>`).join('')}
           </div>
           <div class="wv-sub">${v.zonesPlan.unknown >= 1 ? 'Planejado sem zona declarada: ' + Math.round(v.zonesPlan.unknown) + ' min. ' : ''}${v.zonesDone.unknown >= 1 ? 'Feito sem registro de zonas: ' + Math.round(v.zonesDone.unknown) + ' min.' : ''}Força/mobilidade fora das zonas.</div>
         </div>`;
       const barraPct = (v.barra.planReps && v.barra.doneReps != null) ? wvPct(v.barra.doneReps, v.barra.planReps) : null;
       const remPlanTxt = v.remador.planSec != null ? v.remador.planSeries + 'x' + Math.round(v.remador.planSec / Math.max(1, v.remador.planSeries)) + 's'
         : (v.remador.planReps != null ? v.remador.planReps + ' reps' : 'sem dado');
-      const remDoneTxt = v.remador.doneSec != null ? v.remador.doneSeries + ' séries · ' + v.remador.doneSec + 's'
-        : (v.remador.doneReps != null ? v.remador.doneReps + ' reps' : 'sem dado');
+      const remDoneTxt = v.remador.doneSec != null ? v.remador.doneSeries + ' séries · ' + `<span data-count="${v.remador.doneSec}" data-count-key="wv-remador" data-count-suffix="s">${v.remador.doneSec}s</span>`
+        : (v.remador.doneReps != null ? `<span data-count="${v.remador.doneReps}" data-count-key="wv-remador" data-count-suffix=" reps">${v.remador.doneReps} reps</span>` : 'sem dado');
       const remPct = (v.remador.planSec && v.remador.doneSec != null) ? wvPct(v.remador.doneSec, v.remador.planSec)
         : ((v.remador.planReps && v.remador.doneReps != null) ? wvPct(v.remador.doneReps, v.remador.planReps) : null);
       const strengthHtml = `
         <div class="wv-grid wv-grid-2">
           <div class="wv-tile">
             <div class="wv-tile-head"><span>Barra fixa</span><span class="mono wv-sess">${v.barra.planSess} sessões</span></div>
-            <div class="wv-big mono">${v.barra.doneReps != null ? v.barra.doneReps : 'sem dado'}<span class="wv-plan"> / ${v.barra.planReps != null ? v.barra.planReps + ' reps' : 'sem dado'}</span></div>
+            <div class="wv-big mono">${v.barra.doneReps != null ? `<span data-count="${v.barra.doneReps}" data-count-key="wv-barra">${v.barra.doneReps}</span>` : 'sem dado'}<span class="wv-plan"> / ${v.barra.planReps != null ? v.barra.planReps + ' reps' : 'sem dado'}</span></div>
             <div class="prog-track"><div class="prog-fill" style="width:${barraPct == null ? 0 : Math.min(100, barraPct)}%;background:${barraPct != null && barraPct >= 100 ? '#059669' : '#000'};"></div></div>
             <div class="wv-sub">${barraPct == null ? 'feito só com número no registro do treino' : barraPct + '% do planejado'}</div>
           </div>
@@ -3887,7 +4051,7 @@
           <div>
             <div class="kicker mono">${isCurrent ? 'Semana atual' : 'Semana'} · seg ${fmtD(v.monday)} a dom ${fmtD(v.sunday)}</div>
             <div class="card-title" style="font-size:16px;">Volume da semana</div>
-            <div class="wv-sub mono"><strong style="color:var(--text-primary);font-size:15px;">${wvFmtMinSec(v.totalDoneSec)}</strong> de ${Math.round(v.totalPlanMin)} min planejados${totalPct != null ? ' · ' + totalPct + '%' : ''} · ${v.doneSessions}/${v.sessions + (v.avulsoSessions || 0)} treinos${v.avulsoSessions ? ' · ' + v.avulsoSessions + ' avulso(s) somando no feito' : ''}${v.totalDoneMissing ? ' · feito sem duração registrada' : ''}</div>
+            <div class="wv-sub mono"><strong style="color:var(--text-primary);font-size:15px;" data-count="${Math.round(v.totalDoneSec || 0)}" data-count-key="wv-total" data-count-format="duration">${wvFmtMinSec(v.totalDoneSec)}</strong> de ${Math.round(v.totalPlanMin)} min planejados${totalPct != null ? ' · ' + totalPct + '%' : ''} · ${v.doneSessions}/${v.sessions + (v.avulsoSessions || 0)} treinos${v.avulsoSessions ? ' · ' + v.avulsoSessions + ' avulso(s) somando no feito' : ''}${v.totalDoneMissing ? ' · feito sem duração registrada' : ''}</div>
           </div>
           <div class="flex-wrap" style="gap:6px;">
             <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="moveWeeklyVolume(-1)" aria-label="Semana anterior">‹ Anterior</button>
@@ -3909,6 +4073,7 @@
         <div class="wv-sub">Corrida: 2 treinos principais + trote do brick (o volume cresce dentro deles). Brick conta bike e corrida pelas pernas, sem duplicar. “Sem dado” = a prescrição/registro não traz o número.</div>
         ` : ''}
       </div>`;
+      animateCounts(box);
     }
 
 
@@ -3964,24 +4129,44 @@
         </div>
       </details>`;
     }
-    // v40 — numeros contando ate o valor real; nao bloqueia toque,
-    // respeita reduced-motion e nao reconta o mesmo valor a cada render.
-    function animateCounts(root) {
+    // v41 — numeros principais contando ate o valor real (prontidao,
+    // BioCharge, sono, volume, km, zonas). Nao bloqueia toque, respeita
+    // reduced-motion, anima a partir do valor anterior e so reconta do
+    // zero ao abrir/trocar de aba (force) ou quando o valor muda.
+    const countMemory = new Map();
+    function formatCountValue(value, format, suffix) {
+      const v = Math.max(0, Number(value) || 0);
+      if (format === 'sleep') { const m = Math.round(v); return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') + 'min'; }
+      if (format === 'duration') {
+        const sec = Math.round(v), h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), ss = sec % 60;
+        return h ? h + 'h' + String(m).padStart(2, '0') : m + ':' + String(ss).padStart(2, '0');
+      }
+      if (format === 'km') return (Math.round(v * 100) / 100).toFixed(2).replace(/0$/, '').replace('.', ',') + ' km';
+      if (format === 'decimal1') return (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
+      return Math.round(v) + (suffix || '');
+    }
+    function animateCounts(root, force = false) {
       const scope = root || document;
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      scope.querySelectorAll('[data-count]').forEach(el => {
+      scope.querySelectorAll('[data-count]').forEach((el, idx) => {
         const target = Number(el.getAttribute('data-count'));
         if (isNaN(target)) return;
         const suffix = el.getAttribute('data-count-suffix') || '';
-        if (reduced || el.dataset.counted === String(target)) { el.textContent = target + suffix; el.dataset.counted = String(target); return; }
-        el.dataset.counted = String(target);
-        const t0 = performance.now(), dur = 650;
+        const format = el.getAttribute('data-count-format') || '';
+        const key = el.getAttribute('data-count-key') || (el.className + ':' + idx + ':' + suffix + format);
+        const previous = countMemory.has(key) ? countMemory.get(key) : null;
+        countMemory.set(key, target);
+        if (reduced || (!force && previous === target)) {
+          el.textContent = formatCountValue(target, format, suffix); return;
+        }
+        const from = (!force && previous != null) ? previous : 0;
+        const t0 = performance.now(), dur = 950;
         const step = now => {
           const k = Math.min(1, (now - t0) / dur);
-          const eased = 1 - Math.pow(1 - k, 3);
-          el.textContent = Math.round(target * eased) + suffix;
+          const eased = 1 - Math.pow(1 - k, 4);
+          el.textContent = formatCountValue(from + (target - from) * eased, format, suffix);
           if (k < 1 && el.isConnected) requestAnimationFrame(step);
-          else el.textContent = target + suffix;
+          else el.textContent = formatCountValue(target, format, suffix);
         };
         requestAnimationFrame(step);
       });
@@ -4000,16 +4185,16 @@
       const gated = isTodayGated();
       const ev = (!gated && todayEntry) ? evaluateReadiness(todayEntry) : null;
 
+      renderMissionCard(latestRd, ev, gated);
       const hl = document.getElementById('dash-headline');
       if (hl) { const h = dashHeadlineText(todayEntry, ev, gated); hl.innerHTML = `${esc(h.main)}<span class="hl-sub">${esc(h.sub)}</span>`; }
-      renderMissionCard(latestRd, ev, gated);
       renderSourcesCard();
-      animateCounts(document.getElementById('tab-dashboard'));
       renderTodayWorkoutCard();
       renderExpressCheckin();
       renderActionAlertBox();
       renderThermometer703();
       renderWeeklyVolume(); // v32
+      animateCounts(document.getElementById('tab-dashboard'));
 
       const rdBox = document.getElementById('dash-readiness-card');
       if (rdBox) {
@@ -4053,7 +4238,7 @@
         const plan = items.filter(w => !w.avulso).reduce((a, w) => a + (Number(w.planMin) || 0), 0); // v37: avulso soma no feito, nao no planejado
         const done = items.filter(w => w.status === 'completed' || w.status === 'partial').reduce((a, w) => a + (Number(w.actualMin) || Number(w.planMin) || 0), 0);
         const pct = plan > 0 ? Math.min(100, Math.round((done / plan) * 100)) : 0;
-        return `<div class="prog-row"><div class="prog-head"><span><span class="dot" style="background:${m.color};margin-right:6px;"></span>${m.label}</span><span class="mono"><strong>${done}</strong>/${plan}m (${pct}%)</span></div><div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${m.color};"></div></div></div>`;
+        return `<div class="prog-row"><div class="prog-head"><span><span class="dot" style="background:${m.color};margin-right:6px;"></span>${m.label}</span><span class="mono"><strong data-count="${done}" data-count-key="week-done-${sp}">${done}</strong>/${plan}m (<span data-count="${pct}" data-count-key="week-pct-${sp}" data-count-suffix="%">${pct}%</span>)</span></div><div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${m.color};"></div></div></div>`;
       }).join('');
 
       const doneList = list.filter(w => w.status === 'completed' || w.status === 'partial');
@@ -4061,22 +4246,30 @@
       const wkTss = doneList.reduce((a, w) => a + (Number(w.tss) || calcWorkoutMetrics(w).tss), 0);
       const plannedList = list.filter(w => !w.avulso);
       const matchedDone = doneList.filter(w => !w.avulso);
-      document.getElementById('dash-compliance-badge').textContent = `${plannedList.length ? Math.round((matchedDone.length/plannedList.length)*100) : 0}%`;
+      const compliancePct = plannedList.length ? Math.round((matchedDone.length/plannedList.length)*100) : 0;
+      const complianceEl = document.getElementById('dash-compliance-badge');
+      complianceEl.setAttribute('data-count', compliancePct); complianceEl.setAttribute('data-count-key', 'dash-compliance');
+      complianceEl.setAttribute('data-count-suffix', '%'); complianceEl.textContent = compliancePct + '%';
       document.getElementById('stat-sess').textContent = `${doneList.length}/${plannedList.length + doneList.filter(w => w.avulso).length}`;
-      document.getElementById('stat-vol').textContent = `${Math.floor(mins/60)}h ${String(mins%60).padStart(2,'0')}m`;
-      document.getElementById('stat-tss').textContent = wkTss;
+      const statVol = document.getElementById('stat-vol');
+      statVol.setAttribute('data-count', mins); statVol.setAttribute('data-count-key', 'stat-vol');
+      statVol.setAttribute('data-count-format', 'sleep'); statVol.textContent = `${Math.floor(mins/60)}h ${String(mins%60).padStart(2,'0')}m`;
+      const statTss = document.getElementById('stat-tss');
+      statTss.setAttribute('data-count', wkTss); statTss.setAttribute('data-count-key', 'stat-tss');
+      statTss.textContent = wkTss;
 
       const pmc = computePMC(), tsb = pmc.current.tsb, rampCls = pmc.rampRate > 10 ? 'badge-red' : 'badge-green';
       const kpiHtml = `
-        <div class="kpi-card"><div class="flex-between"><span class="kicker mono">CTL</span><span class="badge ${rampCls} mono">${pmc.rampRate>=0?'+':''}${pmc.rampRate}</span></div><div class="kpi-val mono" style="color:var(--swim);">${pmc.current.ctl}</div></div>
-        <div class="kpi-card"><div class="flex-between"><span class="kicker mono">ATL</span><span class="badge mono">7d</span></div><div class="kpi-val mono" style="color:var(--alert);">${pmc.current.atl}</div></div>
-        <div class="kpi-card"><div class="flex-between"><span class="kicker mono">TSB</span><span class="badge mono">${tsb>=0?'Forma':'Carga'}</span></div><div class="kpi-val mono">${tsb>=0?'+':''}${tsb}</div></div>
-        <div class="kpi-card"><div class="flex-between"><span class="kicker mono">Ramp</span><span class="badge ${rampCls}">${pmc.rampRate>10?'Alto':'OK'}</span></div><div class="kpi-val mono">${pmc.rampRate}/s</div></div>`;
+        <div class="kpi-card"><div class="flex-between"><span class="kicker mono">CTL</span><span class="badge ${rampCls} mono">${pmc.rampRate>=0?'+':''}${pmc.rampRate}</span></div><div class="kpi-val mono" style="color:var(--swim);" data-count="${pmc.current.ctl}" data-count-key="kpi-ctl" data-count-format="decimal1">${pmc.current.ctl}</div></div>
+        <div class="kpi-card"><div class="flex-between"><span class="kicker mono">ATL</span><span class="badge mono">7d</span></div><div class="kpi-val mono" style="color:var(--alert);" data-count="${pmc.current.atl}" data-count-key="kpi-atl" data-count-format="decimal1">${pmc.current.atl}</div></div>
+        <div class="kpi-card"><div class="flex-between"><span class="kicker mono">TSB</span><span class="badge mono">${tsb>=0?'Forma':'Carga'}</span></div><div class="kpi-val mono">${tsb>=0?'+':'-'}<span data-count="${Math.abs(tsb)}" data-count-key="kpi-tsb" data-count-format="decimal1">${Math.abs(tsb)}</span></div></div>
+        <div class="kpi-card"><div class="flex-between"><span class="kicker mono">Ramp</span><span class="badge ${rampCls}">${pmc.rampRate>10?'Alto':'OK'}</span></div><div class="kpi-val mono"><span data-count="${Math.abs(pmc.rampRate)}" data-count-key="kpi-ramp" data-count-format="decimal1">${Math.abs(pmc.rampRate)}</span>/s</div></div>`;
       document.getElementById('kpi-pmc-strip').innerHTML = kpiHtml;
       document.getElementById('perf-kpi-strip').innerHTML = kpiHtml;
       const runs = state.workouts.filter(w => w.sport === 'run' && w.ef);
       document.getElementById('dash-best-ef').textContent = runs.length ? `EF ${Math.max(...runs.map(r => r.ef)).toFixed(2)}` : 'EF --';
       renderZones();
+      animateCounts(document.getElementById('tab-dashboard'));
     }
 
     function renderZones() {
@@ -4550,7 +4743,7 @@
       const vals = pts.map(r => r.hrv), lo = hrvBase != null ? Math.min(...vals, hrvBase * 0.85) : Math.min(...vals), hi = hrvBase != null ? Math.max(...vals, hrvBase * 1.15) : Math.max(...vals), minV = lo - 4, maxV = hi + 4;
       const yOf = v => padT + ch * (1 - (v - minV) / (maxV - minV)), xOf = i => pts.length > 1 ? padL + (i/(pts.length-1))*cw : padL + cw/2;
       let svg = hrvBase != null ? `<line x1="${padL}" y1="${yOf(hrvBase)}" x2="${W-padR}" y2="${yOf(hrvBase)}" stroke="#059669" stroke-dasharray="3,3"/>` : '';
-      if (pts.length > 1) svg += `<polyline fill="none" stroke="#0284C7" stroke-width="2.2" points="${pts.map((r,i)=>`${xOf(i)},${yOf(r.hrv)}`).join(' ')}"/>`;
+      if (pts.length > 1) svg += `<polyline class="chart-line" pathLength="1" fill="none" stroke="#0284C7" stroke-width="2.2" points="${pts.map((r,i)=>`${xOf(i)},${yOf(r.hrv)}`).join(' ')}"/>`;
       pts.forEach((r,i) => {
         const x = xOf(i), y = yOf(r.hrv), labelY = y < padT + 14 ? y + 16 : y - 8;
         svg += `<circle cx="${x}" cy="${y}" r="3.5" fill="${hrvBase != null && r.hrv < hrvBase*0.9 ? '#DC2626' : '#059669'}"/>`;
@@ -4574,7 +4767,7 @@
       const vals = pts.map(r => r.rhr), lo = rhrBase != null ? Math.min(...vals, rhrBase - 3) : Math.min(...vals), hi = rhrBase != null ? Math.max(...vals, rhrBase + 5) : Math.max(...vals), minV = lo - 2, maxV = hi + 2;
       const yOf = v => padT + ch * (1 - (v - minV) / (maxV - minV)), xOf = i => pts.length > 1 ? padL + (i/(pts.length-1))*cw : padL + cw/2;
       let svg = rhrBase != null ? `<line x1="${padL}" y1="${yOf(rhrBase)}" x2="${W-padR}" y2="${yOf(rhrBase)}" stroke="#595959" stroke-dasharray="3,3"/>` : '';
-      if (pts.length > 1) svg += `<polyline fill="none" stroke="#D97706" stroke-width="2.2" points="${pts.map((r,i)=>`${xOf(i)},${yOf(r.rhr)}`).join(' ')}"/>`;
+      if (pts.length > 1) svg += `<polyline class="chart-line" pathLength="1" fill="none" stroke="#D97706" stroke-width="2.2" points="${pts.map((r,i)=>`${xOf(i)},${yOf(r.rhr)}`).join(' ')}"/>`;
       pts.forEach((r,i) => {
         const x = xOf(i), y = yOf(r.rhr), labelY = y < padT + 14 ? y + 16 : y - 8;
         svg += `<circle cx="${x}" cy="${y}" r="3.5" fill="${rhrBase != null && r.rhr - rhrBase >= 3 ? '#DC2626' : '#059669'}"/>`;
@@ -5022,8 +5215,8 @@
       const all = days.flatMap(d => [d.ctl, d.atl, d.tsb, 0]), minV = Math.min(-35, Math.floor(Math.min(...all)/10)*10), maxV = Math.max(50, Math.ceil(Math.max(...all)/10)*10);
       const yOf = v => padT + ch * (1 - (v - minV)/(maxV - minV)), xOf = i => padL + (i/(days.length-1))*cw;
       let svg = `<line x1="${padL}" y1="${yOf(0)}" x2="${W-padR}" y2="${yOf(0)}" stroke="#94A3B8" stroke-dasharray="3,3"/>`;
-      svg += `<polyline fill="none" stroke="#0284C7" stroke-width="2.2" points="${days.map((d,i)=>`${xOf(i)},${yOf(d.ctl)}`).join(' ')}"/>`;
-      svg += `<polyline fill="none" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="4,3" points="${days.map((d,i)=>`${xOf(i)},${yOf(d.atl)}`).join(' ')}"/>`;
+      svg += `<polyline class="chart-line" pathLength="1" fill="none" stroke="#0284C7" stroke-width="2.2" points="${days.map((d,i)=>`${xOf(i)},${yOf(d.ctl)}`).join(' ')}"/>`;
+      svg += `<polyline class="chart-line" pathLength="1" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="4,3" points="${days.map((d,i)=>`${xOf(i)},${yOf(d.atl)}`).join(' ')}"/>`;
       // v18 — número do CTL a cada semana e toque no dia abre o detalhe
       // completo (CTL/ATL/TSB, sono, treino e prontidão daquele dia).
       days.forEach((d,i) => {
@@ -6751,6 +6944,8 @@
       document.getElementById('theme-text').textContent = state.config.dark ? 'Modo claro' : 'Modo escuro';
       setViewMode(state.config.focusMode !== false);
       renderAll();
+      enterTabView(document.getElementById('tab-dashboard'));
+      animateCounts(document.getElementById('tab-dashboard'), true);
       // v4 — autosave da prontidão: qualquer edição nos campos rd-* (exceto
       // trocar a data, que só carrega outro dia) agenda o salvamento.
       const rdForm = document.getElementById('rd-form');
