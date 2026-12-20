@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
   <!-- v44: portao de sincronizacao — BioCharge/ATL/CTL/prontidao/previsao do dia so sao deduzidos apos Firebase+Intervals (configurados) concluirem; antes disso tela mostra aguardando sincronizacao, resto abre normal, correcao manual nunca bloqueada; falha/timeout/sem configuracao calcula rotulado sem sincronizacao completa; previsao parcial fora do erro medio. Volume da semana planejado/feito em h/min (195 min = 3h15min). -->
-  <!-- v46: brick nunca exibe soma como corrida (distancia por perna em historico/cartao/modal/PDF/Copiar semana/volume), invariante absorve perna solta mesmo brick parcial/sem brickParts e corrida pausada (decorrido != movimento), sem apagar 2o treino legitimo; check-in pos-treino com listener delegado e atualizacao visual imediata no modal/cartao/Depois do treino. v45: Ajustar o dia (proposta antes de aplicar, original preservado, desfazer, sem divida), check-in pos-treino (esforco 1-10, sensacao, dor/joelho; historico/modal/Copiar semana) e Metas do dia derivadas do plano real. v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
+  <!-- v47: brick com trote absorve a corrida da manha por definicao (mesmo avulso, sem horario, sem brickParts, distKm divergente ou parte com outro id); corrida a tarde distante da transicao e 2a corrida ficam; reparo roda tambem depois de agrupar/conferir e apos cada sync; atividade lapidada de perna nao ressuscita pelo Intervals. v46: brick nunca exibe soma como corrida (distancia por perna em historico/cartao/modal/PDF/Copiar semana/volume), invariante absorve perna solta mesmo brick parcial/sem brickParts e corrida pausada (decorrido != movimento), sem apagar 2o treino legitimo; check-in pos-treino com listener delegado e atualizacao visual imediata no modal/cartao/Depois do treino. v45: Ajustar o dia (proposta antes de aplicar, original preservado, desfazer, sem divida), check-in pos-treino (esforco 1-10, sensacao, dor/joelho; historico/modal/Copiar semana) e Metas do dia derivadas do plano real. v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
   <!-- v36: sessao dividida no relogio (aquecimento/principal/desaquecimento como atividades separadas da mesma modalidade, proximas no tempo) vira UMA sessao com sessionParts somadas (duracao min:seg, distancia, FC ponderada, zonas, cal/TSS), casada com o planejado do dia; parte principal nunca some nem e sobrescrita no sync do Intervals; invariante em abertura/render/Firebase/Intervals/manual/import reabsorve partes que voltam sem duplicar soma (lapides); 2 treinos legitimos bem separados (manha/tarde) e brick intactos. -->
   <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
   <!-- v32: painel de volume semanal (planejado x feito por modalidade, zonas, barra fixa e remador; semana seg-dom com navegacao; sem dado nunca inventado; brick pelas pernas sem duplicar). -->
@@ -6501,7 +6501,133 @@
       if (!generic) return false;
       return wholeDur || legDur || overlap;
     }
+
+    /* ===== v47 — perna do brick por definicao =====
+       20/12 no aparelho: brick feito c/desvio + "Morning Run" AVULSO
+       solto, mesmo apos a v46. A trava v46 dependia de soma fechar,
+       horario colado na transicao ou unica corrida curta com distKm
+       <= 8 — qualquer campo fora do lugar (avulso ja marcado, sem
+       startLocal, distKm do brick = planejado/so bike, brickParts com
+       outro intervalsId, duas corridas no dia) e a perna escapava.
+       Regra nova, sem depender desses campos: em dia com brick
+       feito/parcial (ou planejado com evidencia de feito) cuja
+       prescricao/titulo inclui trote/corrida, a corrida da manha —
+       ou sem horario, sendo candidata unica/melhor casa com o trote
+       prescrito — E a perna do brick. Corrida a tarde com horario
+       distante da transicao e segunda corrida alem da absorvida
+       ficam intactas. */
+    function brickSportOf(w) {
+      const x = String(w?.sport || '').toLowerCase();
+      if (x === 'run' || x === 'corrida' || x === 'running') return 'run';
+      if (x === 'bike' || x === 'ciclismo' || x === 'ride' || x === 'cycling') return 'bike';
+      return x;
+    }
+    function brickLegDistKm(w, sport) {
+      let km = Number(w?.distKm);
+      if (!km || km <= 0) return null;
+      if (sport === 'run' && km > 60) km = km / 1000; // metros gravados como km
+      if (sport === 'bike' && km > 400) km = km / 1000;
+      return Number(km.toFixed(2));
+    }
+    function brickPrescribedLeg(brick, sport) {
+      const txt = ((brick.title || '') + ' ' + (brick.desc || '')).toLowerCase().replace(',', '.');
+      if (sport === 'run') {
+        const km = txt.match(/(?:trote|corrida)[^0-9]{0,40}(\d+(?:\.\d+)?)\s*km/) || txt.match(/(\d+(?:\.\d+)?)\s*km[^.]{0,30}(?:trote|corrida)/);
+        const min = txt.match(/(\d+(?:\.\d+)?)\s*min[^.]{0,20}(?:trote|corrida)/) || txt.match(/(?:trote|corrida)[^0-9]{0,20}(\d+(?:\.\d+)?)\s*min/);
+        return { km: km ? Number(km[1]) : null, min: min ? Number(min[1]) : null };
+      }
+      const km = txt.match(/(?:bike|ciclismo)[^0-9]{0,40}(\d+(?:\.\d+)?)\s*km/);
+      const min = txt.match(/(\d+(?:\.\d+)?)\s*min[^.]{0,20}(?:bike|ciclismo)/);
+      return { km: km ? Number(km[1]) : null, min: min ? Number(min[1]) : null };
+    }
+    function absorbBrickLegByDefinition(brick) {
+      if (!brick || brick.sport !== 'brick') return 0;
+      const doneEvidence = brick.status === 'completed' || brick.status === 'partial'
+        || (brick.status === 'planned' && (Number(brick.actualMin) > 0 || brick.feeling || brick.rpe != null
+          || (brick.matchCheck && brick.matchCheck.level && brick.matchCheck.level !== 'planned')));
+      if (!doneEvidence) return 0;
+      const d = String(brick.date || '').split('T')[0];
+      const txt = ((brick.title || '') + ' ' + (brick.desc || '')).toLowerCase();
+      const fbBase = cleanUrl(state.config?.firebaseUrl);
+      let changed = 0;
+      ['run', 'bike'].forEach(sport => {
+        const wants = sport === 'run' ? /trote|corrida|run/.test(txt) : /bike|ciclismo|ride/.test(txt);
+        if (!wants) return;
+        const cands = state.workouts.filter(w => w !== brick && brickSportOf(w) === sport
+          && (w.status === 'completed' || w.status === 'partial')
+          && String(w.date || '').split('T')[0] === d);
+        if (!cands.length) return;
+        const parts = Array.isArray(brick.brickParts) ? brick.brickParts : [];
+        const part = parts.find(x => x.sport === sport);
+        const brickStart = workoutStartMin(brick);
+        const presc = brickPrescribedLeg(brick, sport);
+        const scored = cands.map(w => {
+          const st = workoutStartMin(w);
+          const km = brickLegDistKm(w, sport);
+          const min = Number(w.actualMin) || (Number(w.actualSec) ? Number(w.actualSec) / 60 : null);
+          const sameId = part?.intervalsId != null && w.intervalsId != null && String(w.intervalsId) === String(part.intervalsId);
+          // Tarde distante da transicao = segundo treino legitimo,
+          // salvo copia exata da perna ja reconstruida (mesmo id).
+          const afternoon = st != null && st >= 15 * 60 && (brickStart == null || brickStart < 13 * 60);
+          let score = 0;
+          if (sameId) score += 100;
+          if (st != null && st < 13 * 60) score += 40;
+          if (st == null) score += 25;
+          if (presc.km != null && km != null) score += Math.max(0, 30 - Math.abs(km - presc.km) * 10);
+          if (presc.min != null && min != null) score += Math.max(0, 20 - Math.abs(min - presc.min));
+          if (w.avulso) score += 5; // avulso em dia de brick e a perna disfarcada
+          return { w, st, km, min, sameId, afternoon, score };
+        }).filter(x => x.sameId || !x.afternoon)
+          .sort((a, b) => b.score - a.score);
+        if (!scored.length) return;
+        // Sem horario e varias candidatas: so absorve a melhor casa;
+        // as demais ficam. Com horario de manha idem (uma perna so).
+        const pick = scored[0];
+        const dup = pick.w;
+        const newPart = { intervalsId: dup.intervalsId || part?.intervalsId || null, sport,
+          actualMin: dup.actualMin || part?.actualMin || null,
+          actualSec: dup.actualSec || part?.actualSec || null,
+          distKm: pick.km ?? part?.distKm ?? null,
+          hrAvg: dup.hrAvg ?? part?.hrAvg ?? null, hrMax: dup.hrMax ?? part?.hrMax ?? null,
+          cal: dup.cal ?? part?.cal ?? null, tss: dup.tss ?? part?.tss ?? null,
+          startLocal: dup.startLocal || part?.startLocal || null };
+        brick.brickParts = [...parts.filter(x => x.sport !== sport), newPart]
+          .sort((a, b) => (a.sport === 'bike' ? 0 : 1) - (b.sport === 'bike' ? 0 : 1));
+        if (sport === 'bike' && newPart.distKm != null) brick.brickBkm = newPart.distKm;
+        if (sport === 'run' && newPart.distKm != null) brick.brickRkm = newPart.distKm;
+        // Check-in/sensacao da perna nao se perde se o brick nao tem.
+        if (!brick.feeling && dup.feeling) brick.feeling = dup.feeling;
+        if (brick.rpe == null && dup.rpe != null) brick.rpe = dup.rpe;
+        if (brick.knee == null && dup.knee != null) brick.knee = dup.knee;
+        tombstoneWorkout(dup);
+        state.workouts = state.workouts.filter(w => w !== dup);
+        if (fbBase && dup.id) fetch(`${fbBase}/treinos/${encodeURIComponent(dup.id)}.json`, { method: 'DELETE' }).catch(() => {});
+        changed++;
+      });
+      if (changed) {
+        const parts = Array.isArray(brick.brickParts) ? brick.brickParts : [];
+        const bikeP = parts.find(x => x.sport === 'bike'), runP = parts.find(x => x.sport === 'run');
+        if (bikeP?.distKm != null && runP?.distKm != null)
+          brick.distKm = Number((Number(bikeP.distKm) + Number(runP.distKm)).toFixed(2));
+        if (bikeP && runP) {
+          const secs = parts.reduce((a, x) => a + (Number(x.actualSec) || (Number(x.actualMin) || 0) * 60), 0);
+          if (secs) { brick.actualSec = Math.round(secs); brick.actualMin = Math.max(1, Math.round(secs / 60)); }
+          const tsss = parts.map(x => x.tss).filter(v => v != null);
+          if (tsss.length) brick.tss = Math.round(tsss.reduce((a, b) => a + Number(b), 0));
+        }
+        if (brick.status === 'planned') brick.status = 'completed';
+        normalizeBrickLegs(brick);
+        brick.updatedAt = Date.now();
+        if (fbBase && brick.id) fetch(`${fbBase}/treinos/${encodeURIComponent(brick.id)}.json`,
+          { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(brick) }).catch(() => {});
+      }
+      return changed;
+    }
     function repairBrickMisassignment() {
+      // v47: perna por definicao primeiro (nao depende de soma/horario/id).
+      let changedV47 = 0;
+      state.workouts.filter(w => w.sport === 'brick').forEach(b => { changedV47 += absorbBrickLegByDefinition(b); });
+      if (changedV47) saveState();
       let changed = 0;
       const today = localISO();
       // v27: brick ja fundido (completed + brickParts) tambem absorve as
@@ -7133,7 +7259,33 @@
               if (isBrickGhost(brick, ghost)) { skipActIds.add(String(a.id)); tombstoneWorkout({ id: 'icu-' + a.id, intervalsId: a.id }); }
             });
             const bikeA = norm.find(x => x.sp === 'bike'), runA = norm.find(x => x.sp === 'run');
-            if (!bikeA || !runA) return;
+            if (!bikeA || !runA) {
+              // v47: uma perna so no sync (a outra ja esta no brick) funde igual.
+              const single = runA || bikeA;
+              if (single && (brick.status === 'completed' || brick.status === 'partial')) {
+                const stMin = workoutStartMin({ startLocal: single.a.start_date_local || null });
+                if (stMin == null || stMin < 15 * 60) {
+                  const a = single.a;
+                  absorbBrickLegByDefinition(Object.assign(brick, {})); // garante estado coerente
+                  const part = { intervalsId: a.id, sport: single.sp,
+                    actualMin: Math.max(1, Math.round(Number(a.moving_time || a.elapsed_time || 0) / 60)),
+                    actualSec: Number(a.moving_time || a.elapsed_time || 0) || null,
+                    distKm: a.distance ? Number((a.distance / 1000).toFixed(2)) : null,
+                    hrAvg: a.average_heartrate ? Math.round(a.average_heartrate) : null,
+                    hrMax: a.max_heartrate ? Math.round(a.max_heartrate) : null,
+                    cal: a.calories != null ? Math.round(a.calories) : null,
+                    tss: a.icu_training_load ? Math.round(a.icu_training_load) : null,
+                    startLocal: a.start_date_local || null };
+                  const others = (Array.isArray(brick.brickParts) ? brick.brickParts : []).filter(x => x.sport !== single.sp);
+                  mergeBrickParts(brick, [...others, part]);
+                  if (single.sp === 'run' && part.distKm != null) brick.brickRkm = part.distKm;
+                  if (single.sp === 'bike' && part.distKm != null) brick.brickBkm = part.distKm;
+                  skipActIds.add(String(a.id)); matched++; cnt++;
+                  if (fb) fetch(`${fb}/treinos/${encodeURIComponent(brick.id)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(brick) }).catch(()=>{});
+                }
+              }
+              return;
+            }
             const partOf = ({ a, sp }) => ({ intervalsId: a.id, sport: sp,
               actualMin: Math.max(1, Math.round(Number(a.moving_time || a.elapsed_time || 0) / 60)), actualSec: Number(a.moving_time || a.elapsed_time || 0) || null,
               distKm: a.distance ? Number((a.distance / 1000).toFixed(2)) : null,
@@ -7148,7 +7300,7 @@
           });
           for (const a of acts) {
             if (skipActIds.has(String(a.id))) continue;
-            if (isTombstoned('icu-' + a.id, a.id) && !state.workouts.some(w => w.sport === 'brick' && Array.isArray(w.brickParts) && w.brickParts.some(x => String(x.intervalsId) === String(a.id)))) continue; // v29 lapide
+            if (isTombstoned('icu-' + a.id, a.id)) continue; // v47: lapidado nao volta, nem perna de brick (dado ja esta em brickParts)
             if (!a?.id) continue;
             const sec = Number(a.moving_time || a.elapsed_time || 0);
             if (sec < 60) continue; // v36: desaquecimento/aquecimento curto e parte da sessao, nao lixo
@@ -7218,7 +7370,7 @@
             if (fb) fetch(`${fb}/treinos/${encodeURIComponent(nw.id)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(nw) }).catch(()=>{});
           }
         }
-        const deduped = dedupeWorkouts(); repairBrickMisassignment(); groupSplitSessions(); // v27+v36
+        const deduped = dedupeWorkouts(); repairBrickMisassignment(); groupSplitSessions(); repairBrickMisassignment(); // v27+v36+v47
         if (wRes.ok) {
           const wells = await wRes.json();
           if (Array.isArray(wells)) wells.forEach(w => {
@@ -7308,7 +7460,7 @@
         }); }
         purgeTombstonedWorkouts(); // v35
         if (r3 && r3.ok) { const d = await r3.json(); if (d) { const remote = Array.isArray(d) ? d : Object.values(d); remote.forEach(g => { if (!g?.id) return; const i = state.gear.findIndex(x=>x.id===g.id); if (i>=0) { if (newerWins(state.gear[i], g)) state.gear[i]=g; } else state.gear.push(g); }); } }
-        dedupeWorkouts(); repairBrickMisassignment(); groupSplitSessions(); // v25+v36
+        dedupeWorkouts(); repairBrickMisassignment(); groupSplitSessions(); repairBrickMisassignment(); // v25+v36+v47
         // v43: une calibracao remota (amostras por data), aprende do
         // historico que chegou e devolve a uniao — aparelho novo herda.
         if (r5 && r5.ok) { try { mergeCalibration(await r5.json()); } catch {} }
@@ -7445,6 +7597,7 @@
       repairBrickMisassignment(); // v28: invariante — brick fundido nunca coexiste com as pernas soltas, venha o dado de onde vier (abertura, Firebase, Intervals, manual, importacao)
       groupSplitSessions(); // v36: invariante — sessao dividida fundida nunca coexiste com as partes soltas, venha o dado de onde vier
       reconcileMatches(); // v37: conferencia planejado x entregue + avulso
+      repairBrickMisassignment(); // v47: perna marcada avulso na conferencia e absorvida na mesma passada
       normalizeWorkoutWeeks(); // v37: semana sempre da data, sem teto
       updateConnectionsUI(); renderDashboard(); renderReadinessTab(); renderCalendar();
       renderPerformanceTab(); calcRaceSim(); renderGearList(); renderChat();
@@ -7456,6 +7609,7 @@
       repairBrickMisassignment(); // v25: corrige brick ja gravado errado
       groupSplitSessions(); // v36: funde sessao dividida ja gravada em partes
       reconcileMatches(); // v37: conferencia/avulso do que ja estava gravado
+      repairBrickMisassignment(); // v47: idem na abertura
       beginSyncGate(configuredSyncSources()); // v44: portao desde a abertura
       document.getElementById('theme-text').textContent = state.config.dark ? 'Modo claro' : 'Modo escuro';
       setViewMode(state.config.focusMode !== false);
