@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
   <!-- v44: portao de sincronizacao — BioCharge/ATL/CTL/prontidao/previsao do dia so sao deduzidos apos Firebase+Intervals (configurados) concluirem; antes disso tela mostra aguardando sincronizacao, resto abre normal, correcao manual nunca bloqueada; falha/timeout/sem configuracao calcula rotulado sem sincronizacao completa; previsao parcial fora do erro medio. Volume da semana planejado/feito em h/min (195 min = 3h15min). -->
-  <!-- v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
+  <!-- v45: Ajustar o dia (proposta antes de aplicar, original preservado, desfazer, sem divida), check-in pos-treino (esforco 1-10, sensacao, dor/joelho; historico/modal/Copiar semana) e Metas do dia derivadas do plano real. v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
   <!-- v36: sessao dividida no relogio (aquecimento/principal/desaquecimento como atividades separadas da mesma modalidade, proximas no tempo) vira UMA sessao com sessionParts somadas (duracao min:seg, distancia, FC ponderada, zonas, cal/TSS), casada com o planejado do dia; parte principal nunca some nem e sobrescrita no sync do Intervals; invariante em abertura/render/Firebase/Intervals/manual/import reabsorve partes que voltam sem duplicar soma (lapides); 2 treinos legitimos bem separados (manha/tarde) e brick intactos. -->
   <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
   <!-- v32: painel de volume semanal (planejado x feito por modalidade, zonas, barra fixa e remador; semana seg-dom com navegacao; sem dado nunca inventado; brick pelas pernas sem duplicar). -->
@@ -832,6 +832,22 @@
         transition-duration:.001ms !important;
       }
     }
+
+    /* v45 */
+    .v45-adjust{border:2px solid #000;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;background:#fff}
+    .v45-reasons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .v45-reason{min-height:44px;border:1.5px solid #000;border-radius:12px;background:#fff;color:#000;font-weight:800;font-size:13px;box-shadow:0 3px 0 #000;cursor:pointer;padding:8px}
+    .v45-reason.active{background:#000;color:#fff}
+    .v45-proposal{border:1.5px dashed #000;border-radius:12px;padding:11px;background:#FAFAFA;font-size:13px;line-height:1.5}
+    .v45-goals{display:flex;flex-direction:column;gap:8px}
+    .v45-goal{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid #000;border-radius:12px;background:#fff;color:#000;padding:10px 12px;font-size:14px;font-weight:700;box-shadow:0 3px 0 #000;cursor:pointer;min-height:46px}
+    .v45-goal .box{flex:0 0 24px;width:24px;height:24px;border:2px solid #000;border-radius:7px;display:grid;place-items:center;font-weight:900}
+    .v45-goal.done{background:#000;color:#fff}.v45-goal.done .box{background:#fff;color:#000}
+    .v45-check{display:flex;flex-direction:column;gap:9px;border:1.5px solid #000;border-radius:14px;padding:12px;background:#fff}
+    .v45-chips{display:flex;flex-wrap:wrap;gap:5px}
+    .v45-chip{min-width:38px;min-height:38px;padding:6px 10px;border-radius:99px;border:1.5px solid #000;background:#fff;color:#000;font-weight:800;box-shadow:0 2px 0 #000;cursor:pointer}
+    .v45-chip.active{background:#000;color:#fff}
+    @media(max-width:420px){.v45-reasons{grid-template-columns:1fr 1fr}.v45-chip{min-width:34px;padding:6px 8px}}
   </style>
 </head>
 <body>
@@ -932,6 +948,7 @@
             <div class="card-hero stack" id="focus-mission-card"></div>
 
             <div id="today-workout-card"></div>
+            <div id="day-goals-box"></div>
 
             <div id="weekly-volume-box"></div>
 
@@ -1475,7 +1492,8 @@
           <div id="m-steps-list" style="display:flex; flex-direction:column;"></div>
         </div>
         <!-- v16 — Notas do treino (dicas do treinador). -->
-        <div id="m-notes-wrap" style="margin-top:12px;"></div>
+        <div id="m-postcheckin-wrap" style="margin-top:12px;"></div>
+          <div id="m-notes-wrap" style="margin-top:12px;"></div>
         <div class="m-sec"><div class="m-sec-lbl">Previsto · Feito</div>
         <div id="m-compare" class="m-compare">
           <div class="m-cmp"><div class="m-cmp-lbl">Previsto</div><div class="m-cmp-val" id="m-cmp-plan">—</div><div class="m-cmp-sub" id="m-cmp-plan-sub"></div></div>
@@ -1909,7 +1927,8 @@
       },
       chat: [{ role: 'model', text: 'Pode perguntar.' }],
       calWeek: 1,
-      matchPrefs: {}, // v37: regra aprendida de casamento planejado x entregue
+      matchPrefs: {}, // v37
+      dayGoals: null, // v45: {date, checked:{}, updatedAt}: regra aprendida de casamento planejado x entregue
     };
 
     let rdFormSubj = { soreness: 2, energy: 4, stress: 2, mood: 4 };
@@ -1954,6 +1973,7 @@
           state.debts = []; // v42: dividas antigas ignoradas/purgadas
           if (Array.isArray(p.deletedWorkoutIds)) state.deletedWorkoutIds = p.deletedWorkoutIds;
           if (p.matchPrefs && typeof p.matchPrefs === 'object') state.matchPrefs = p.matchPrefs;
+          if (p.dayGoals && typeof p.dayGoals === 'object') state.dayGoals = p.dayGoals; // v45
           state.config = { ...state.config, ...(p.config || {}) };
           if (p.chat?.length) state.chat = p.chat;
         } else {
@@ -3530,6 +3550,192 @@
       return Math.round((pts / list.length) * 100);
     }
 
+
+    /* ===== v45 — Ajustar o dia, check-in pós-treino, metas do dia =====
+       Funções de cálculo puras entre marcadores (teste sem DOM).
+       Regras: proposta antes de aplicar; original preservado; desfazer;
+       nunca cria dívida/compensação; feito/parcial nunca é alterado. */
+    /* V45-CALC-START */
+    const ADJUST_REASONS = [
+      { key: 'pouco_tempo', label: 'Pouco tempo' },
+      { key: 'cansado', label: 'Cansado' },
+      { key: 'dor', label: 'Dor / joelho' },
+      { key: 'viagem', label: 'Viagem / sem equipamento' }
+    ];
+    function adjustProposalFor(w, reason) {
+      if (!w || w.status !== 'planned') return null;
+      const orig = Math.max(15, Number(w.planMin) || 45);
+      const base = { reason, sport: w.sport, title: w.title, planMin: orig,
+        desc: w.desc || '', zone: w.zone || null, targetMaxHr: w.targetMaxHr || null };
+      if (reason === 'pouco_tempo') {
+        const mins = Math.max(20, Math.min(45, Math.round(orig * 0.65)));
+        return { ...base, label: 'Pouco tempo', planMin: mins,
+          desc: `[Ajuste: pouco tempo — versão curta, manter bloco principal, cortar aquecimento/desaquecimento] ` + base.desc,
+          changeText: `${orig} → ${mins} min, mantendo o bloco principal` };
+      }
+      if (reason === 'cansado') {
+        const mins = Math.max(25, Math.round(orig * 0.75));
+        return { ...base, label: 'Cansado', planMin: mins, zone: 'Z1-Z2', targetMaxHr: 132,
+          desc: `[Ajuste: cansado — -25% e leve, teto FC 132] ` + base.desc,
+          changeText: `${orig} → ${mins} min, leve (Z1-Z2, teto FC 132)` };
+      }
+      if (reason === 'dor') {
+        if (w.sport === 'run' || w.sport === 'brick')
+          return { ...base, label: 'Dor / joelho', sport: 'bike', title: 'Bike leve (sem impacto)',
+            planMin: 30, zone: 'Z1-Z2', targetMaxHr: 132,
+            desc: `[Ajuste: dor/joelho — sem impacto] Bike leve 30 min Z1-Z2 ou mobilidade. Original: ${w.title}.`,
+            changeText: 'corrida → bike leve 30 min, sem impacto' };
+        return { ...base, label: 'Dor / joelho', sport: 'strength', title: 'Mobilidade e isometria (sem impacto)',
+          planMin: 25, zone: 'Z1', targetMaxHr: 120,
+          desc: `[Ajuste: dor/joelho — sem impacto] Mobilidade 25 min. Original: ${w.title}.`,
+          changeText: 'treino → mobilidade 25 min, sem impacto' };
+      }
+      if (reason === 'viagem') {
+        return { ...base, label: 'Viagem / sem equipamento', sport: 'strength',
+          title: 'Mobilidade + core (sem equipamento)', planMin: 25, zone: 'Z1', targetMaxHr: 125,
+          desc: `[Ajuste: viagem/sem equipamento] Mobilidade, core e isometria 25 min, peso corporal. Original: ${w.title}.`,
+          changeText: 'treino → mobilidade + core 25 min, sem equipamento' };
+      }
+      return null;
+    }
+    function applyDayAdjustment(w, proposal, now) {
+      if (!w || !proposal || w.status !== 'planned') return false;
+      if (!w.dayAdjust || !w.dayAdjust.original) {
+        w.dayAdjust = { original: { title: w.title, sport: w.sport, planMin: w.planMin,
+          desc: w.desc || '', zone: w.zone || null, targetMaxHr: w.targetMaxHr || null,
+          estTss: w.estTss || null } };
+      }
+      w.dayAdjust.reason = proposal.reason; w.dayAdjust.label = proposal.label;
+      w.dayAdjust.changeText = proposal.changeText;
+      w.dayAdjust.appliedAt = now || Date.now();
+      w.title = proposal.title; w.sport = proposal.sport; w.planMin = proposal.planMin;
+      w.desc = proposal.desc; w.zone = proposal.zone; w.targetMaxHr = proposal.targetMaxHr;
+      w.deviationReason = 'Ajuste: ' + proposal.label;
+      w.updatedAt = now || Date.now();
+      return true;
+    }
+    function undoDayAdjustment(w, now) {
+      if (!w || !w.dayAdjust || !w.dayAdjust.original || w.status !== 'planned') return false;
+      const o = w.dayAdjust.original;
+      w.title = o.title; w.sport = o.sport; w.planMin = o.planMin; w.desc = o.desc;
+      w.zone = o.zone; w.targetMaxHr = o.targetMaxHr; w.estTss = o.estTss;
+      w.deviationReason = ''; delete w.dayAdjust; w.updatedAt = now || Date.now();
+      return true;
+    }
+    function setPostCheckin(w, field, val, now) {
+      if (!w || !['rpe','feeling','pain'].includes(field)) return false;
+      if (field === 'rpe') { const n = Number(val); if (!(n >= 1 && n <= 10)) return false; w.rpe = n; }
+      if (field === 'pain') { const n = Number(val); if (!(n >= 0 && n <= 10)) return false; w.pain = n; }
+      if (field === 'feeling') { if (!['Bem','Normal','Quebrado'].includes(val)) return false; w.feeling = val; }
+      w.postCheckinAt = now || Date.now(); w.updatedAt = now || Date.now();
+      return true;
+    }
+    function postCheckinLine(w) {
+      if (!w) return '';
+      const p = [];
+      if (w.rpe != null) p.push('esforço ' + w.rpe + '/10');
+      if (w.feeling) p.push('sensação: ' + String(w.feeling).toLowerCase());
+      if (w.pain != null) p.push('dor/joelho ' + w.pain + '/10');
+      return p.join(' · ');
+    }
+    function dayGoalsFor(workouts, dateISO, entry, evTotal) {
+      const list = (workouts || []).filter(w => String(w.date || '').split('T')[0] === dateISO && w.status !== 'skipped')
+        .sort((a,b) => String(a.startLocal || '').localeCompare(String(b.startLocal || '')));
+      const goals = [];
+      list.slice(0, 2).forEach((w, i) => goals.push({
+        id: 'treino-' + w.id, label: (i === 0 ? 'Treino: ' : '2º treino: ') + (w.title || 'Treino'),
+        autoDone: w.status === 'completed' || w.status === 'partial' }));
+      const txt = list.map(w => (w.title || '') + ' ' + (w.desc || '')).join(' ').toLowerCase();
+      if (/barra|remador/.test(txt) && goals.length < 4)
+        goals.push({ id: 'barra-remador', label: 'Barra / remador do plano', autoDone: false });
+      const knee = entry && entry.knee != null ? Number(entry.knee) : null;
+      if (((evTotal != null && evTotal < 60) || (knee != null && knee >= 4)) && goals.length < 4)
+        goals.push({ id: 'recuperacao', label: 'Mobilidade leve 15 min', autoDone: false });
+      return goals.slice(0, 4);
+    }
+    /* V45-CALC-END */
+
+    let adjustPanel = { workoutId: null, reason: null };
+    function openAdjustDay(id) {
+      adjustPanel = { workoutId: id, reason: null }; renderTodayWorkoutCard();
+      document.getElementById('today-workout-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function chooseAdjustReason(id, reason) { adjustPanel = { workoutId: id, reason }; renderTodayWorkoutCard(); }
+    function cancelAdjustDay() { adjustPanel = { workoutId: null, reason: null }; renderTodayWorkoutCard(); }
+    function confirmAdjustDay(id) {
+      const w = state.workouts.find(x => x.id === id);
+      const p = w && adjustProposalFor(w, adjustPanel.reason);
+      if (!p || !applyDayAdjustment(w, p)) { toast('Não deu para ajustar.', 'err'); return; }
+      adjustPanel = { workoutId: null, reason: null };
+      saveState(); pushWorkoutToFirebase(w); renderAll();
+      toast('Dia ajustado. Sem dívida, sem compensação.', 'ok');
+    }
+    function undoAdjustDay(id) {
+      const w = state.workouts.find(x => x.id === id);
+      if (!w || !undoDayAdjustment(w)) return;
+      saveState(); pushWorkoutToFirebase(w); renderAll(); toast('Original restaurado.', 'ok');
+    }
+    function renderAdjustDayHTML(w) {
+      if (!w || w.status !== 'planned' || (w.date || '').split('T')[0] !== localISO()) return '';
+      const applied = w.dayAdjust && w.dayAdjust.original ? `
+        <div class="v45-proposal"><strong>Ajustado: ${esc(w.dayAdjust.label)}</strong> · ${esc(w.dayAdjust.changeText)}<br>
+        <span style="color:var(--text-secondary);">Original: ${esc(w.dayAdjust.original.title)} · ${w.dayAdjust.original.planMin} min</span>
+        <div style="margin-top:8px;"><button class="btn-3d btn-3d-light btn-3d-sm" onclick="undoAdjustDay('${w.id}')">Desfazer ajuste</button></div></div>` : '';
+      if (adjustPanel.workoutId !== w.id)
+        return applied + `<button class="btn-3d btn-3d-light" style="width:100%;" onclick="openAdjustDay('${w.id}')">Ajustar o dia</button>`;
+      const p = adjustPanel.reason ? adjustProposalFor(w, adjustPanel.reason) : null;
+      return applied + `<div class="v45-adjust">
+        <div class="flex-between"><strong>Ajustar o dia</strong><button class="btn-3d btn-3d-light btn-3d-sm" onclick="cancelAdjustDay()">Fechar</button></div>
+        <div class="v45-reasons">${ADJUST_REASONS.map(r =>
+          `<button type="button" class="v45-reason ${adjustPanel.reason===r.key?'active':''}" onclick="chooseAdjustReason('${w.id}','${r.key}')">${r.label}</button>`).join('')}</div>
+        ${p ? `<div class="v45-proposal"><strong>Proposta:</strong> ${esc(p.title)} · ${p.planMin} min<br>${esc(p.changeText)}.<br>
+          <span style="color:var(--text-secondary);">Original fica guardado. Sem dívida nem compensação.</span>
+          <div class="flex-wrap" style="margin-top:10px;">
+            <button class="btn-3d btn-3d-dark" onclick="confirmAdjustDay('${w.id}')">Aplicar</button>
+            <button class="btn-3d btn-3d-light" onclick="cancelAdjustDay()">Manter original</button>
+          </div></div>` : '<div style="font-size:13px;color:var(--text-secondary);">Escolhe o motivo. Nada muda sem você aplicar.</div>'}
+      </div>`;
+    }
+    function renderPostCheckinHTML(w) {
+      if (!w || !(w.status === 'completed' || w.status === 'partial')) return '';
+      const chip = (field, val, label) => `<button type="button" class="v45-chip ${w[field]===val?'active':''}" onclick="setExpressVal('${w.id}','${field}',${typeof val==='string'?`'${val}'`:val})">${label}</button>`;
+      return `<div class="v45-check">
+        <strong style="font-size:14px;">Check-in pós-treino</strong>
+        <div><div class="label">Esforço percebido (1–10)</div><div class="v45-chips">${[1,2,3,4,5,6,7,8,9,10].map(v=>chip('rpe',v,v)).join('')}</div></div>
+        <div><div class="label">Como se sentiu</div><div class="v45-chips">${['Bem','Normal','Quebrado'].map(v=>chip('feeling',v,v)).join('')}</div></div>
+        <div><div class="label">Dor / joelho (0–10, opcional)</div><div class="v45-chips">${[0,1,2,3,4,5,6,7,8,9,10].map(v=>chip('pain',v,v)).join('')}</div></div>
+        ${postCheckinLine(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);">${esc(postCheckinLine(w))} · salvo</div>` : ''}
+      </div>`;
+    }
+    function pushDayGoalsToFirebase() {
+      const base = cleanUrl(state.config.firebaseUrl);
+      if (base && state.dayGoals?.date)
+        fetch(`${base}/metasDia/${encodeURIComponent(state.dayGoals.date)}.json`, { method: 'PUT',
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state.dayGoals) }).catch(() => {});
+    }
+    function toggleDayGoal(id) {
+      const today = localISO();
+      if (!state.dayGoals || state.dayGoals.date !== today) state.dayGoals = { date: today, checked: {} };
+      state.dayGoals.checked[id] = !state.dayGoals.checked[id];
+      state.dayGoals.updatedAt = Date.now();
+      saveState(); pushDayGoalsToFirebase(); renderDayGoals();
+    }
+    function renderDayGoals(evTotal) {
+      const box = document.getElementById('day-goals-box'); if (!box) return;
+      const today = localISO();
+      const entry = (state.readiness || []).find(r => r.date === today) || null;
+      const goals = dayGoalsFor(state.workouts, today, entry, evTotal != null ? evTotal : renderDayGoals._ev);
+      if (!goals.length) { box.innerHTML = ''; return; }
+      const checked = (state.dayGoals && state.dayGoals.date === today) ? (state.dayGoals.checked || {}) : {};
+      const doneN = goals.filter(g => g.autoDone || checked[g.id]).length;
+      box.innerHTML = `<div class="card stack" style="gap:10px;">
+        <div class="flex-between"><div class="card-title">Metas do dia</div><span class="badge mono">${doneN}/${goals.length}</span></div>
+        <div class="v45-goals">${goals.map(g => { const done = g.autoDone || !!checked[g.id];
+          return `<button type="button" class="v45-goal ${done?'done':''}" onclick="toggleDayGoal('${g.id}')" aria-pressed="${done}">
+            <span class="box">${done?'✓':''}</span><span>${esc(g.label)}</span></button>`; }).join('')}</div>
+      </div>`;
+    }
+
     function renderMissionCard(latestRd, ev, gated = false) {
       const box = document.getElementById('focus-mission-card');
       if (!box) return;
@@ -3571,12 +3777,7 @@
         </div>
         ${renderHeroToday(ev, gated)}
         ${missionHtml}
-        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-          <span class="kicker mono" style="margin-right:4px;">Imprevisto</span>
-          <button type="button" class="imprevisto-chip" onclick="applyImprevisto('bad_sleep')">Dormi mal</button>
-          <button type="button" class="imprevisto-chip" onclick="applyImprevisto('short_time')">Só 30 min</button>
-          <button type="button" class="imprevisto-chip" onclick="applyImprevisto('sick')">Gripe</button>
-        </div>`;
+        ${todayList[0] ? `<div><button type="button" class="imprevisto-chip" onclick="openAdjustDay('${todayList[0].id}')">Ajustar o dia</button></div>` : ''}`;
       // v42: render/sync com mesmo conteudo nao recria o hero (nao reinicia
       // arco/barras/contagem); conteudo novo substitui uma vez.
       if (box._v42HeroHtml !== heroHtml) { box.innerHTML = heroHtml; box._v42HeroHtml = heroHtml; }
@@ -3684,23 +3885,18 @@
       const box = document.getElementById('express-checkin-box');
       if (!box) return;
       const cutoff = localISO(new Date(Date.now() - 3 * 86400000));
-      const p = state.workouts.filter(w => w.status === 'completed' && (w.date || '') >= cutoff && (w.pain == null || w.rpe == null) && !w.expressDismissed).sort((a,b) => b.date.localeCompare(a.date))[0];
+      const p = state.workouts.filter(w => (w.status === 'completed' || w.status === 'partial') && (w.date || '') >= cutoff && (w.rpe == null || !w.feeling) && !w.expressDismissed).sort((a,b) => b.date.localeCompare(a.date))[0];
       if (!p) { box.innerHTML = ''; return; }
-      box.innerHTML = `
-        <div class="express-card">
+      box.innerHTML = `<div class="express-card">
           <div class="flex-between"><strong style="font-size:13px;">Depois do treino: ${esc(p.title)}</strong><button class="btn-3d btn-3d-light btn-3d-sm" onclick="dismissExpressCheckin('${p.id}')">Depois</button></div>
-          <div class="grid-2" style="gap:10px;">
-            <div><label class="label">Joelho (0–10)</label><div style="display:flex; gap:4px; flex-wrap:wrap;">${[0,1,2,3,4,5,6].map(v => `<button type="button" class="reason-chip mono ${p.pain===v?'active':''}" onclick="setExpressVal('${p.id}','pain',${v})">${v}</button>`).join('')}</div></div>
-            <div><label class="label">Esforço (2–10)</label><div style="display:flex; gap:4px; flex-wrap:wrap;">${[3,4,5,6,7,8,9].map(v => `<button type="button" class="reason-chip mono ${p.rpe===v?'active':''}" onclick="setExpressVal('${p.id}','rpe',${v})">${v}</button>`).join('')}</div></div>
-          </div>
+          ${renderPostCheckinHTML(p)}
         </div>`;
     }
 
     function setExpressVal(id, field, val) {
       const w = state.workouts.find(x => x.id === id);
       if (!w) return;
-      w[field] = val;
-      w.updatedAt = Date.now();
+      if (!setPostCheckin(w, field, val)) return;
       autoLogGearForWorkout(w);
       saveState();
       const base = cleanUrl(state.config.firebaseUrl);
@@ -3789,6 +3985,8 @@
         <div class="mono" style="font-size:11px; color:var(--text-muted);">${meta}</div>
         ${(() => { const n = renderCoachNotesHTML(w, 2); return n ? `<div><div class="m-sec-lbl" style="margin-bottom:6px;">Notas do treino</div>${n}</div>` : ''; })()}
         ${gatedToday ? `<div class="banner banner-amber" style="font-size:12px;">Falta o BioCharge da manhã.</div>` : ''}
+        ${renderAdjustDayHTML(w)}
+        ${done ? renderPostCheckinHTML(w) : ''}
         <div class="flex-between" style="flex-wrap:wrap;">
           <span class="mono" style="font-size:11px;">${done ? 'Registrado' : (w.status === 'planned' ? 'Pendente' : esc(w.status))}</span>
           <button class="btn-3d btn-3d-dark" onclick="openWorkoutModal('${w.id}')">${done ? 'Ver treino' : 'Registrar treino'}</button>
@@ -4368,6 +4566,7 @@
       if (hl) { const h = waiting ? { main: 'Aguardando sincronização…', sub: derivedStampLabel() } : dashHeadlineText(todayEntry, ev, gated); hl.innerHTML = `${esc(h.main)}<span class="hl-sub">${esc(h.sub)}</span>`; }
       renderSourcesCard();
       renderTodayWorkoutCard();
+      renderDayGoals._ev = ev ? ev.total : null; renderDayGoals(ev ? ev.total : null);
       renderExpressCheckin();
       renderActionAlertBox();
       renderThermometer703();
@@ -5310,6 +5509,8 @@
       }
       document.getElementById('m-steps-list').innerHTML = renderWorkoutStepsHTML(w, true);
       // v16 — Notas do treino (dicas do treinador) + diagramas dos exercícios.
+      const mPost = document.getElementById('m-postcheckin-wrap');
+      if (mPost) mPost.innerHTML = (w.dayAdjust?.original ? `<div class="v45-proposal" style="margin-bottom:10px;"><strong>Ajustado: ${esc(w.dayAdjust.label)}</strong> · ${esc(w.dayAdjust.changeText)}<br><span style="color:var(--text-secondary);">Original: ${esc(w.dayAdjust.original.title)} · ${w.dayAdjust.original.planMin} min</span></div>` : '') + renderPostCheckinHTML(w);
       const mNotes = document.getElementById('m-notes-wrap');
       if (mNotes) {
         const notesHtml = renderCoachNotesHTML(w);
@@ -5336,6 +5537,7 @@
       document.getElementById('m-cmp-done').textContent = '—'; document.getElementById('m-cmp-done-sub').textContent = 'Ainda não feito';
       document.getElementById('m-steps-list').innerHTML = '<div style="color:var(--text-muted);">—</div>';
       const mNotes2 = document.getElementById('m-notes-wrap'); if (mNotes2) mNotes2.innerHTML = '';
+      const mPost2 = document.getElementById('m-postcheckin-wrap'); if (mPost2) mPost2.innerHTML = '';
       document.getElementById('wf-del-btn').classList.add('hidden'); document.getElementById('workout-modal').classList.add('open');
     }
 
@@ -5385,6 +5587,7 @@
         sessionParts: old?.sessionParts, brickParts: old?.brickParts,
         matchCheck: old?.matchCheck, matchPending: old?.matchPending,
         avulso: old?.avulso, plannedLinked: old?.plannedLinked,
+        feeling: old?.feeling, dayAdjust: old?.dayAdjust, postCheckinAt: old?.postCheckinAt,
         userMarkedPartial: status === 'partial', // v38: parcial a mao nao e desfeito pela regua
         unmatchedCandidate: (!old && (status === 'completed' || status === 'partial')) ? true : old?.unmatchedCandidate
       };
@@ -5470,7 +5673,7 @@
         return `<tr onclick="openWorkoutModal('${w.id}')" style="cursor:pointer;">
           <td class="mono"><strong>${fmtDate(w.date)}</strong></td>
           <td style="font-weight:700;color:${m.color};">${m.label}</td>
-          <td><div style="font-weight:700;">${esc(w.title)}</div>${sessionPartsLabel(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(sessionPartsLabel(w))}</div>` : ''}${matchLineHTML(w)}${matchPendingHTML(w)}<div class="flex-wrap" style="margin-top:2px;"><span class="badge ${aud.badgeCls}">${aud.label}</span>${aud.score!=null&&aud.code!=='planned'?`<span class="score-pill ${aud.score>=85?'pill-good':aud.score>=60?'pill-warn':'pill-bad'}">${aud.score}/100</span>`:''}</div></td>
+          <td><div style="font-weight:700;">${esc(w.title)}</div>${sessionPartsLabel(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(sessionPartsLabel(w))}</div>` : ''}${matchLineHTML(w)}${matchPendingHTML(w)}${postCheckinLine(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(postCheckinLine(w))}</div>` : ''}<div class="flex-wrap" style="margin-top:2px;"><span class="badge ${aud.badgeCls}">${aud.label}</span>${aud.score!=null&&aud.code!=='planned'?`<span class="score-pill ${aud.score>=85?'pill-good':aud.score>=60?'pill-warn':'pill-bad'}">${aud.score}/100</span>`:''}</div></td>
           <td class="mono text-right">${hasDistance(w)?dist.toFixed(1)+' km':'—'}</td>
           <td class="mono text-right">${fmtDur(w)}</td>
           <td class="mono text-right">${pv}</td>
@@ -5692,7 +5895,8 @@
         const sp = (SPORT_META[w.sport] || {}).label || w.sport || 'Treino';
         if (w.avulso) return `Avulso (sem planejado): ${sp} — ${w.title || 'sem título'}`;
         const desc = String(w.desc || '').replace(/\s+/g, ' ').trim();
-        return `Planejado: ${sp} — ${w.title || 'sem título'} · ${w.planMin || 'sem dado'} min${w.zone ? ' · ' + w.zone : ''}${desc ? ' · ' + (desc.length > 220 ? desc.slice(0, 220) + '…' : desc) : ''}`;
+        const adj = w.dayAdjust ? ` · ajustado (${w.dayAdjust.label}: ${w.dayAdjust.changeText}; original: ${w.dayAdjust.original?.title} ${w.dayAdjust.original?.planMin} min)` : '';
+        return `Planejado: ${sp} — ${w.title || 'sem título'} · ${w.planMin || 'sem dado'} min${w.zone ? ' · ' + w.zone : ''}${adj}${desc ? ' · ' + (desc.length > 220 ? desc.slice(0, 220) + '…' : desc) : ''}`;
       };
       const doneLine = w => {
         if (w.status === 'skipped') return `Feito: PULADO${w.deviationReason ? ' · motivo: ' + w.deviationReason : ''}`;
@@ -5717,7 +5921,9 @@
         if (db.barra.reps != null) parts.push('barra ' + db.barra.reps + ' reps');
         if (db.remador.sec != null) parts.push('remador ' + db.remador.sec + 's');
         else if (db.remador.reps != null) parts.push('remador ' + db.remador.reps + ' reps');
-        if (w.pain != null) parts.push('joelho no treino ' + w.pain + '/10');
+        if (w.rpe != null) parts.push('esforço ' + w.rpe + '/10');
+        if (w.feeling) parts.push('sensação: ' + String(w.feeling).toLowerCase());
+        if (w.pain != null) parts.push('dor/joelho ' + w.pain + '/10');
         const reason = w.deviationReason || w.note || '';
         const conf = matchCheckLine(w);
         return `Feito: ${parts.join(' · ')}${reason ? ' · ' + reason : ''}${conf ? '\nConferência: ' + conf : ''}`;
@@ -6974,7 +7180,7 @@
       if (!base) { if (!silent) toast('Falta a URL do Firebase.', 'err'); return false; }
       if (!syncGate.pending.includes('Firebase') && syncGate.phase !== 'waiting') { beginSyncGate(['Firebase']); renderAll(); }
       try {
-        const [r1, r2, r3, r4, r5] = await Promise.all([fetch(`${base}/prontidao.json`), fetch(`${base}/treinos.json`), fetch(`${base}/gear.json`).catch(() => null), fetch(`${base}/lapides.json`).catch(() => null), fetch(`${base}/calibracao.json`).catch(() => null)]); // v43: calibracao sincronizada
+        const [r1, r2, r3, r4, r5, r6] = await Promise.all([fetch(`${base}/prontidao.json`), fetch(`${base}/treinos.json`), fetch(`${base}/gear.json`).catch(() => null), fetch(`${base}/lapides.json`).catch(() => null), fetch(`${base}/calibracao.json`).catch(() => null), fetch(`${base}/metasDia/${localISO()}.json`).catch(() => null)]); // v43+v45
         // v4 — newest-wins por updatedAt: um remoto MAIS VELHO nunca apaga
         // uma edição local mais nova; empate/sem carimbo prefere o local.
         const newerWins = (local, remote) => { const lTs = Number(local?.updatedAt) || 0, rTs = Number(remote?.updatedAt) || 0; return rTs > lTs || (rTs > 0 && !lTs); };
@@ -6999,6 +7205,8 @@
               if (local.matchPending && !w.matchPending && !w.matchCheck) w.matchPending = local.matchPending;
               if (local.avulso && w.avulso == null) w.avulso = local.avulso;
               if (local.plannedLinked && w.plannedLinked == null) w.plannedLinked = local.plannedLinked;
+              if (local.feeling && !w.feeling) w.feeling = local.feeling;
+              if (local.dayAdjust && !w.dayAdjust) w.dayAdjust = local.dayAdjust;
               state.workouts[localIdx] = w;
             }
           } else {
@@ -7017,6 +7225,7 @@
         // v43: une calibracao remota (amostras por data), aprende do
         // historico que chegou e devolve a uniao — aparelho novo herda.
         if (r5 && r5.ok) { try { mergeCalibration(await r5.json()); } catch {} }
+        if (r6 && r6.ok) { try { const mg = await r6.json(); if (mg && mg.date === localISO() && (Number(mg.updatedAt)||0) > (Number(state.dayGoals?.updatedAt)||0)) state.dayGoals = mg; } catch {} }
         try { learnFromHistory(); } catch {}
         saveState(); pushCalibrationToFirebase();
         gateSourceDone('Firebase', true);
