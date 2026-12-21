@@ -2714,6 +2714,8 @@
         return 'calculado às ' + prev + ' com dados de ' + (syncGate.prevDone.join(' + ') || 'dados locais');
       }
       const t = syncGate.finishedAt ? new Date(syncGate.finishedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+      if (syncGate.phase === 'done' && morningDataCompleteToday())
+        return 'dados de hoje completos · sincronizado às ' + t;
       if (syncGate.phase === 'done')
         return 'calculado às ' + t + ' com dados de ' + syncGate.done.join(' + ');
       const fontes = syncGate.done.length ? syncGate.done.join(' + ') : 'dados locais';
@@ -8104,6 +8106,7 @@
         if (sources.includes('Intervals')) await syncIntervalsIcu(true, true);
       } finally { clearTimeout(timer); }
       if (derivedWaiting()) { gateTimeout(); } // fonte nao respondeu no prazo
+      markMorningSyncDoneIfComplete(); // v55: completo -> para a verificacao do dia
       renderAll();
       applyAutoAdaptationFromReadiness();
       applyPostWorkoutAdaptation(); // v5 — reavalia após o 1º treino do dia
@@ -8118,11 +8121,40 @@
     // verifica se ja passou do intervalo. Sem animacao reiniciada:
     // renderAll nao chama animateCounts.
     const MORNING_SYNC = { startMin: 5 * 60, endMin: 10 * 60 + 30, everyMs: 2 * 60 * 1000 };
+    // v55 — parada inteligente (pedido do Igor): assim que os dados de
+    // hoje estao completos, a verificacao de 2 em 2 min para no dia,
+    // mesmo sendo 07:00. Criterio de completude: sono de hoje presente
+    // com fonte + sincronizacao completa concluida hoje (portao v44
+    // fechado, derivados deduzidos). VFC/FCR/respiracao NAO sao
+    // exigidos: campo que a fonte nao fornece nao trava o dia inteiro.
+    // Estado persistido em state.morningSyncDone {date, at}: vale so
+    // para o dia; amanha a janela retoma sozinha. Sync manual continua
+    // funcionando a qualquer hora e nao reinicia a verificacao.
+    function morningDataCompleteToday() {
+      const entry = todayReadinessEntry();
+      if (!entry) return false;
+      const sleep = totalSleepHrs(entry);
+      if (sleep === null || sleep <= 0 || !entry.sleepSource) return false;
+      if (syncGate.phase !== 'done' || !syncGate.finishedAt) return false;
+      return localISO(new Date(syncGate.finishedAt)) === localISO();
+    }
+    function morningSyncDoneToday() {
+      const d = state.morningSyncDone;
+      return !!(d && d.date === localISO() && d.at);
+    }
+    function markMorningSyncDoneIfComplete() {
+      if (morningSyncDoneToday()) return false;
+      if (!morningDataCompleteToday()) return false;
+      state.morningSyncDone = { date: localISO(), at: syncGate.finishedAt };
+      saveState();
+      return true;
+    }
     function inMorningSyncWindow(d = new Date()) {
       const mins = d.getHours() * 60 + d.getMinutes();
       return mins >= MORNING_SYNC.startMin && mins < MORNING_SYNC.endMin;
     }
     function morningSyncTick() {
+      if (morningSyncDoneToday()) return; // v55: dados de hoje completos, para no dia
       if (!inMorningSyncWindow()) return;
       if (document.visibilityState !== 'visible') return;
       if (_syncInFlight) return;
