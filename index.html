@@ -2662,7 +2662,8 @@
     // "sem sincronizacao completa", e a previsao fica parcial (fora do
     // erro medio do aprendizado).
     const syncGate = { phase: 'idle', pending: [], done: [], failed: [],
-      startedAt: null, finishedAt: null, timedOut: false };
+      startedAt: null, finishedAt: null, timedOut: false, background: false,
+      prevFinishedAt: null, prevPhase: null, prevDone: [] };
     function configuredSyncSources() {
       const out = [];
       try {
@@ -2671,7 +2672,15 @@
       } catch (e) {}
       return out;
     }
-    function beginSyncGate(sources) {
+    function beginSyncGate(sources, opts = {}) {
+      // v54: verificacao automatica da manha roda em segundo plano: os
+      // derivados ja calculados ficam na tela e so sao rededuzidos quando
+      // a sincronizacao completa termina (portao v44 intacto).
+      syncGate.background = !!opts.background && syncGate.finishedAt != null;
+      if (syncGate.background) {
+        syncGate.prevFinishedAt = syncGate.finishedAt;
+        syncGate.prevPhase = syncGate.phase; syncGate.prevDone = [...syncGate.done];
+      }
       syncGate.pending = [...sources]; syncGate.done = []; syncGate.failed = [];
       syncGate.startedAt = Date.now(); syncGate.finishedAt = null; syncGate.timedOut = false;
       syncGate.phase = sources.length ? 'waiting' : 'partial';
@@ -2693,10 +2702,17 @@
       // fecha o portao como completo e a tela recalcula com carimbo novo.
       try { renderAll(); } catch (e) {}
     }
-    function derivedWaiting() { return syncGate.phase === 'waiting'; }
-    function derivedPartial() { return syncGate.phase === 'partial' || syncGate.phase === 'idle'; }
+    function derivedWaiting() { return syncGate.phase === 'waiting' && !syncGate.background; }
+    function derivedPartial() { return (syncGate.phase === 'partial' || syncGate.phase === 'idle') && !(syncGate.background && syncGate.phase === 'waiting'); }
     function derivedStampLabel() {
       if (derivedWaiting()) return 'aguardando sincronização completa (' + syncGate.pending.join(' + ') + ')…';
+      if (syncGate.background && syncGate.phase === 'waiting') {
+        const prev = syncGate.prevFinishedAt ? new Date(syncGate.prevFinishedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+        // indicador discreto: so aparece se a verificacao demorar
+        if (Date.now() - (syncGate.startedAt || 0) > 4000)
+          return 'verificando atualização… · calculado às ' + prev + ' com dados de ' + (syncGate.prevDone.join(' + ') || 'dados locais');
+        return 'calculado às ' + prev + ' com dados de ' + (syncGate.prevDone.join(' + ') || 'dados locais');
+      }
       const t = syncGate.finishedAt ? new Date(syncGate.finishedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
       if (syncGate.phase === 'done')
         return 'calculado às ' + t + ' com dados de ' + syncGate.done.join(' + ');
@@ -7808,7 +7824,8 @@
       return changed;
     }
 
-    async function syncIntervalsIcu(silent = false) {
+    async function syncIntervalsIcu(silent = false, internal = false) {
+      if (!internal && typeof _syncInFlight !== 'undefined' && _syncInFlight) return false; // v54: sem sync concorrente
       persistConnectionInputs(); // v4: ID/chave digitados mas não salvos também valem
       const id = (state.config.intervalsAthleteId || '').trim();
       const key = (state.config.intervalsApiKey || '').trim();
@@ -8003,7 +8020,8 @@
       toast(`${ok} treino(s) enviado(s) ao Intervals.`, ok?'ok':'err');
     }
 
-    async function syncAllWithFirebase(silent = false) {
+    async function syncAllWithFirebase(silent = false, internal = false) {
+      if (!internal && typeof _syncInFlight !== 'undefined' && _syncInFlight) return false; // v54: sem sync concorrente
       persistConnectionInputs(); // v4: URL digitada mas não salva também vale
       const base = cleanUrl(state.config.firebaseUrl);
       if (!base) { if (!silent) toast('Falta a URL do Firebase.', 'err'); return false; }
@@ -8063,7 +8081,14 @@
       } catch { gateSourceDone('Firebase', false); renderAll(); if (!silent) toast('Erro no Firebase.', 'err'); return false; }
     }
 
-    async function runAutoSync(manual = false) {
+    let _syncInFlight = false, _lastSyncAt = 0;
+    async function runAutoSync(manual = false, opts = {}) {
+      if (_syncInFlight) return false; // v54: nunca duas sincronizacoes ao mesmo tempo
+      _syncInFlight = true;
+      try { return await runAutoSyncInner(manual, opts); }
+      finally { _syncInFlight = false; _lastSyncAt = Date.now(); }
+    }
+    async function runAutoSyncInner(manual = false, opts = {}) {
       const sources = configuredSyncSources();
       if (!sources.length) {
         beginSyncGate([]); renderAll();
@@ -8071,17 +8096,45 @@
         applyAutoAdaptationFromReadiness(); applyPostWorkoutAdaptation();
         return;
       }
-      beginSyncGate(sources); renderAll(); // v44: derivados aguardam
+      beginSyncGate(sources, { background: !!opts.background }); renderAll(); // v44: derivados aguardam
+      if (opts.background) setTimeout(() => { if (syncGate.background && syncGate.phase === 'waiting') renderAll(); }, 4200); // v54: mostra "verificando" so se demorar
       const timer = setTimeout(gateTimeout, 25000);
       try {
-        if (sources.includes('Firebase')) await syncAllWithFirebase(true);
-        if (sources.includes('Intervals')) await syncIntervalsIcu(true);
+        if (sources.includes('Firebase')) await syncAllWithFirebase(true, true);
+        if (sources.includes('Intervals')) await syncIntervalsIcu(true, true);
       } finally { clearTimeout(timer); }
       if (derivedWaiting()) { gateTimeout(); } // fonte nao respondeu no prazo
       renderAll();
       applyAutoAdaptationFromReadiness();
       applyPostWorkoutAdaptation(); // v5 — reavalia após o 1º treino do dia
       if (manual) toast(syncGate.phase === 'done' ? 'Tudo sincronizado.' : 'Sincronização incompleta — calculado com o que chegou.', syncGate.phase === 'done' ? 'ok' : 'err');
+    }
+
+    // v54 — sincronizacao rapida so pela manha (pedido do Igor): com o
+    // programa aberto e visivel, verifica Firebase/Intervals a cada
+    // 2 minutos entre 05:00 e 10:30 (horario local), quando o sono e a
+    // prontidao do dia chegam. Fora da janela, comportamento atual
+    // (sincroniza ao abrir e no botao). Aba oculta pausa; ao voltar,
+    // verifica se ja passou do intervalo. Sem animacao reiniciada:
+    // renderAll nao chama animateCounts.
+    const MORNING_SYNC = { startMin: 5 * 60, endMin: 10 * 60 + 30, everyMs: 2 * 60 * 1000 };
+    function inMorningSyncWindow(d = new Date()) {
+      const mins = d.getHours() * 60 + d.getMinutes();
+      return mins >= MORNING_SYNC.startMin && mins < MORNING_SYNC.endMin;
+    }
+    function morningSyncTick() {
+      if (!inMorningSyncWindow()) return;
+      if (document.visibilityState !== 'visible') return;
+      if (_syncInFlight) return;
+      if (Date.now() - _lastSyncAt < MORNING_SYNC.everyMs) return;
+      if (!configuredSyncSources().length) return;
+      runAutoSync(false, { background: true });
+    }
+    function startMorningSync() {
+      setInterval(morningSyncTick, 30000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') morningSyncTick();
+      });
     }
 
     function exportLocalJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download = `tri703-${localISO()}.json`; a.click(); }
@@ -8232,6 +8285,7 @@
         rdForm.addEventListener('change', ev => { if (ev.target.id === 'rd-date') return; rdFormDirty = true; scheduleReadinessAutosave(); });
       }
       setTimeout(() => { runAutoSync(false); }, 600);
+      startMorningSync(); // v54: verificacao automatica so 05:00-10:30
       // Fallback: sem Intervals/Firebase o runAutoSync retorna cedo, então
       // aplica a adaptação com os dados locais de prontidão mesmo assim.
       // Idempotente: se o runAutoSync já adaptou, esta chamada não reaplica.
