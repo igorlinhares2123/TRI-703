@@ -8153,12 +8153,20 @@
       const mins = d.getHours() * 60 + d.getMinutes();
       return mins >= MORNING_SYNC.startMin && mins < MORNING_SYNC.endMin;
     }
+    // v56 — treino entra a qualquer hora (correcao do Igor): a parada
+    // inteligente vale so para sono/prontidao da manha. Com o programa
+    // aberto e visivel, a fonte de treinos e verificada o dia todo a
+    // cada 5 min, sem botao manual; na janela da manha, enquanto os
+    // dados do dia nao completam, o ritmo e de 2 em 2 min. Sono
+    // completo para o ritmo rapido, nunca a entrada de treino novo.
+    function autoSyncIntervalMs(d = new Date()) {
+      return (inMorningSyncWindow(d) && !morningSyncDoneToday())
+        ? MORNING_SYNC.everyMs : 5 * 60 * 1000;
+    }
     function morningSyncTick() {
-      if (morningSyncDoneToday()) return; // v55: dados de hoje completos, para no dia
-      if (!inMorningSyncWindow()) return;
       if (document.visibilityState !== 'visible') return;
       if (_syncInFlight) return;
-      if (Date.now() - _lastSyncAt < MORNING_SYNC.everyMs) return;
+      if (Date.now() - _lastSyncAt < autoSyncIntervalMs()) return;
       if (!configuredSyncSources().length) return;
       runAutoSync(false, { background: true });
     }
