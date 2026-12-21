@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
   <!-- v44: portao de sincronizacao — BioCharge/ATL/CTL/prontidao/previsao do dia so sao deduzidos apos Firebase+Intervals (configurados) concluirem; antes disso tela mostra aguardando sincronizacao, resto abre normal, correcao manual nunca bloqueada; falha/timeout/sem configuracao calcula rotulado sem sincronizacao completa; previsao parcial fora do erro medio. Volume da semana planejado/feito em h/min (195 min = 3h15min). -->
-  <!-- v49: TODOS os modais dentro da viewport em celular/tablet/PC: backdrop 100dvh, cartao max-height calc(100dvh - margem), cabecalho fixo com Fechar sempre visivel, rodape fixo com Salvar/Cancelar sempre visiveis, so o miolo rola (min-height:0 no corpo flex — sem isso o conteudo longo estourava o cartao e cortava topo/rodape no tablet). v48: Copiar semana/fechamento roda TODAS as invariantes/reparos (lapides, dedupe, brick por definicao, sessao dividida, conferencia planejado x feito) ANTES de montar o texto e exporta do estado reparado; duplicado exato restante e excluido da lista e das somas com aviso no texto, possivel perna nao absorvida e sinalizada em vez de somada em silencio; volume do resumo calculado da mesma lista exportada (brick uma vez, distancia por perna, corrida da semana sem duplicar). v47: brick com trote absorve a corrida da manha por definicao (mesmo avulso, sem horario, sem brickParts, distKm divergente ou parte com outro id); corrida a tarde distante da transicao e 2a corrida ficam; reparo roda tambem depois de agrupar/conferir e apos cada sync; atividade lapidada de perna nao ressuscita pelo Intervals. v46: brick nunca exibe soma como corrida (distancia por perna em historico/cartao/modal/PDF/Copiar semana/volume), invariante absorve perna solta mesmo brick parcial/sem brickParts e corrida pausada (decorrido != movimento), sem apagar 2o treino legitimo; check-in pos-treino com listener delegado e atualizacao visual imediata no modal/cartao/Depois do treino. v45: Ajustar o dia (proposta antes de aplicar, original preservado, desfazer, sem divida), check-in pos-treino (esforco 1-10, sensacao, dor/joelho; historico/modal/Copiar semana) e Metas do dia derivadas do plano real. v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
+  <!-- v50: duplicado avulso absorvido pelo treino casado — mesma sessao por duas fontes (Intervals Morning Run/Ride x Firebase/Health Sync, ids/titulos diferentes) e UM treino so: invariante em toda renderizacao, abertura, apos cada sync e antes do Copiar semana absorve o avulso generico quando horario sobreposto/proximo ou duracao/distancia muito proximas (soma das partes incluida), mesmo com intervalsId diferente ou sessionParts; lapide+DELETE Firebase, volume sem duplicar; sessao dividida com titulo de prescricao e treino do dia, nao avulso; 2o treino legitimo bem separado e com duracao/distancia distintas fica. v49: TODOS os modais dentro da viewport em celular/tablet/PC: backdrop 100dvh, cartao max-height calc(100dvh - margem), cabecalho fixo com Fechar sempre visivel, rodape fixo com Salvar/Cancelar sempre visiveis, so o miolo rola (min-height:0 no corpo flex — sem isso o conteudo longo estourava o cartao e cortava topo/rodape no tablet). v48: Copiar semana/fechamento roda TODAS as invariantes/reparos (lapides, dedupe, brick por definicao, sessao dividida, conferencia planejado x feito) ANTES de montar o texto e exporta do estado reparado; duplicado exato restante e excluido da lista e das somas com aviso no texto, possivel perna nao absorvida e sinalizada em vez de somada em silencio; volume do resumo calculado da mesma lista exportada (brick uma vez, distancia por perna, corrida da semana sem duplicar). v47: brick com trote absorve a corrida da manha por definicao (mesmo avulso, sem horario, sem brickParts, distKm divergente ou parte com outro id); corrida a tarde distante da transicao e 2a corrida ficam; reparo roda tambem depois de agrupar/conferir e apos cada sync; atividade lapidada de perna nao ressuscita pelo Intervals. v46: brick nunca exibe soma como corrida (distancia por perna em historico/cartao/modal/PDF/Copiar semana/volume), invariante absorve perna solta mesmo brick parcial/sem brickParts e corrida pausada (decorrido != movimento), sem apagar 2o treino legitimo; check-in pos-treino com listener delegado e atualizacao visual imediata no modal/cartao/Depois do treino. v45: Ajustar o dia (proposta antes de aplicar, original preservado, desfazer, sem divida), check-in pos-treino (esforco 1-10, sensacao, dor/joelho; historico/modal/Copiar semana) e Metas do dia derivadas do plano real. v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
   <!-- v36: sessao dividida no relogio (aquecimento/principal/desaquecimento como atividades separadas da mesma modalidade, proximas no tempo) vira UMA sessao com sessionParts somadas (duracao min:seg, distancia, FC ponderada, zonas, cal/TSS), casada com o planejado do dia; parte principal nunca some nem e sobrescrita no sync do Intervals; invariante em abertura/render/Firebase/Intervals/manual/import reabsorve partes que voltam sem duplicar soma (lapides); 2 treinos legitimos bem separados (manha/tarde) e brick intactos. -->
   <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
   <!-- v32: painel de volume semanal (planejado x feito por modalidade, zonas, barra fixa e remador; semana seg-dom com navegacao; sem dado nunca inventado; brick pelas pernas sem duplicar). -->
@@ -5436,26 +5436,24 @@
     // mais rico (o do tablet, com Joelho/PSE/nota), funde o que faltar e apaga o
     // duplicado também no Firebase, para celular e tablet convergirem.
     function dedupeWorkouts() {
+      absorbDuplicateSessions(); // v50: duplicado avulso da mesma sessao sai antes de agrupar
       groupSplitSessions(); // v36: partes proximas viram sessao unica ANTES do dedupe
+      absorbDuplicateSessions(); // v50: e depois (parte que voltou nao vira avulso)
       const groups = {};
       state.workouts.forEach(w => { if (w.status !== 'completed' && w.status !== 'partial') return; const k = ((w.date || '').split('T')[0]) + '|' + w.sport; (groups[k] = groups[k] || []).push(w); });
       const removeIds = new Set(), fb = cleanUrl(state.config.firebaseUrl);
       for (const k in groups) {
         const list = groups[k]; if (list.length < 2) continue;
-        const sorted = [...list].sort((a, b) => workoutRichness(b) - workoutRichness(a));
+        const sorted = [...list].sort((a, b) => duplicateKeepScore(b) - duplicateKeepScore(a));
         const keep = sorted[0];
         for (const dup of sorted.slice(1)) {
-          // v33: identidades distintas no Intervals = treinos distintos
-          // no mesmo dia (ex.: 2 corridas). Nunca fundir.
-          if (keep.intervalsId && dup.intervalsId && String(keep.intervalsId) !== String(dup.intervalsId)) continue;
-          if (keep.intervalsEventId && dup.intervalsEventId && String(keep.intervalsEventId) !== String(dup.intervalsEventId)) continue;
-          // v36: sessao ja fundida nunca e desfeita/absorvida pelo dedupe,
-          // e atividades com horario sem sobreposicao sao treinos/partes
-          // distintos (o agrupamento decide), nao duplicatas.
-          if ((Array.isArray(keep.sessionParts) && keep.sessionParts.length > 1)
-              || (Array.isArray(dup.sessionParts) && dup.sessionParts.length > 1)) continue;
-          if (workoutStartMin(keep) != null && workoutStartMin(dup) != null
-              && !isSameSessionDuplicate(keep, dup)) continue;
+          // v50: os vetos antigos (intervalsId diferente, sessionParts,
+          // horario sem sobreposicao) protegiam o duplicado avulso da
+          // mesma sessao vinda de duas fontes. Agora quem decide e a
+          // evidencia de mesma sessao; 2 treinos legitimos no dia
+          // (horario separado, duracao/distancia distintas) nao tem
+          // evidencia e ficam.
+          if (!sameSessionEvidence(keep, dup)) continue;
           mergeMissingFields(keep, dup);
           tombstoneWorkout(dup, { keepIntervalsIds: [keep.intervalsId, keep.intervalsEventId != null ? 'ev:' + keep.intervalsEventId : null].filter(x => x != null) }); // v48: id do mantido nao lapida
           removeIds.add(dup.id);
@@ -5921,10 +5919,13 @@
     // exportava treino duplicado e km de corrida dobrado para a IA.
     function prepareStateForCopy() {
       try { purgeTombstonedWorkouts(); } catch (e) {}
+      try { absorbDuplicateSessions(); } catch (e) {}
       try { dedupeWorkouts(); } catch (e) {}
       try { repairBrickMisassignment(); } catch (e) {}
       try { groupSplitSessions(); } catch (e) {}
       try { reconcileMatches(); } catch (e) {}
+      try { repairSplitSessionAvulso(); } catch (e) {}
+      try { absorbDuplicateSessions(); } catch (e) {}
       try { repairBrickMisassignment(); } catch (e) {}
       try { normalizeWorkoutWeeks(); } catch (e) {}
     }
@@ -6888,6 +6889,183 @@
       const shorter = Math.min(ae - as, be - bs);
       return shorter > 0 && overlap > shorter * 0.5;
     }
+    /* ===== v50 — duplicado avulso da mesma sessao =====
+       Foto 20/12 21:24: 19/12 Corrida Longa feita + Morning Run
+       AVULSO; 18/12 Bike Longa feita + Morning Ride AVULSO; 17/12
+       limiar em partes AVULSO. Causa provada no codigo: a mesma
+       atividade entra por Intervals e Firebase/Health Sync com
+       ids/titulos diferentes; uma casa com o planejado, a outra vira
+       avulso. O dedupe antigo tinha tres vetos que protegiam o
+       duplicado: intervalsId diferente = nunca fundir (v33),
+       sessionParts em qualquer lado = pular, e horario sem
+       sobreposicao >50% = pular (o registro casado pode guardar o
+       horario do EVENTO planejado, nao o da atividade). E o
+       reconcileMatches so re-casava avulso se o planejado ainda
+       existisse — consumido pelo gemeo casado, o avulso ficava
+       para sempre. renderAll nem chamava dedupe.
+       Regra: mesmo dia + mesma modalidade + evidencia de MESMA
+       sessao = um treino so. Evidencia: mesmo intervalsId;
+       sobreposicao >50% do mais curto; inicios proximos (<=30min)
+       com duracao/distancia proximas; sem horario (ou horario de
+       evento no casado) com duracao E distancia muito proximas e
+       um lado avulso/generico (Morning Run/Ride) contra o casado;
+       soma das sessionParts igual ao outro registro. Segundo
+       treino legitimo: horario bem separado E duracao/distancia
+       distintas — fica. Avulso confirmado a mao pelo Igor fica. */
+    function isGenericActivityTitle(t) {
+      const x = String(t || '').trim().toLowerCase();
+      return isGenericWorkoutTitle(x)
+        || /^(morning|afternoon|evening|lunch|night)\s+(run|ride|swim|walk|hike|cycling|running|swimming)$/.test(x)
+        || /^(run|ride|swim|cycling|running|swimming)$/.test(x);
+    }
+    function doneSpanMin(w) {
+      const parts = Array.isArray(w?.sessionParts) ? w.sessionParts : [];
+      const starts = [workoutStartMin(w), ...parts.map(x => workoutStartMin(x))].filter(v => v != null);
+      if (!starts.length) return null;
+      const start = Math.min(...starts);
+      const partEnds = parts.map(x => { const st = workoutStartMin(x); return st == null ? null : st + workoutDurSec(x) / 60; }).filter(v => v != null);
+      const end = Math.max(start + workoutDurSec(w) / 60, ...(partEnds.length ? partEnds : [start]));
+      return { start, end };
+    }
+    function closeVal(a, b, tol, floor) {
+      a = Number(a); b = Number(b);
+      if (!(a > 0) || !(b > 0)) return null;
+      return Math.abs(a - b) <= Math.max(floor || 0, Math.max(a, b) * tol);
+    }
+    function sameSessionEvidence(a, b) {
+      if (!a || !b || a === b) return false;
+      if (String(a.date || '').split('T')[0] !== String(b.date || '').split('T')[0]) return false;
+      if (a.sport !== b.sport || a.sport === 'brick') return false;
+      if (a.intervalsId != null && b.intervalsId != null && String(a.intervalsId) === String(b.intervalsId)) return true;
+      if (a.userConfirmedAvulso || b.userConfirmedAvulso) return false;
+      const aggA = doneAggregate(a), aggB = doneAggregate(b);
+      const durClose10 = closeVal(aggA.durSec, aggB.durSec, 0.10, 180);
+      const durClose15 = closeVal(aggA.durSec, aggB.durSec, 0.15, 240);
+      const durClose25 = closeVal(aggA.durSec, aggB.durSec, 0.25, 300);
+      const distClose10 = closeVal(aggA.distKm, aggB.distKm, 0.10, 0.3);
+      const distClose15 = closeVal(aggA.distKm, aggB.distKm, 0.15, 0.4);
+      const distOk = distClose15 !== false; // sem distancia de um lado nao veta
+      // Parte solta que ja esta dentro da sessao dividida do outro.
+      const partMatch = (base, loose) => (Array.isArray(base.sessionParts) ? base.sessionParts : []).some(x =>
+        (x.intervalsId != null && loose.intervalsId != null && String(x.intervalsId) === String(loose.intervalsId))
+        || (workoutStartMin(x) != null && workoutStartMin(loose) != null
+            && Math.abs(workoutStartMin(x) - workoutStartMin(loose)) <= 5
+            && closeVal(workoutDurSec(x), workoutDurSec(loose), 0.25, 180)));
+      if (partMatch(a, b) || partMatch(b, a)) return true;
+      const sa = doneSpanMin(a), sb = doneSpanMin(b);
+      if (sa && sb) {
+        const overlap = Math.min(sa.end, sb.end) - Math.max(sa.start, sb.start);
+        const shorter = Math.min(sa.end - sa.start, sb.end - sb.start);
+        if (shorter > 0 && overlap > shorter * 0.5) return true;
+        const startDiff = Math.abs(sa.start - sb.start);
+        if (startDiff <= 12 && durClose25 && distOk) return true;
+        if (startDiff <= 30 && durClose15 && distOk) return true;
+        // Bem separados: so absorve se um lado e o avulso generico e
+        // o outro e o casado (horario dele pode ser o do evento
+        // planejado) com duracao E distancia quase iguais. Titulo
+        // generico de tarde/noite com inicio a tarde = 2o treino.
+        const gen = isGenericActivityTitle(a.title) ? a : (isGenericActivityTitle(b.title) ? b : null);
+        const other = gen === a ? b : a;
+        const genSpan = gen === a ? sa : sb;
+        const afternoonTitle = /^(afternoon|evening|night)\b/i.test(String(gen?.title || ''));
+        if (gen && gen.avulso && !other.avulso && (other.plannedLinked || other.intervalsEventId != null)
+            && durClose10 && distClose10
+            && !(afternoonTitle && genSpan.start >= 15 * 60)) return true;
+        return false;
+      }
+      // Sem horario de um ou dos dois: duracao+distancia muito
+      // proximas e um lado avulso/generico (ou titulos iguais).
+      const oneAvulso = a.avulso || b.avulso
+        || isGenericActivityTitle(a.title) || isGenericActivityTitle(b.title)
+        || String(a.title || '').trim().toLowerCase() === String(b.title || '').trim().toLowerCase();
+      return !!(oneAvulso && durClose15 && distOk && (distClose15 || durClose10));
+    }
+    function duplicateKeepScore(w) {
+      let s = workoutRichness(w);
+      if (w.plannedLinked) s += 100;
+      if (w.intervalsEventId != null) s += 40;
+      if (!w.avulso) s += 30;
+      if (Array.isArray(w.sessionParts) && w.sessionParts.length > 1) s += 20;
+      if (!isGenericActivityTitle(w.title)) s += 10;
+      if (!/^(icu|hs)-/.test(String(w.id || ''))) s += 5;
+      if (w.rpe != null || w.feeling || w.pain != null) s += 5;
+      return s;
+    }
+    // Invariante v50: absorve o duplicado avulso no treino casado,
+    // mantendo titulo/prescricao/check-in/nota do casado, com
+    // lapide + DELETE no Firebase. Idempotente; so escreve quando
+    // absorve (seguro em toda renderizacao).
+    function absorbDuplicateSessions() {
+      if (!Array.isArray(state.workouts)) return 0;
+      let absorbed = 0, guard = 0;
+      let changed = true;
+      while (changed && guard++ < 50) {
+        changed = false;
+        const done = state.workouts.filter(w => w && (w.status === 'completed' || w.status === 'partial') && w.sport !== 'brick');
+        outer:
+        for (let i = 0; i < done.length; i++) {
+          for (let j = i + 1; j < done.length; j++) {
+            const a = done[i], b = done[j];
+            if (!sameSessionEvidence(a, b)) continue;
+            const keep = duplicateKeepScore(a) >= duplicateKeepScore(b) ? a : b;
+            const dup = keep === a ? b : a;
+            mergeMissingFields(keep, dup);
+            if (!keep.feeling && dup.feeling) keep.feeling = dup.feeling;
+            if (keep.rpe == null && dup.rpe != null) keep.rpe = dup.rpe;
+            if (keep.pain == null && dup.pain != null) keep.pain = dup.pain;
+            if (!keep.deviationReason && dup.deviationReason) keep.deviationReason = dup.deviationReason;
+            if (!(Array.isArray(keep.sessionParts) && keep.sessionParts.length > 1)
+                && Array.isArray(dup.sessionParts) && dup.sessionParts.length > 1)
+              keep.sessionParts = dup.sessionParts;
+            if (dup.plannedLinked || dup.intervalsEventId != null) {
+              keep.plannedLinked = true;
+              if (keep.intervalsEventId == null) keep.intervalsEventId = dup.intervalsEventId ?? null;
+            }
+            if (keep.plannedLinked || keep.intervalsEventId != null || !dup.avulso) keep.avulso = false;
+            delete keep.unmatchedCandidate;
+            if (keep.avulso === false && keep.matchCheck?.level === 'avulso') delete keep.matchCheck;
+            keep.updatedAt = Date.now();
+            tombstoneWorkout(dup, { keepIntervalsIds: [keep.intervalsId,
+              keep.intervalsEventId != null ? 'ev:' + keep.intervalsEventId : null].filter(x => x != null) });
+            state.workouts = state.workouts.filter(w => w !== dup);
+            const fb = cleanUrl(state.config?.firebaseUrl);
+            if (fb && dup.id) fetch(`${fb}/treinos/${encodeURIComponent(dup.id)}.json`, { method: 'DELETE' }).catch(() => {});
+            if (fb && keep.id) fetch(`${fb}/treinos/${encodeURIComponent(keep.id)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(keep) }).catch(() => {});
+            absorbed++; changed = true;
+            break outer;
+          }
+        }
+      }
+      if (absorbed) saveState();
+      return absorbed;
+    }
+    // v50: sessao dividida com titulo de prescricao (ex.: "Corrida
+    // // Limiar Continuo") e treino do dia mesmo se o planejado ja
+    // foi consumido/substituido — nao avulso. Avulso confirmado a
+    // mao pelo Igor nao e reclassificado.
+    function repairSplitSessionAvulso() {
+      let changed = 0;
+      (state.workouts || []).forEach(w => {
+        if (!w || !w.avulso || w.userConfirmedAvulso) return;
+        if (!(Array.isArray(w.sessionParts) && w.sessionParts.length > 1)) return;
+        const plannedLike = w.plannedLinked || w.intervalsEventId != null
+          || /\/\//.test(String(w.title || ''))
+          || (Number(w.planMin) > 0 && Number(w.actualMin) > 0 && Number(w.planMin) !== Number(w.actualMin)
+              && !isGenericActivityTitle(w.title));
+        if (!plannedLike) return;
+        w.avulso = false; w.plannedLinked = true;
+        delete w.unmatchedCandidate;
+        const res = scorePlannedMatch(w, w);
+        w.matchCheck = { level: res.level === 'incompativel' ? 'desvio' : res.level,
+          score: res.score, issues: res.issues, plannedId: w.id, plannedTitle: w.title,
+          line: buildMatchLine(w, w, { ...res, level: res.level === 'incompativel' ? 'desvio' : res.level }),
+          at: Date.now() };
+        w.updatedAt = Date.now(); changed++;
+        pushWorkoutToFirebase(w);
+      });
+      if (changed) saveState();
+      return changed;
+    }
     function partRoleOf(title) {
       const t = String(title || '').toLowerCase();
       if (/aquec|warm/.test(t)) return 'Aquecimento';
@@ -7269,7 +7447,9 @@
             if (known) { removeLoose(loose, base); return; }
             const bs = workoutStartMin(base), be = workoutEndMin(base), ls = workoutStartMin(loose), le = workoutEndMin(loose);
             const close = bs != null && ls != null && ls >= bs - 30 && ls <= be + 30 && le >= bs - 30;
-            const dupOfPart = base.sessionParts.some(x => isSameSessionDuplicate(x, loose));
+            const dupOfPart = base.sessionParts.some(x => isSameSessionDuplicate(x, loose))
+              || sameSessionEvidence(base, loose); // v50: duplicado da sessao inteira nao vira parte nova
+            if (dupOfPart && sameSessionEvidence(base, loose)) { mergeMissingFields(base, loose); removeLoose(loose, base); return; }
             if (close && !dupOfPart) {
               base.sessionParts.push(sessionPartOf(loose, base.sessionParts.length, base.sessionParts.length + 1));
               base.sessionParts.sort((a, b) => String(a.startLocal || '').localeCompare(String(b.startLocal || '')));
@@ -7307,7 +7487,8 @@
             let join = false;
             if (ps != null && ws != null) {
               const gap = ws - workoutEndMin(prev);
-              join = gap >= -2 && gap <= 30 && !isSameSessionDuplicate(prev, w);
+              join = gap >= -2 && gap <= 30 && !isSameSessionDuplicate(prev, w)
+                && !sameSessionEvidence(prev, w); // v50: duplicado nao vira parte (somaria em dobro)
             } else {
               // Sem horario: so agrupa se o dia tem 1 sessao da modalidade
               // planejada ou os titulos indicam partes; duracoes quase
@@ -7466,10 +7647,19 @@
                 // anterior). So funde no executado sem intervalsId quando
                 // e a MESMA sessao (duracao parecida); senao entra como
                 // registro proprio e o agrupamento funde as partes.
+                // v50: mesma sessao ja casada (mesmo com outro
+                // intervalsId ou sessionParts) recebe a atividade —
+                // ela nao entra como Morning Run/Ride avulso gemeo.
+                const pseudoDone = { ...pseudo, status: 'completed', avulso: isGenericActivityTitle(a.name || ''), title: a.name || '' };
                 const done = state.workouts.map((w, i) => ({ w, i })).filter(({ w }) => (w.status === 'completed' || w.status === 'partial') && w.sport === sp && (w.date || '').split('T')[0] === dStr
-                  && w.intervalsId == null && !(Array.isArray(w.sessionParts) && w.sessionParts.length > 1)
-                  && Math.abs(workoutDurSec(w) - sec) <= Math.max(180, Math.max(workoutDurSec(w), sec) * 0.25));
-                if (done.length) { done.sort((x, y) => workoutRichness(y.w) - workoutRichness(x.w)); idx = done[0].i; }
+                  && (sameSessionEvidence(w, pseudoDone)
+                      || (w.intervalsId == null && !(Array.isArray(w.sessionParts) && w.sessionParts.length > 1)
+                          && Math.abs(workoutDurSec(w) - sec) <= Math.max(180, Math.max(workoutDurSec(w), sec) * 0.25))));
+                if (done.length) { done.sort((x, y) => duplicateKeepScore(y.w) - duplicateKeepScore(x.w)); idx = done[0].i;
+                  const ow = state.workouts[idx];
+                  if (ow.intervalsId != null && String(ow.intervalsId) !== String(a.id))
+                    tombstoneWorkout({ intervalsId: ow.intervalsId }); // id gemeo antigo nao ressuscita
+                }
               }
               if (idx >= 0) matched++;
             }
@@ -7497,7 +7687,7 @@
             if (fb) fetch(`${fb}/treinos/${encodeURIComponent(nw.id)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(nw) }).catch(()=>{});
           }
         }
-        const deduped = dedupeWorkouts(); repairBrickMisassignment(); groupSplitSessions(); repairBrickMisassignment(); // v27+v36+v47
+        const deduped = dedupeWorkouts(); repairBrickMisassignment(); groupSplitSessions(); absorbDuplicateSessions(); reconcileMatches(); repairSplitSessionAvulso(); absorbDuplicateSessions(); repairBrickMisassignment(); // v27+v36+v47+v50
         if (wRes.ok) {
           const wells = await wRes.json();
           if (Array.isArray(wells)) wells.forEach(w => {
@@ -7587,7 +7777,7 @@
         }); }
         purgeTombstonedWorkouts(); // v35
         if (r3 && r3.ok) { const d = await r3.json(); if (d) { const remote = Array.isArray(d) ? d : Object.values(d); remote.forEach(g => { if (!g?.id) return; const i = state.gear.findIndex(x=>x.id===g.id); if (i>=0) { if (newerWins(state.gear[i], g)) state.gear[i]=g; } else state.gear.push(g); }); } }
-        dedupeWorkouts(); repairBrickMisassignment(); groupSplitSessions(); repairBrickMisassignment(); // v25+v36+v47
+        dedupeWorkouts(); repairBrickMisassignment(); groupSplitSessions(); absorbDuplicateSessions(); reconcileMatches(); repairSplitSessionAvulso(); absorbDuplicateSessions(); repairBrickMisassignment(); // v25+v36+v47+v50
         // v43: une calibracao remota (amostras por data), aprende do
         // historico que chegou e devolve a uniao — aparelho novo herda.
         if (r5 && r5.ok) { try { mergeCalibration(await r5.json()); } catch {} }
@@ -7681,6 +7871,7 @@
         }
         if (w.unmatchedCandidate) { resolveDoneMatch(w); changed++; return; }
         if (w.avulso && !w.userConfirmedAvulso) {
+          if (repairSplitSessionAvulso()) { /* v50: limiar em partes e treino do dia */ if (!w.avulso) { changed++; return; } }
           const d = String(w.date || '').split('T')[0];
           const cands = state.workouts.filter(x => x !== w && x.status === 'planned'
             && x.sport === w.sport && String(x.date || '').split('T')[0] === d);
@@ -7721,9 +7912,13 @@
     }
     function renderAll() {
       purgeTombstonedWorkouts(); // v35: lapidado nunca coexiste (abertura, Firebase, Intervals, manual, importacao)
+      absorbDuplicateSessions(); // v50: duplicado avulso da mesma sessao nunca coexiste com o casado, venha de onde vier
       repairBrickMisassignment(); // v28: invariante — brick fundido nunca coexiste com as pernas soltas, venha o dado de onde vier (abertura, Firebase, Intervals, manual, importacao)
       groupSplitSessions(); // v36: invariante — sessao dividida fundida nunca coexiste com as partes soltas, venha o dado de onde vier
+      absorbDuplicateSessions(); // v50: agrupar nao pode deixar duplicado avulso para tras
       reconcileMatches(); // v37: conferencia planejado x entregue + avulso
+      repairSplitSessionAvulso(); // v50: sessao dividida de prescricao e treino do dia
+      absorbDuplicateSessions(); // v50: avulso marcado na conferencia que e gemeo do casado e absorvido na mesma passada
       repairBrickMisassignment(); // v47: perna marcada avulso na conferencia e absorvida na mesma passada
       normalizeWorkoutWeeks(); // v37: semana sempre da data, sem teto
       updateConnectionsUI(); renderDashboard(); renderReadinessTab(); renderCalendar();
@@ -7736,6 +7931,8 @@
       repairBrickMisassignment(); // v25: corrige brick ja gravado errado
       groupSplitSessions(); // v36: funde sessao dividida ja gravada em partes
       reconcileMatches(); // v37: conferencia/avulso do que ja estava gravado
+      repairSplitSessionAvulso(); // v50: limiar em partes gravado como avulso volta a treino do dia
+      absorbDuplicateSessions(); // v50: duplicado avulso ja gravado e absorvido na abertura
       repairBrickMisassignment(); // v47: idem na abertura
       beginSyncGate(configuredSyncSources()); // v44: portao desde a abertura
       document.getElementById('theme-text').textContent = state.config.dark ? 'Modo claro' : 'Modo escuro';
