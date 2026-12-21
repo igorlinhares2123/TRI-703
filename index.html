@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
   <!-- v44: portao de sincronizacao — BioCharge/ATL/CTL/prontidao/previsao do dia so sao deduzidos apos Firebase+Intervals (configurados) concluirem; antes disso tela mostra aguardando sincronizacao, resto abre normal, correcao manual nunca bloqueada; falha/timeout/sem configuracao calcula rotulado sem sincronizacao completa; previsao parcial fora do erro medio. Volume da semana planejado/feito em h/min (195 min = 3h15min). -->
-  <!-- v48: Copiar semana/fechamento roda TODAS as invariantes/reparos (lapides, dedupe, brick por definicao, sessao dividida, conferencia planejado x feito) ANTES de montar o texto e exporta do estado reparado; duplicado exato restante e excluido da lista e das somas com aviso no texto, possivel perna nao absorvida e sinalizada em vez de somada em silencio; volume do resumo calculado da mesma lista exportada (brick uma vez, distancia por perna, corrida da semana sem duplicar). v47: brick com trote absorve a corrida da manha por definicao (mesmo avulso, sem horario, sem brickParts, distKm divergente ou parte com outro id); corrida a tarde distante da transicao e 2a corrida ficam; reparo roda tambem depois de agrupar/conferir e apos cada sync; atividade lapidada de perna nao ressuscita pelo Intervals. v46: brick nunca exibe soma como corrida (distancia por perna em historico/cartao/modal/PDF/Copiar semana/volume), invariante absorve perna solta mesmo brick parcial/sem brickParts e corrida pausada (decorrido != movimento), sem apagar 2o treino legitimo; check-in pos-treino com listener delegado e atualizacao visual imediata no modal/cartao/Depois do treino. v45: Ajustar o dia (proposta antes de aplicar, original preservado, desfazer, sem divida), check-in pos-treino (esforco 1-10, sensacao, dor/joelho; historico/modal/Copiar semana) e Metas do dia derivadas do plano real. v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
+  <!-- v49: TODOS os modais dentro da viewport em celular/tablet/PC: backdrop 100dvh, cartao max-height calc(100dvh - margem), cabecalho fixo com Fechar sempre visivel, rodape fixo com Salvar/Cancelar sempre visiveis, so o miolo rola (min-height:0 no corpo flex — sem isso o conteudo longo estourava o cartao e cortava topo/rodape no tablet). v48: Copiar semana/fechamento roda TODAS as invariantes/reparos (lapides, dedupe, brick por definicao, sessao dividida, conferencia planejado x feito) ANTES de montar o texto e exporta do estado reparado; duplicado exato restante e excluido da lista e das somas com aviso no texto, possivel perna nao absorvida e sinalizada em vez de somada em silencio; volume do resumo calculado da mesma lista exportada (brick uma vez, distancia por perna, corrida da semana sem duplicar). v47: brick com trote absorve a corrida da manha por definicao (mesmo avulso, sem horario, sem brickParts, distKm divergente ou parte com outro id); corrida a tarde distante da transicao e 2a corrida ficam; reparo roda tambem depois de agrupar/conferir e apos cada sync; atividade lapidada de perna nao ressuscita pelo Intervals. v46: brick nunca exibe soma como corrida (distancia por perna em historico/cartao/modal/PDF/Copiar semana/volume), invariante absorve perna solta mesmo brick parcial/sem brickParts e corrida pausada (decorrido != movimento), sem apagar 2o treino legitimo; check-in pos-treino com listener delegado e atualizacao visual imediata no modal/cartao/Depois do treino. v45: Ajustar o dia (proposta antes de aplicar, original preservado, desfazer, sem divida), check-in pos-treino (esforco 1-10, sensacao, dor/joelho; historico/modal/Copiar semana) e Metas do dia derivadas do plano real. v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
   <!-- v36: sessao dividida no relogio (aquecimento/principal/desaquecimento como atividades separadas da mesma modalidade, proximas no tempo) vira UMA sessao com sessionParts somadas (duracao min:seg, distancia, FC ponderada, zonas, cal/TSS), casada com o planejado do dia; parte principal nunca some nem e sobrescrita no sync do Intervals; invariante em abertura/render/Firebase/Intervals/manual/import reabsorve partes que voltam sem duplicar soma (lapides); 2 treinos legitimos bem separados (manha/tarde) e brick intactos. -->
   <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
   <!-- v32: painel de volume semanal (planejado x feito por modalidade, zonas, barra fixa e remador; semana seg-dom com navegacao; sem dado nunca inventado; brick pelas pernas sem duplicar). -->
@@ -582,12 +582,30 @@
     .msg.user .msg-bubble { background: var(--accent-bg); color: var(--accent-text); }
     .msg.model .msg-bubble { background: var(--bg-subtle); border: 1px solid var(--border); }
 
-    .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; padding: 12px; }
+    /* v49 — modal sempre dentro da tela (celular/tablet/PC): altura pela
+       viewport dinamica (dvh, sem a barra do navegador), cabecalho e rodape
+       fixos, so o miolo rola. min-height:0 e a trava: sem ele o corpo flex
+       nao encolhe abaixo do conteudo e estoura o cartao (topo/rodape fora). */
+    .modal-backdrop { position: fixed; inset: 0; height: 100vh; height: 100dvh; z-index: 50; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); box-sizing: border-box; }
     .modal-backdrop.open { display: flex; }
-    .modal-card { width: 100%; max-width: 640px; max-height: 92vh; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 20px; box-shadow: 0 24px 48px rgba(15,23,42,0.25); overflow: hidden; display: flex; flex-direction: column; }
+    .modal-card { width: 100%; max-width: 640px; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); min-height: 0; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 20px; box-shadow: 0 24px 48px rgba(15,23,42,0.25); overflow: hidden; display: flex; flex-direction: column; }
     .modal-card-sm { max-width: 480px; }
-    .modal-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
-    .modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .modal-head { flex: 0 0 auto; padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .modal-head > button { flex: 0 0 auto; min-height: 40px; }
+    .modal-body { flex: 1 1 auto; min-height: 0; padding: 16px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 12px; }
+    .modal-foot { flex: 0 0 auto; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--bg-card); }
+    .modal-foot button { min-height: 40px; }
+    @media (max-width: 480px) {
+      .modal-backdrop { padding: 8px; }
+      .modal-card { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); border-radius: 16px; }
+      .modal-head { padding: 12px 14px; }
+      .modal-body { padding: 14px; }
+      .modal-foot { padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+    }
+    @media (max-height: 500px) {
+      .modal-head { padding-top: 10px; padding-bottom: 10px; }
+      .modal-foot { padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+    }
     .v3-section { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 6px; }
     .v3-score { padding: 14px; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--bg-subtle); }
     .v3-score-num { font-family: monospace; font-size: 34px; font-weight: 800; line-height: 1; min-width: 86px; }
@@ -1408,10 +1426,10 @@
           <input type="checkbox" id="gemini-replace-mode" onchange="previewGeminiJson()" />
           <span>Substituir os planejados de <strong>todas</strong> as semanas (não só a do plano)</span>
         </label>
-        <div class="flex-between" style="padding-top:8px; border-top:1px solid var(--border);">
-          <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeGeminiImportModal()">Cancelar</button>
-          <button type="button" class="btn-3d btn-3d-green" onclick="applyPastedGeminiJson()">Substituir e salvar</button>
-        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeGeminiImportModal()">Cancelar</button>
+        <button type="button" class="btn-3d btn-3d-green" onclick="applyPastedGeminiJson()">Substituir e salvar</button>
       </div>
     </div>
   </div>
@@ -1428,8 +1446,8 @@
           <select class="select" id="copy-week-select" onchange="updateCopyWeekPreview()"></select>
         </div>
         <div class="banner banner-blue" id="copy-week-info">--</div>
-        <div class="flex-between"><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeCopyWeekModal()">Cancelar</button><button type="button" class="btn-3d btn-3d-blue" onclick="copySelectedWeek()">Copiar</button></div>
       </div>
+      <div class="modal-foot"><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeCopyWeekModal()">Cancelar</button><button type="button" class="btn-3d btn-3d-blue" onclick="copySelectedWeek()">Copiar</button></div>
     </div>
   </div>
 
@@ -1447,8 +1465,8 @@
         <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;"><input type="checkbox" id="pdf-inc-zones" checked /><span>Incluir zonas</span></label>
         <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer;"><input type="checkbox" id="pdf-inc-done" checked /><span>Incluir status</span></label>
         <div class="banner banner-blue" id="pdf-preview-info">--</div>
-        <div class="flex-between"><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeWeeklyPdfModal()">Cancelar</button><button type="button" class="btn-3d btn-3d-dark" onclick="generateWeeklyPDF()">Gerar PDF</button></div>
       </div>
+      <div class="modal-foot"><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeWeeklyPdfModal()">Cancelar</button><button type="button" class="btn-3d btn-3d-dark" onclick="generateWeeklyPDF()">Gerar PDF</button></div>
     </div>
   </div>
 
@@ -1461,10 +1479,10 @@
       <div class="modal-body">
         <div class="flex-between"><label class="label" style="margin:0;">Semana:</label><select class="select" style="width:auto;" id="rep-week-select" onchange="this.dataset.touched='1';renderWeeklyReportContent()"></select></div>
         <div id="weekly-report-body" class="stack" style="gap:10px;"></div>
-        <div class="flex-between" style="padding-top:8px; border-top:1px solid var(--border);">
-          <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="openWeeklyPdfModal(document.getElementById('rep-week-select').value)">PDF da semana</button>
-          <button type="button" class="btn-3d btn-3d-blue" onclick="copyWeeklyReportForGemini()">Copiar fechamento</button>
-        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="openWeeklyPdfModal(document.getElementById('rep-week-select').value)">PDF da semana</button>
+        <button type="button" class="btn-3d btn-3d-blue" onclick="copyWeeklyReportForGemini()">Copiar fechamento</button>
       </div>
     </div>
   </div>
@@ -1482,7 +1500,7 @@
         <div style="display:flex; align-items:center; gap:8px; min-width:0;"><span class="dot" id="m-dot"></span><div style="min-width:0;"><strong id="m-title" style="font-size:15px; display:block; line-height:1.25;">Treino</strong><div class="m-sub" id="m-sub"></div></div></div>
         <button class="btn-3d btn-3d-light btn-3d-sm" onclick="closeModal()">Fechar</button>
       </div>
-      <form class="modal-body" onsubmit="saveWorkoutModal(event)">
+      <form class="modal-body" id="workout-form" onsubmit="saveWorkoutModal(event)">
         <input type="hidden" id="wf-id" />
         <div id="m-score-box" class="v3-score" style="display:none;"></div>
         <!-- v13 — hierarquia: prescrição primeiro, depois Previsto · Feito, zonas e blocos (fallback), e só então os campos de edição. -->
@@ -1604,11 +1622,11 @@
           </div>
         </div>
 
-        <div class="flex-between" style="padding-top:10px; border-top:1px solid var(--border);">
-          <button type="button" class="btn-3d btn-3d-danger btn-3d-sm" id="wf-del-btn" onclick="deleteModalWorkout()">Excluir</button>
-          <div class="flex-wrap"><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeModal()">Cancelar</button><button type="submit" class="btn-3d btn-3d-dark btn-3d-sm">Salvar</button></div>
-        </div>
       </form>
+      <div class="modal-foot">
+        <button type="button" class="btn-3d btn-3d-danger btn-3d-sm" id="wf-del-btn" onclick="deleteModalWorkout()">Excluir</button>
+        <div class="flex-wrap"><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeModal()">Cancelar</button><button type="submit" form="workout-form" class="btn-3d btn-3d-dark btn-3d-sm">Salvar</button></div>
+      </div>
     </div>
   </div>
 
@@ -4720,7 +4738,7 @@
     function openGlossaryList() {
       document.getElementById('gloss-modal-title').textContent = 'Glossário de Siglas';
       document.getElementById('gloss-modal-sub').textContent = `${Object.keys(GLOSSARY).length} termos`;
-      document.getElementById('gloss-modal-body').innerHTML = `<input class="input" id="gloss-search" type="text" placeholder="Buscar sigla..." oninput="filterGlossaryList()" /><div id="gloss-list-wrap" class="stack" style="gap:8px;max-height:60vh;overflow-y:auto;"></div>`;
+      document.getElementById('gloss-modal-body').innerHTML = `<input class="input" id="gloss-search" type="text" placeholder="Buscar sigla..." oninput="filterGlossaryList()" /><div id="gloss-list-wrap" class="stack" style="gap:8px;max-height:60dvh;overflow-y:auto;"></div>`;
       filterGlossaryList();
       document.getElementById('glossary-modal').classList.add('open');
     }
