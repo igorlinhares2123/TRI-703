@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
   <!-- v44: portao de sincronizacao — BioCharge/ATL/CTL/prontidao/previsao do dia so sao deduzidos apos Firebase+Intervals (configurados) concluirem; antes disso tela mostra aguardando sincronizacao, resto abre normal, correcao manual nunca bloqueada; falha/timeout/sem configuracao calcula rotulado sem sincronizacao completa; previsao parcial fora do erro medio. Volume da semana planejado/feito em h/min (195 min = 3h15min). -->
-  <!-- v50: duplicado avulso absorvido pelo treino casado — mesma sessao por duas fontes (Intervals Morning Run/Ride x Firebase/Health Sync, ids/titulos diferentes) e UM treino so: invariante em toda renderizacao, abertura, apos cada sync e antes do Copiar semana absorve o avulso generico quando horario sobreposto/proximo ou duracao/distancia muito proximas (soma das partes incluida), mesmo com intervalsId diferente ou sessionParts; lapide+DELETE Firebase, volume sem duplicar; sessao dividida com titulo de prescricao e treino do dia, nao avulso; 2o treino legitimo bem separado e com duracao/distancia distintas fica. v49: TODOS os modais dentro da viewport em celular/tablet/PC: backdrop 100dvh, cartao max-height calc(100dvh - margem), cabecalho fixo com Fechar sempre visivel, rodape fixo com Salvar/Cancelar sempre visiveis, so o miolo rola (min-height:0 no corpo flex — sem isso o conteudo longo estourava o cartao e cortava topo/rodape no tablet). v48: Copiar semana/fechamento roda TODAS as invariantes/reparos (lapides, dedupe, brick por definicao, sessao dividida, conferencia planejado x feito) ANTES de montar o texto e exporta do estado reparado; duplicado exato restante e excluido da lista e das somas com aviso no texto, possivel perna nao absorvida e sinalizada em vez de somada em silencio; volume do resumo calculado da mesma lista exportada (brick uma vez, distancia por perna, corrida da semana sem duplicar). v47: brick com trote absorve a corrida da manha por definicao (mesmo avulso, sem horario, sem brickParts, distKm divergente ou parte com outro id); corrida a tarde distante da transicao e 2a corrida ficam; reparo roda tambem depois de agrupar/conferir e apos cada sync; atividade lapidada de perna nao ressuscita pelo Intervals. v46: brick nunca exibe soma como corrida (distancia por perna em historico/cartao/modal/PDF/Copiar semana/volume), invariante absorve perna solta mesmo brick parcial/sem brickParts e corrida pausada (decorrido != movimento), sem apagar 2o treino legitimo; check-in pos-treino com listener delegado e atualizacao visual imediata no modal/cartao/Depois do treino. v45: Ajustar o dia (proposta antes de aplicar, original preservado, desfazer, sem divida), check-in pos-treino (esforco 1-10, sensacao, dor/joelho; historico/modal/Copiar semana) e Metas do dia derivadas do plano real. v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
+  <!-- v51: agregados com fonte unica e prova na tela — computeWeeklyVolume exclui duplicado da mesma sessao da conta mesmo se ele ainda estiver no estado (avulso generico Morning Run/Ride gemeo do casado, perna solta do brick, planejado duplicado), brick so pelas pernas, feito so com distancia real, sessao dividida pela soma das partes sem somar total+partes; retorna breakdown por dia + auditoria (soma dos dias = total) e o painel mostra a conta ao tocar no volume; barras/estatisticas da aba Hoje, PDF e historico usam a mesma lista reparada. v50: duplicado avulso absorvido pelo treino casado — mesma sessao por duas fontes (Intervals Morning Run/Ride x Firebase/Health Sync, ids/titulos diferentes) e UM treino so: invariante em toda renderizacao, abertura, apos cada sync e antes do Copiar semana absorve o avulso generico quando horario sobreposto/proximo ou duracao/distancia muito proximas (soma das partes incluida), mesmo com intervalsId diferente ou sessionParts; lapide+DELETE Firebase, volume sem duplicar; sessao dividida com titulo de prescricao e treino do dia, nao avulso; 2o treino legitimo bem separado e com duracao/distancia distintas fica. v49: TODOS os modais dentro da viewport em celular/tablet/PC: backdrop 100dvh, cartao max-height calc(100dvh - margem), cabecalho fixo com Fechar sempre visivel, rodape fixo com Salvar/Cancelar sempre visiveis, so o miolo rola (min-height:0 no corpo flex — sem isso o conteudo longo estourava o cartao e cortava topo/rodape no tablet). v48: Copiar semana/fechamento roda TODAS as invariantes/reparos (lapides, dedupe, brick por definicao, sessao dividida, conferencia planejado x feito) ANTES de montar o texto e exporta do estado reparado; duplicado exato restante e excluido da lista e das somas com aviso no texto, possivel perna nao absorvida e sinalizada em vez de somada em silencio; volume do resumo calculado da mesma lista exportada (brick uma vez, distancia por perna, corrida da semana sem duplicar). v47: brick com trote absorve a corrida da manha por definicao (mesmo avulso, sem horario, sem brickParts, distKm divergente ou parte com outro id); corrida a tarde distante da transicao e 2a corrida ficam; reparo roda tambem depois de agrupar/conferir e apos cada sync; atividade lapidada de perna nao ressuscita pelo Intervals. v46: brick nunca exibe soma como corrida (distancia por perna em historico/cartao/modal/PDF/Copiar semana/volume), invariante absorve perna solta mesmo brick parcial/sem brickParts e corrida pausada (decorrido != movimento), sem apagar 2o treino legitimo; check-in pos-treino com listener delegado e atualizacao visual imediata no modal/cartao/Depois do treino. v45: Ajustar o dia (proposta antes de aplicar, original preservado, desfazer, sem divida), check-in pos-treino (esforco 1-10, sensacao, dor/joelho; historico/modal/Copiar semana) e Metas do dia derivadas do plano real. v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
   <!-- v36: sessao dividida no relogio (aquecimento/principal/desaquecimento como atividades separadas da mesma modalidade, proximas no tempo) vira UMA sessao com sessionParts somadas (duracao min:seg, distancia, FC ponderada, zonas, cal/TSS), casada com o planejado do dia; parte principal nunca some nem e sobrescrita no sync do Intervals; invariante em abertura/render/Firebase/Intervals/manual/import reabsorve partes que voltam sem duplicar soma (lapides); 2 treinos legitimos bem separados (manha/tarde) e brick intactos. -->
   <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
   <!-- v32: painel de volume semanal (planejado x feito por modalidade, zonas, barra fixa e remador; semana seg-dom com navegacao; sem dado nunca inventado; brick pelas pernas sem duplicar). -->
@@ -4246,23 +4246,140 @@
       }
       return ['swim', 'bike', 'run'].includes(w.sport) ? w.sport : null;
     }
+
+    // v51: fonte unica dos agregados. Mesmo se um duplicado ainda
+    // estiver no estado (cache, sync pela metade, absorcao que nao
+    // casou), ele NAO soma: a conta exclui o gemeo e registra na
+    // auditoria. Brick so pelas pernas; sessao dividida pela soma
+    // das partes (nunca total + partes).
+    function wvStartMin(w) {
+      const t = String((w && w.startLocal) || '').split('T')[1];
+      if (!t) return null;
+      const m = t.match(/^(\d{1,2}):(\d{2})/);
+      return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+    }
+    function wvGenericTitle(t) {
+      return /^(morning|afternoon|evening|lunch|night)\s+(run|ride|swim|walk|hike|cycling|running|swimming)$/i.test(String(t || '').trim())
+        || /^(run|ride|swim|cycling|running|swimming|treino|workout|morning workout)$/i.test(String(t || '').trim());
+    }
+    function wvSessionKm(w) {
+      const parts = Array.isArray(w && w.sessionParts) ? w.sessionParts : [];
+      const partKm = parts.map(x => wvNum(x && x.distKm)).filter(v => v != null && v > 0);
+      const total = wvNum(w && w.distKm);
+      if (partKm.length > 1) {
+        const sum = partKm.reduce((a, b) => a + b, 0);
+        // total muito maior que a soma das partes = total contaminado
+        // (ex.: soma tecnica do brick gravada como corrida)
+        if (total == null || total > sum * 1.5) return sum;
+      }
+      return total;
+    }
+    function wvClose(a, b, tol, floor) {
+      if (!(a > 0) || !(b > 0)) return null;
+      return Math.abs(a - b) <= Math.max(floor || 0, Math.max(a, b) * tol);
+    }
+    function wvSameSession(a, b) {
+      if (!a || !b || a === b) return false;
+      if (String(a.date || '').split('T')[0] !== String(b.date || '').split('T')[0]) return false;
+      if (a.sport !== b.sport || a.sport === 'brick') return false;
+      if (a.intervalsId != null && b.intervalsId != null && String(a.intervalsId) === String(b.intervalsId)) return true;
+      if (a.userConfirmedAvulso || b.userConfirmedAvulso) return false;
+      const durA = wvDoneSec(a), durB = wvDoneSec(b);
+      const kmA = wvSessionKm(a), kmB = wvSessionKm(b);
+      const durClose = wvClose(durA, durB, 0.20, 300);
+      const kmClose = wvClose(kmA, kmB, 0.20, 0.5);
+      const sa = wvStartMin(a), sb = wvStartMin(b);
+      if (sa != null && sb != null) {
+        const overlap = Math.min(sa + (durA || 0) / 60, sb + (durB || 0) / 60) - Math.max(sa, sb);
+        const shorter = Math.min((durA || 0) / 60, (durB || 0) / 60);
+        if (shorter > 0 && overlap > shorter * 0.5) return true;
+        if (Math.abs(sa - sb) <= 30 && durClose && kmClose !== false) return true;
+        // bem separados: so gemeo generico/avulso contra casado,
+        // com duracao E distancia quase iguais (horario do casado
+        // pode ser o do evento planejado)
+        const gen = (a.avulso || wvGenericTitle(a.title)) ? a : ((b.avulso || wvGenericTitle(b.title)) ? b : null);
+        const other = gen === a ? b : a;
+        if (gen && other && !other.avulso && wvClose(durA, durB, 0.12, 240) && wvClose(kmA, kmB, 0.12, 0.4)) return true;
+        return false;
+      }
+      const oneAvulso = a.avulso || b.avulso || wvGenericTitle(a.title) || wvGenericTitle(b.title)
+        || String(a.title || '').trim().toLowerCase() === String(b.title || '').trim().toLowerCase();
+      return !!(oneAvulso && durClose && kmClose !== false && (kmClose || wvClose(durA, durB, 0.10, 180)));
+    }
+    function wvKeepScore(w) {
+      let sc = 0;
+      if (w.plannedLinked || w.intervalsEventId != null) sc += 100;
+      if (!w.avulso) sc += 30;
+      if (Array.isArray(w.sessionParts) && w.sessionParts.length > 1) sc += 20;
+      if (!wvGenericTitle(w.title)) sc += 10;
+      if (w.rpe != null || w.feeling) sc += 5;
+      return sc;
+    }
     function computeWeeklyVolume(workouts, mondayISO) {
       const monday = wvMondayISO(mondayISO);
       const sunday = wvAddDaysISO(monday, 6);
       const blank = () => ({ planMin: 0, doneSec: 0, doneMinMissing: 0, planKm: null, planKmMissing: 0,
-        doneKm: null, doneKmMissing: 0, planSess: 0, doneSess: 0 });
+        doneKm: null, doneKmMissing: 0, planSess: 0, doneSess: 0, breakdown: [] });
+      const audit = { excluded: [], ok: true, checks: {} };
+      // v51: lista da conta = semana, sem duplicado da mesma sessao,
+      // sem perna solta do brick, sem planejado duplicado.
+      const inWeek = (Array.isArray(workouts) ? workouts : []).filter(w => {
+        const d = String((w && w.date) || '').split('T')[0];
+        return d && d >= monday && d <= sunday;
+      });
+      const excludedSet = new Set();
+      const doneList51 = inWeek.filter(w => wvIsDone(w) && w.sport !== 'brick');
+      for (let i = 0; i < doneList51.length; i++) for (let j = i + 1; j < doneList51.length; j++) {
+        const a = doneList51[i], b = doneList51[j];
+        if (excludedSet.has(a) || excludedSet.has(b)) continue;
+        if (!wvSameSession(a, b)) continue;
+        const dup = wvKeepScore(a) >= wvKeepScore(b) ? b : a;
+        excludedSet.add(dup);
+        audit.excluded.push({ date: String(dup.date).split('T')[0], sport: dup.sport,
+          title: dup.title || dup.sport, km: wvSessionKm(dup), reason: 'duplicado da mesma sessão' });
+      }
+      // perna solta do brick nao soma a parte (a perna ja conta no brick)
+      const bricks51 = inWeek.filter(w => w.sport === 'brick' && wvIsDone(w));
+      inWeek.forEach(w => {
+        if (excludedSet.has(w) || !wvIsDone(w) || !['run', 'bike'].includes(w.sport)) return;
+        const brick = bricks51.find(br => String(br.date).split('T')[0] === String(w.date).split('T')[0]
+          && /trote|corrida|run|bike|pedal/i.test(String(br.title || '') + ' ' + String(br.desc || '')));
+        if (!brick) return;
+        const legKm = wvNum(w.sport === 'run' ? brickLegKm(brick).run : brickLegKm(brick).bike);
+        const km = wvSessionKm(w), st = wvStartMin(w);
+        const generic = w.avulso || wvGenericTitle(w.title);
+        if (generic && (st == null || st < 13 * 60) && (legKm == null || wvClose(km, legKm, 0.25, 0.6))) {
+          excludedSet.add(w);
+          audit.excluded.push({ date: String(w.date).split('T')[0], sport: w.sport,
+            title: w.title || w.sport, km, reason: 'perna do brick somada à parte' });
+        }
+      });
+      // planejado duplicado (mesmo dia/modalidade/titulo/planMin)
+      const seenPlan = new Set();
+      inWeek.forEach(w => {
+        if (excludedSet.has(w) || wvIsDone(w) || w.status === 'skipped') return;
+        const key = [String(w.date).split('T')[0], w.sport, String(w.title || '').trim().toLowerCase(), w.planMin || ''].join('|');
+        if (seenPlan.has(key)) {
+          excludedSet.add(w);
+          audit.excluded.push({ date: String(w.date).split('T')[0], sport: w.sport,
+            title: w.title || w.sport, km: null, reason: 'planejado duplicado' });
+        } else seenPlan.add(key);
+      });
       const mods = { bike: blank(), run: blank(), swim: blank(), strength: blank(), mobility: blank() };
       const zonesPlan = { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0, unknown: 0 };
       const zonesDone = { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0, unknown: 0 };
       const barra = { planReps: null, doneReps: null, planSess: 0, doneSess: 0 };
       const remador = { planSeries: null, planSec: null, planReps: null,
         doneSeries: null, doneSec: null, doneReps: null, planSess: 0, doneSess: 0 };
-      let totalPlanMin = 0, totalDoneSec = 0, totalDoneMissing = 0, sessions = 0, doneSessions = 0, avulsoSessions = 0;
-      const addKm = (mod, kind, km) => {
-        if (km != null && km > 0) mod[kind] = (mod[kind] || 0) + km;
-        else mod[kind + 'Missing'] += 1;
+      let totalPlanMin = 0, totalDoneSec = 0, totalDoneMissing = 0, sessions = 0, doneSessions = 0, avulsoSessions = 0, totalTss = 0, totalTssMissing = 0;
+      const addKm = (mod, kind, km, entry) => {
+        if (km != null && km > 0) {
+          mod[kind] = (mod[kind] || 0) + km;
+          if (kind === 'doneKm' && entry) mod.breakdown.push({ ...entry, km });
+        } else mod[kind + 'Missing'] += 1;
       };
-      for (const w of (Array.isArray(workouts) ? workouts : [])) {
+      for (const w of inWeek) {
+        if (excludedSet.has(w)) continue; // v51: duplicado nunca soma
         const date = String((w && w.date) || '').split('T')[0];
         if (!date || date < monday || date > sunday) continue;
         const done = wvIsDone(w);
@@ -4274,7 +4391,8 @@
         const planMin = isAvulso ? 0 : (wvNum(w.planMin) || 0);
         totalPlanMin += planMin;
         const doneSec = done ? wvDoneSec(w) : null;
-        if (done) { if (doneSec != null) totalDoneSec += doneSec; else totalDoneMissing += 1; }
+        if (done) { if (doneSec != null) totalDoneSec += doneSec; else totalDoneMissing += 1;
+          const tss51 = wvNum(w.tss); if (tss51 != null) totalTss += tss51; else totalTssMissing += 1; }
         // Zonas
         const zp = isAvulso ? { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0, unknown: 0 } : wvPlannedZones(w);
         ['z1', 'z2', 'z3', 'z4', 'z5', 'unknown'].forEach(k => { zonesPlan[k] += zp[k] || 0; });
@@ -4329,7 +4447,8 @@
               const otherSec = partSec(sp === 'bike' ? runPart : bikePart);
               const pSec = partSec(part) ?? (brickSec != null && otherSec != null && brickSec > otherSec ? brickSec - otherSec : null);
               if (pSec != null) mod.doneSec += pSec; else mod.doneMinMissing += 1;
-              addKm(mod, 'doneKm', part && wvNum(part.distKm) != null ? wvNum(part.distKm) : legKm);
+              addKm(mod, 'doneKm', part && wvNum(part.distKm) != null ? wvNum(part.distKm) : legKm,
+                { date, title: (w.title || 'Brick') + ' (perna ' + (sp === 'run' ? 'corrida' : 'bike') + ')' });
             });
           }
           continue;
@@ -4345,11 +4464,22 @@
         if (done) {
           mod.doneSess += 1;
           if (doneSec != null) mod.doneSec += doneSec; else mod.doneMinMissing += 1;
-          if (['bike', 'run', 'swim'].includes(modKey)) addKm(mod, 'doneKm', wvNum(w.distKm));
+          if (['bike', 'run', 'swim'].includes(modKey)) addKm(mod, 'doneKm', wvSessionKm(w), { date, title: w.title || modKey });
         }
       }
-      return { monday, sunday, mods, zonesPlan, zonesDone, barra, remador,
-        totalPlanMin, totalDoneSec, totalDoneMissing, sessions, doneSessions, avulsoSessions };
+      // v51: conferencia interna — soma dos dias tem que fechar com
+      // o total exibido; divergencia vira aviso, nunca numero mudo.
+      Object.keys(mods).forEach(k => {
+        const sumDays = mods[k].breakdown.reduce((a, x) => a + x.km, 0);
+        const total = mods[k].doneKm || 0;
+        const ok = Math.abs(sumDays - total) < 0.011;
+        audit.checks[k] = { sumDays: Number(sumDays.toFixed(2)), total: Number(total.toFixed(2)), ok };
+        if (!ok) audit.ok = false;
+        mods[k].breakdown.sort((a, b) => a.date.localeCompare(b.date));
+      });
+      return { monday, sunday, mods, zonesPlan, zonesDone, barra, remador, audit,
+        totalPlanMin, totalDoneSec, totalDoneMissing, sessions, doneSessions, avulsoSessions,
+        totalTss, totalTssMissing };
     }
     /* WV32-CALC-END */
 
@@ -4379,6 +4509,10 @@
     function renderWeeklyVolume() {
       const box = document.getElementById('weekly-volume-box');
       if (!box) return;
+      if (typeof runInvariants === 'function' && !renderWeeklyVolume._busy) {
+        renderWeeklyVolume._busy = true;
+        try { runInvariants(); } finally { renderWeeklyVolume._busy = false; }
+      }
       const monday = wvAddDaysISO(wvMondayISO(localISO()), weeklyVolumeOffset * 7);
       const v = computeWeeklyVolume(state.workouts, monday);
       const isCurrent = weeklyVolumeOffset === 0;
@@ -4390,13 +4524,16 @@
           ? `<div class="wv-sub mono">${mod.doneKm == null ? 'sem dado' : `<span data-count="${mod.doneKm}" data-count-key="wv-km-${label}" data-count-format="km">${wvFmtKm(mod.doneKm)}</span>`} <span>de ${wvFmtKm(mod.planKm)}</span></div>` : '';
         const missing = (mod.doneMinMissing ? ' · feito sem duração registrada' : '')
           + (showKm && mod.planKmMissing && mod.planKm == null ? ' · km planejado sem dado' : '');
+        const conta = showKm && mod.breakdown && mod.breakdown.length ? `
+          <details class="wv-conta"><summary style="cursor:pointer;font-size:12px;font-weight:700;">Ver a conta por dia</summary>
+          <div class="mono" style="font-size:12px;line-height:1.7;margin-top:4px;">${mod.breakdown.map(x => `${x.date.slice(8,10)}/${x.date.slice(5,7)} ${esc(x.title)}: ${wvFmtKm(x.km)}`).join('<br>')}<br><strong>Total: ${wvFmtKm(mod.doneKm)}</strong></div></details>` : '';
         return `<div class="wv-tile">
           <div class="wv-tile-head"><span><span class="dot" style="background:${color};margin-right:6px;"></span>${label}</span>
           <span class="mono wv-sess">${mod.doneSess}/${mod.planSess} sessões</span></div>
           <div class="wv-big mono"><span data-count="${Math.round(mod.doneSec || 0)}" data-count-key="wv-dur-${label}" data-count-format="duration">${wvFmtMinSec(mod.doneSec)}</span><span class="wv-plan"> / ${fmtPlanMin(mod.planMin)}</span></div>
           ${kmLine}
           <div class="prog-track"><div class="prog-fill" style="width:${pct == null ? 0 : Math.min(100, pct)}%;background:${pct != null && pct >= 100 ? '#059669' : '#000'};"></div></div>
-          <div class="wv-sub">${pct == null ? 'sem planejado' : pct + '% do planejado'}${missing}</div>
+          <div class="wv-sub">${pct == null ? 'sem planejado' : pct + '% do planejado'}${missing}</div>${conta}
         </div>`;
       };
       const zoneRows = [['z2', 'Z2 base', '#059669'], ['z3', 'Z3 tempo', '#D97706'],
@@ -4470,6 +4607,8 @@
         ${mobilityHtml}
         ${zonesHtml}
         ${strengthHtml}
+        ${v.audit && v.audit.excluded.length ? `<div class="wv-sub" style="font-weight:700;">Fora da conta (duplicado): ${v.audit.excluded.map(x => esc(x.date.slice(8,10) + '/' + x.date.slice(5,7) + ' ' + x.title + (x.km ? ' ' + wvFmtKm(x.km) : ''))).join(' · ')}</div>` : ''}
+        ${v.audit && !v.audit.ok ? '<div class="wv-sub" style="font-weight:800;">Atenção: soma dos dias não fechou com o total — confira a conta por dia.</div>' : ''}
         <div class="wv-sub">Corrida: 2 treinos principais + trote do brick (o volume cresce dentro deles). Brick conta bike e corrida pelas pernas, sem duplicar. “Sem dado” = a prescrição/registro não traz o número.</div>
         ` : ''}
       </div>`;
@@ -4660,26 +4799,23 @@
       }
 
       const wk = parseInt(populateWeekSelect('dash-week-select'), 10) || currentWeekNum();
-      const list = state.workouts.filter(w => w.week === wk);
-      document.getElementById('weekly-bars').innerHTML = ['swim', 'bike', 'run', 'brick', 'strength'].map(sp => {
-        const m = SPORT_META[sp], items = list.filter(w => w.sport === sp);
-        if (!items.length && sp === 'brick') return '';
-        const plan = items.filter(w => !w.avulso).reduce((a, w) => a + (Number(w.planMin) || 0), 0); // v37: avulso soma no feito, nao no planejado
-        const done = items.filter(w => w.status === 'completed' || w.status === 'partial').reduce((a, w) => a + (Number(w.actualMin) || Number(w.planMin) || 0), 0);
+      // v51: barras e estatisticas da MESMA conta do painel de volume
+      // (sem duplicado, brick pelas pernas, feito sem planMin inventado)
+      const monday51 = wvAddDaysISO(wvMondayISO(localISO()), (wk - currentWeekNum()) * 7);
+      const vol51 = computeWeeklyVolume(state.workouts, monday51);
+      document.getElementById('weekly-bars').innerHTML = [['swim','swim'], ['bike','bike'], ['run','run'], ['strength','strength']].map(([sp, mk]) => {
+        const m = SPORT_META[sp], mod = vol51.mods[mk];
+        const plan = mod.planMin, done = Math.round(mod.doneSec / 60);
         const pct = plan > 0 ? Math.min(100, Math.round((done / plan) * 100)) : 0;
-        return `<div class="prog-row"><div class="prog-head"><span><span class="dot" style="background:${m.color};margin-right:6px;"></span>${m.label}</span><span class="mono"><strong data-count="${done * 60}" data-count-key="week-done-${sp}" data-count-format="duration">${fmtPlanMin(done)}</strong>/${fmtPlanMin(plan)} (<span data-count="${pct}" data-count-key="week-pct-${sp}" data-count-suffix="%">${pct}%</span>)</span></div><div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${m.color};"></div></div></div>`;
+        return `<div class="prog-row"><div class="prog-head"><span><span class="dot" style="background:${m.color};margin-right:6px;"></span>${m.label}</span><span class="mono"><strong data-count="${mod.doneSec}" data-count-key="week-done-${sp}" data-count-format="duration">${fmtPlanMin(done)}</strong>/${fmtPlanMin(plan)} (<span data-count="${pct}" data-count-key="week-pct-${sp}" data-count-suffix="%">${pct}%</span>)</span></div><div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${m.color};"></div></div></div>`;
       }).join('');
-
-      const doneList = list.filter(w => w.status === 'completed' || w.status === 'partial');
-      const mins = doneList.reduce((a, w) => a + (Number(w.actualMin) || Number(w.planMin) || 0), 0);
-      const wkTss = doneList.reduce((a, w) => a + (Number(w.tss) || calcWorkoutMetrics(w).tss), 0);
-      const plannedList = list.filter(w => !w.avulso);
-      const matchedDone = doneList.filter(w => !w.avulso);
-      const compliancePct = plannedList.length ? Math.round((matchedDone.length/plannedList.length)*100) : 0;
+      const mins = Math.round(vol51.totalDoneSec / 60);
+      const wkTss = Math.round(vol51.totalTss || 0);
+      const compliancePct = vol51.sessions ? Math.round(Math.max(0, vol51.doneSessions - vol51.avulsoSessions) / vol51.sessions * 100) : 0;
       const complianceEl = document.getElementById('dash-compliance-badge');
       complianceEl.setAttribute('data-count', compliancePct); complianceEl.setAttribute('data-count-key', 'dash-compliance');
       complianceEl.setAttribute('data-count-suffix', '%'); complianceEl.textContent = compliancePct + '%';
-      document.getElementById('stat-sess').textContent = `${doneList.length}/${plannedList.length + doneList.filter(w => w.avulso).length}`;
+      document.getElementById('stat-sess').textContent = `${vol51.doneSessions}/${vol51.sessions + vol51.avulsoSessions}`;
       const statVol = document.getElementById('stat-vol');
       statVol.setAttribute('data-count', mins); statVol.setAttribute('data-count-key', 'stat-vol');
       statVol.setAttribute('data-count-format', 'sleep'); statVol.textContent = `${Math.floor(mins/60)}h ${String(mins%60).padStart(2,'0')}m`;
@@ -5697,6 +5833,7 @@
     }
 
     function renderHistoryTable() {
+      runInvariants(); // v51
       const f = document.getElementById('hist-filter').value, st = document.getElementById('hist-status-filter')?.value || 'done';
       // v37: historico abre na semana ATUAL; semanas passadas ficam no
       // seletor e so aparecem quando o Igor escolhe.
@@ -5767,6 +5904,7 @@
     function openWeeklyPdfModal(wk = null) { if (!wk) { const s0 = document.getElementById('pdf-week-select'); if (s0) s0.dataset.touched = ''; } populateWeekSelect('pdf-week-select', { all: true, defaultWeek: wk || state.calWeek || currentWeekNum(), extraWeek: wk || null }); if (wk) { const s2 = document.getElementById('pdf-week-select'); s2.value = String(wk); s2.dataset.touched = '1'; } updateWeeklyPdfPreviewInfo(); document.getElementById('weekly-pdf-modal').classList.add('open'); }
     function closeWeeklyPdfModal() { document.getElementById('weekly-pdf-modal').classList.remove('open'); }
     function updateWeeklyPdfPreviewInfo() {
+      runInvariants(); // v51
       const v = document.getElementById('pdf-week-select').value, list = v==='all'?state.workouts:state.workouts.filter(w=>String(w.week)===String(v));
       const m = list.reduce((a,w)=>a+(Number(w.planMin)||0),0);
       document.getElementById('pdf-preview-info').textContent = `${list.length} treinos · ${Math.floor(m/60)}h ${m%60}m planejados.`;
@@ -5777,6 +5915,7 @@
     // repetições e tempos, sem truncar), texto mínimo. A opção "Incluir Zonas"
     // mostra a linha de zonas do treino quando marcada.
     function generateWeeklyPDF() {
+      runInvariants(); // v51: PDF da mesma lista reparada
       const v = document.getElementById('pdf-week-select').value, incD = document.getElementById('pdf-inc-done').checked, incZ = document.getElementById('pdf-inc-zones').checked;
       const list = (v==='all'?[...state.workouts]:state.workouts.filter(w=>String(w.week)===String(v))).sort((a,b)=>{ const ka=(a.date||'')+'T'+(String(a.startLocal||'').split('T')[1]||'99:99'), kb=(b.date||'')+'T'+(String(b.startLocal||'').split('T')[1]||'99:99'); return ka.localeCompare(kb); }); // v33: manha antes da tarde
       const WEEKDAYS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
@@ -7910,17 +8049,22 @@
       if (changed) saveState();
       return changed;
     }
+    // v51: uma passada de invariantes antes de qualquer agregado/
+    // lista (Hoje, volume, historico, PDF, copiar semana).
+    function runInvariants() {
+      purgeTombstonedWorkouts();
+      absorbDuplicateSessions();
+      repairBrickMisassignment();
+      groupSplitSessions();
+      absorbDuplicateSessions();
+      reconcileMatches();
+      repairSplitSessionAvulso();
+      absorbDuplicateSessions();
+      repairBrickMisassignment();
+      normalizeWorkoutWeeks();
+    }
     function renderAll() {
-      purgeTombstonedWorkouts(); // v35: lapidado nunca coexiste (abertura, Firebase, Intervals, manual, importacao)
-      absorbDuplicateSessions(); // v50: duplicado avulso da mesma sessao nunca coexiste com o casado, venha de onde vier
-      repairBrickMisassignment(); // v28: invariante — brick fundido nunca coexiste com as pernas soltas, venha o dado de onde vier (abertura, Firebase, Intervals, manual, importacao)
-      groupSplitSessions(); // v36: invariante — sessao dividida fundida nunca coexiste com as partes soltas, venha o dado de onde vier
-      absorbDuplicateSessions(); // v50: agrupar nao pode deixar duplicado avulso para tras
-      reconcileMatches(); // v37: conferencia planejado x entregue + avulso
-      repairSplitSessionAvulso(); // v50: sessao dividida de prescricao e treino do dia
-      absorbDuplicateSessions(); // v50: avulso marcado na conferencia que e gemeo do casado e absorvido na mesma passada
-      repairBrickMisassignment(); // v47: perna marcada avulso na conferencia e absorvida na mesma passada
-      normalizeWorkoutWeeks(); // v37: semana sempre da data, sem teto
+      runInvariants();
       updateConnectionsUI(); renderDashboard(); renderReadinessTab(); renderCalendar();
       renderPerformanceTab(); calcRaceSim(); renderGearList(); renderChat();
     }
