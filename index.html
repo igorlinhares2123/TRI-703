@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
   <!-- v44: portao de sincronizacao — BioCharge/ATL/CTL/prontidao/previsao do dia so sao deduzidos apos Firebase+Intervals (configurados) concluirem; antes disso tela mostra aguardando sincronizacao, resto abre normal, correcao manual nunca bloqueada; falha/timeout/sem configuracao calcula rotulado sem sincronizacao completa; previsao parcial fora do erro medio. Volume da semana planejado/feito em h/min (195 min = 3h15min). -->
-  <!-- v51: agregados com fonte unica e prova na tela — computeWeeklyVolume exclui duplicado da mesma sessao da conta mesmo se ele ainda estiver no estado (avulso generico Morning Run/Ride gemeo do casado, perna solta do brick, planejado duplicado), brick so pelas pernas, feito so com distancia real, sessao dividida pela soma das partes sem somar total+partes; retorna breakdown por dia + auditoria (soma dos dias = total) e o painel mostra a conta ao tocar no volume; barras/estatisticas da aba Hoje, PDF e historico usam a mesma lista reparada. v50: duplicado avulso absorvido pelo treino casado — mesma sessao por duas fontes (Intervals Morning Run/Ride x Firebase/Health Sync, ids/titulos diferentes) e UM treino so: invariante em toda renderizacao, abertura, apos cada sync e antes do Copiar semana absorve o avulso generico quando horario sobreposto/proximo ou duracao/distancia muito proximas (soma das partes incluida), mesmo com intervalsId diferente ou sessionParts; lapide+DELETE Firebase, volume sem duplicar; sessao dividida com titulo de prescricao e treino do dia, nao avulso; 2o treino legitimo bem separado e com duracao/distancia distintas fica. v49: TODOS os modais dentro da viewport em celular/tablet/PC: backdrop 100dvh, cartao max-height calc(100dvh - margem), cabecalho fixo com Fechar sempre visivel, rodape fixo com Salvar/Cancelar sempre visiveis, so o miolo rola (min-height:0 no corpo flex — sem isso o conteudo longo estourava o cartao e cortava topo/rodape no tablet). v48: Copiar semana/fechamento roda TODAS as invariantes/reparos (lapides, dedupe, brick por definicao, sessao dividida, conferencia planejado x feito) ANTES de montar o texto e exporta do estado reparado; duplicado exato restante e excluido da lista e das somas com aviso no texto, possivel perna nao absorvida e sinalizada em vez de somada em silencio; volume do resumo calculado da mesma lista exportada (brick uma vez, distancia por perna, corrida da semana sem duplicar). v47: brick com trote absorve a corrida da manha por definicao (mesmo avulso, sem horario, sem brickParts, distKm divergente ou parte com outro id); corrida a tarde distante da transicao e 2a corrida ficam; reparo roda tambem depois de agrupar/conferir e apos cada sync; atividade lapidada de perna nao ressuscita pelo Intervals. v46: brick nunca exibe soma como corrida (distancia por perna em historico/cartao/modal/PDF/Copiar semana/volume), invariante absorve perna solta mesmo brick parcial/sem brickParts e corrida pausada (decorrido != movimento), sem apagar 2o treino legitimo; check-in pos-treino com listener delegado e atualizacao visual imediata no modal/cartao/Depois do treino. v45: Ajustar o dia (proposta antes de aplicar, original preservado, desfazer, sem divida), check-in pos-treino (esforco 1-10, sensacao, dor/joelho; historico/modal/Copiar semana) e Metas do dia derivadas do plano real. v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
+  <!-- v52: perna do brick nunca e o total (brickRkm/brickParts com 14,94 = bike+corrida e reconstruido total-bike=2,5; velocidade impossivel veta a perna; sem fonte = sem dado fora da soma com aviso) e sessao dividida com parte sem km nao conta so a parte conhecida (1,02 km do limiar): distancia reconstruida por duracao x ritmo da parte conhecida, sinalizada como estimada na conta por dia/historico/Copiar semana; reparo do estado gravado em abertura/sync/render/copiar. v51: agregados com fonte unica e prova na tela — computeWeeklyVolume exclui duplicado da mesma sessao da conta mesmo se ele ainda estiver no estado (avulso generico Morning Run/Ride gemeo do casado, perna solta do brick, planejado duplicado), brick so pelas pernas, feito so com distancia real, sessao dividida pela soma das partes sem somar total+partes; retorna breakdown por dia + auditoria (soma dos dias = total) e o painel mostra a conta ao tocar no volume; barras/estatisticas da aba Hoje, PDF e historico usam a mesma lista reparada. v50: duplicado avulso absorvido pelo treino casado — mesma sessao por duas fontes (Intervals Morning Run/Ride x Firebase/Health Sync, ids/titulos diferentes) e UM treino so: invariante em toda renderizacao, abertura, apos cada sync e antes do Copiar semana absorve o avulso generico quando horario sobreposto/proximo ou duracao/distancia muito proximas (soma das partes incluida), mesmo com intervalsId diferente ou sessionParts; lapide+DELETE Firebase, volume sem duplicar; sessao dividida com titulo de prescricao e treino do dia, nao avulso; 2o treino legitimo bem separado e com duracao/distancia distintas fica. v49: TODOS os modais dentro da viewport em celular/tablet/PC: backdrop 100dvh, cartao max-height calc(100dvh - margem), cabecalho fixo com Fechar sempre visivel, rodape fixo com Salvar/Cancelar sempre visiveis, so o miolo rola (min-height:0 no corpo flex — sem isso o conteudo longo estourava o cartao e cortava topo/rodape no tablet). v48: Copiar semana/fechamento roda TODAS as invariantes/reparos (lapides, dedupe, brick por definicao, sessao dividida, conferencia planejado x feito) ANTES de montar o texto e exporta do estado reparado; duplicado exato restante e excluido da lista e das somas com aviso no texto, possivel perna nao absorvida e sinalizada em vez de somada em silencio; volume do resumo calculado da mesma lista exportada (brick uma vez, distancia por perna, corrida da semana sem duplicar). v47: brick com trote absorve a corrida da manha por definicao (mesmo avulso, sem horario, sem brickParts, distKm divergente ou parte com outro id); corrida a tarde distante da transicao e 2a corrida ficam; reparo roda tambem depois de agrupar/conferir e apos cada sync; atividade lapidada de perna nao ressuscita pelo Intervals. v46: brick nunca exibe soma como corrida (distancia por perna em historico/cartao/modal/PDF/Copiar semana/volume), invariante absorve perna solta mesmo brick parcial/sem brickParts e corrida pausada (decorrido != movimento), sem apagar 2o treino legitimo; check-in pos-treino com listener delegado e atualizacao visual imediata no modal/cartao/Depois do treino. v45: Ajustar o dia (proposta antes de aplicar, original preservado, desfazer, sem divida), check-in pos-treino (esforco 1-10, sensacao, dor/joelho; historico/modal/Copiar semana) e Metas do dia derivadas do plano real. v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
   <!-- v36: sessao dividida no relogio (aquecimento/principal/desaquecimento como atividades separadas da mesma modalidade, proximas no tempo) vira UMA sessao com sessionParts somadas (duracao min:seg, distancia, FC ponderada, zonas, cal/TSS), casada com o planejado do dia; parte principal nunca some nem e sobrescrita no sync do Intervals; invariante em abertura/render/Firebase/Intervals/manual/import reabsorve partes que voltam sem duplicar soma (lapides); 2 treinos legitimos bem separados (manha/tarde) e brick intactos. -->
   <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
   <!-- v32: painel de volume semanal (planejado x feito por modalidade, zonas, barra fixa e remador; semana seg-dom com navegacao; sem dado nunca inventado; brick pelas pernas sem duplicar). -->
@@ -4262,18 +4262,39 @@
       return /^(morning|afternoon|evening|lunch|night)\s+(run|ride|swim|walk|hike|cycling|running|swimming)$/i.test(String(t || '').trim())
         || /^(run|ride|swim|cycling|running|swimming|treino|workout|morning workout)$/i.test(String(t || '').trim());
     }
-    function wvSessionKm(w) {
+    // v52: sessao dividida com parte sem km: nunca contar so a parte
+    // conhecida como total (limiar 17/12 saia 1,02 km). Reconstrói
+    // por duracao x ritmo medio das partes conhecidas e sinaliza
+    // estimada; total original maior e plausivel manda.
+    function wvSessionKmInfo(w) {
       const parts = Array.isArray(w && w.sessionParts) ? w.sessionParts : [];
-      const partKm = parts.map(x => wvNum(x && x.distKm)).filter(v => v != null && v > 0);
       const total = wvNum(w && w.distKm);
-      if (partKm.length > 1) {
-        const sum = partKm.reduce((a, b) => a + b, 0);
-        // total muito maior que a soma das partes = total contaminado
-        // (ex.: soma tecnica do brick gravada como corrida)
-        if (total == null || total > sum * 1.5) return sum;
+      if (parts.length < 2) return { km: total > 0 ? total : null, estimated: false, missingParts: 0 };
+      const secOf = x => wvNum(x && x.actualSec) || (wvNum(x && x.actualMin) ? wvNum(x.actualMin) * 60 : 0);
+      const known = parts.filter(x => wvNum(x && x.distKm) > 0);
+      const missing = parts.filter(x => !(wvNum(x && x.distKm) > 0));
+      const knownKm = known.reduce((a, x) => a + wvNum(x.distKm), 0);
+      const knownSec = known.reduce((a, x) => a + secOf(x), 0);
+      const missingSec = missing.reduce((a, x) => a + secOf(x), 0);
+      const totalSec = parts.reduce((a, x) => a + secOf(x), 0) || wvDoneSec(w) || 0;
+      const speedOk = km => !(km > 0) || !totalSec || (km / (totalSec / 3600)) <= (w && w.sport === 'bike' ? 70 : 28);
+      if (!missing.length) {
+        // todas as partes com km: soma das partes manda; total muito
+        // maior = contaminado (soma tecnica gravada como modalidade)
+        return { km: knownKm > 0 ? Number(knownKm.toFixed(2)) : null, estimated: false, missingParts: 0 };
       }
-      return total;
+      if (known.length && knownSec > 0 && missingSec > 0) {
+        const est = knownKm + (knownKm / knownSec) * missingSec;
+        if (total != null && total > est * 1.12 && speedOk(total))
+          return { km: total, estimated: false, missingParts: missing.length };
+        return { km: Number(est.toFixed(2)), estimated: true, missingParts: missing.length,
+          knownKm: Number(knownKm.toFixed(2)) };
+      }
+      if (total != null && total > 0 && speedOk(total))
+        return { km: total, estimated: false, missingParts: missing.length };
+      return { km: null, estimated: false, missingParts: missing.length };
     }
+    function wvSessionKm(w) { return wvSessionKmInfo(w).km; }
     function wvClose(a, b, tol, floor) {
       if (!(a > 0) || !(b > 0)) return null;
       return Math.abs(a - b) <= Math.max(floor || 0, Math.max(a, b) * tol);
@@ -4320,7 +4341,7 @@
       const sunday = wvAddDaysISO(monday, 6);
       const blank = () => ({ planMin: 0, doneSec: 0, doneMinMissing: 0, planKm: null, planKmMissing: 0,
         doneKm: null, doneKmMissing: 0, planSess: 0, doneSess: 0, breakdown: [] });
-      const audit = { excluded: [], ok: true, checks: {} };
+      const audit = { excluded: [], warnings: [], ok: true, checks: {} };
       // v51: lista da conta = semana, sem duplicado da mesma sessao,
       // sem perna solta do brick, sem planejado duplicado.
       const inWeek = (Array.isArray(workouts) ? workouts : []).filter(w => {
@@ -4447,8 +4468,16 @@
               const otherSec = partSec(sp === 'bike' ? runPart : bikePart);
               const pSec = partSec(part) ?? (brickSec != null && otherSec != null && brickSec > otherSec ? brickSec - otherSec : null);
               if (pSec != null) mod.doneSec += pSec; else mod.doneMinMissing += 1;
-              addKm(mod, 'doneKm', part && wvNum(part.distKm) != null ? wvNum(part.distKm) : legKm,
-                { date, title: (w.title || 'Brick') + ' (perna ' + (sp === 'run' ? 'corrida' : 'bike') + ')' });
+              // v52: so a perna saneada (brickLegKm) soma — part.distKm
+              // cru pode ser o TOTAL do brick gravado na perna (14,94).
+              const legInfo = brickLegKm(w);
+              const legNote = sp === 'run' ? legInfo.runNote : legInfo.bikeNote;
+              if (legKm == null) audit.warnings.push({ date, sport: sp,
+                title: (w.title || 'Brick') + ' (perna ' + (sp === 'run' ? 'corrida' : 'bike') + ')',
+                reason: 'distância da perna sem dado — fora da soma' });
+              addKm(mod, 'doneKm', legKm,
+                { date, title: (w.title || 'Brick') + ' (perna ' + (sp === 'run' ? 'corrida' : 'bike') + ')',
+                  note: legNote || null });
             });
           }
           continue;
@@ -4464,7 +4493,13 @@
         if (done) {
           mod.doneSess += 1;
           if (doneSec != null) mod.doneSec += doneSec; else mod.doneMinMissing += 1;
-          if (['bike', 'run', 'swim'].includes(modKey)) addKm(mod, 'doneKm', wvSessionKm(w), { date, title: w.title || modKey });
+          if (['bike', 'run', 'swim'].includes(modKey)) {
+            const kmInfo = wvSessionKmInfo(w);
+            if (kmInfo.km == null) audit.warnings.push({ date, sport: modKey,
+              title: w.title || modKey, reason: 'distância sem dado — fora da soma' });
+            addKm(mod, 'doneKm', kmInfo.km, { date, title: w.title || modKey,
+              note: kmInfo.estimated ? 'estimado: parte da sessão sem km, reconstruído pelo ritmo' : null });
+          }
         }
       }
       // v51: conferencia interna — soma dos dias tem que fechar com
@@ -4526,7 +4561,7 @@
           + (showKm && mod.planKmMissing && mod.planKm == null ? ' · km planejado sem dado' : '');
         const conta = showKm && mod.breakdown && mod.breakdown.length ? `
           <details class="wv-conta"><summary style="cursor:pointer;font-size:12px;font-weight:700;">Ver a conta por dia</summary>
-          <div class="mono" style="font-size:12px;line-height:1.7;margin-top:4px;">${mod.breakdown.map(x => `${x.date.slice(8,10)}/${x.date.slice(5,7)} ${esc(x.title)}: ${wvFmtKm(x.km)}`).join('<br>')}<br><strong>Total: ${wvFmtKm(mod.doneKm)}</strong></div></details>` : '';
+          <div class="mono" style="font-size:12px;line-height:1.7;margin-top:4px;">${mod.breakdown.map(x => `${x.date.slice(8,10)}/${x.date.slice(5,7)} ${esc(x.title)}: ${wvFmtKm(x.km)}${x.note ? ' (' + esc(x.note) + ')' : ''}`).join('<br>')}<br><strong>Total: ${wvFmtKm(mod.doneKm)}</strong></div></details>` : '';
         return `<div class="wv-tile">
           <div class="wv-tile-head"><span><span class="dot" style="background:${color};margin-right:6px;"></span>${label}</span>
           <span class="mono wv-sess">${mod.doneSess}/${mod.planSess} sessões</span></div>
@@ -4608,6 +4643,7 @@
         ${zonesHtml}
         ${strengthHtml}
         ${v.audit && v.audit.excluded.length ? `<div class="wv-sub" style="font-weight:700;">Fora da conta (duplicado): ${v.audit.excluded.map(x => esc(x.date.slice(8,10) + '/' + x.date.slice(5,7) + ' ' + x.title + (x.km ? ' ' + wvFmtKm(x.km) : ''))).join(' · ')}</div>` : ''}
+        ${v.audit && v.audit.warnings && v.audit.warnings.length ? `<div class="wv-sub" style="font-weight:700;">Fora da soma de km: ${v.audit.warnings.map(x => esc(x.date.slice(8,10) + '/' + x.date.slice(5,7) + ' ' + x.title + ' — ' + x.reason)).join(' · ')}</div>` : ''}
         ${v.audit && !v.audit.ok ? '<div class="wv-sub" style="font-weight:800;">Atenção: soma dos dias não fechou com o total — confira a conta por dia.</div>' : ''}
         <div class="wv-sub">Corrida: 2 treinos principais + trote do brick (o volume cresce dentro deles). Brick conta bike e corrida pelas pernas, sem duplicar. “Sem dado” = a prescrição/registro não traz o número.</div>
         ` : ''}
@@ -6610,15 +6646,79 @@
     }
     // v46: distancia do brick e SEMPRE por perna. distKm do brick e a
     // soma tecnica (bike+corrida) e nunca pode ser exibida como corrida.
+    // v52: perna NUNCA e o total do brick. Foto 20/12 21:48: perna
+    // corrida = 14,94 km (bike 12,43 + corrida 2,5) gravada em
+    // brickRkm/brickParts e somada como corrida da semana. Veto:
+    // perna >= total com a outra perna > 0, ou velocidade impossivel
+    // na duracao da parte. Reconstrucao: total - outra perna; sem
+    // fonte = sem dado (fora da soma, com aviso), nunca o total.
     function brickLegKm(w) {
       const parts = Array.isArray(w?.brickParts) ? w.brickParts : [];
       const bp = parts.find(x => x.sport === 'bike'), rp = parts.find(x => x.sport === 'run');
-      let bike = Number(w?.brickBkm) || Number(bp?.distKm) || null;
-      let run = Number(w?.brickRkm) || Number(rp?.distKm) || null;
-      const total = Number(w?.distKm) || null;
-      if (total && bike && !run && total > bike) run = Number((total - bike).toFixed(2));
-      if (total && run && !bike && total > run) bike = Number((total - run).toFixed(2));
-      return { bike, run, total };
+      const pos = v => { const n = Number(v); return n > 0 ? n : null; };
+      let bike = pos(w?.brickBkm) || pos(bp?.distKm);
+      let run = pos(w?.brickRkm) || pos(rp?.distKm);
+      let total = pos(w?.distKm);
+      let bikeNote = null, runNote = null;
+      const secOf = x => Number(x?.actualSec) || (Number(x?.actualMin) ? Number(x.actualMin) * 60 : 0);
+      const speedBad = (km, part, maxKmh) => km != null && secOf(part) > 0 && (km / (secOf(part) / 3600)) > maxKmh;
+      if (speedBad(run, rp, 28)) { run = null; }
+      if (speedBad(bike, bp, 70)) { bike = null; }
+      if (total && run && bike && run >= total - 0.05 && bike < total) { run = null; runNote = 'reconstruído: total − bike'; }
+      if (total && bike && run && bike >= total - 0.05 && run < total) { bike = null; bikeNote = 'reconstruído: total − corrida'; }
+      if (total && bike && run && bike + run > total * 1.15 + 0.6) {
+        // soma das pernas estoura o total: a perna igual/maior que o
+        // total e o total disfarcado; a outra manda.
+        if (run >= bike) { run = null; runNote = 'reconstruído: total − bike'; }
+        else { bike = null; bikeNote = 'reconstruído: total − corrida'; }
+      }
+      if (total && bike && !run && total > bike) { run = Number((total - bike).toFixed(2)); runNote = runNote || 'reconstruído: total − bike'; }
+      if (total && run && !bike && total > run) { bike = Number((total - run).toFixed(2)); bikeNote = bikeNote || 'reconstruído: total − corrida'; }
+      if (bike && run) total = Number((bike + run).toFixed(2));
+      else if (total && ((bike && bike >= total - 0.05) || (run && run >= total - 0.05))) {
+        // uma perna so igual ao total sem a outra: nao da pra saber a
+        // divisao — sem dado da perna, nunca o total como perna.
+        if (bike && bike >= total - 0.05 && !run) { bike = null; bikeNote = 'sem dado'; }
+        if (run && run >= total - 0.05 && !bike) { run = null; runNote = 'sem dado'; }
+      }
+      return { bike, run, total, bikeNote, runNote };
+    }
+    // v52: repara o estado gravado (brickParts/brickBkm/brickRkm/
+    // distKm contaminados) em abertura/sync/render/copiar.
+    function sanitizeBrickLegs() {
+      let changed = 0;
+      (state.workouts || []).filter(w => w && w.sport === 'brick'
+        && (w.status === 'completed' || w.status === 'partial')).forEach(brick => {
+        const legs = brickLegKm(brick);
+        let ch = false;
+        const setKm = (key, val) => { if ((brick[key] ?? null) !== val) { brick[key] = val; ch = true; } };
+        setKm('brickBkm', legs.bike); setKm('brickRkm', legs.run);
+        if (legs.bike && legs.run) setKm('distKm', legs.total);
+        if (Array.isArray(brick.brickParts)) brick.brickParts.forEach(pt => {
+          const val = pt.sport === 'bike' ? legs.bike : (pt.sport === 'run' ? legs.run : pt.distKm);
+          if ((pt.distKm ?? null) !== val) { pt.distKm = val; ch = true; }
+        });
+        if (ch) { brick.updatedAt = Date.now(); changed++; pushWorkoutToFirebase(brick); }
+      });
+      if (changed) saveState();
+      return changed;
+    }
+    // v52: sessao dividida gravada com distKm = so a parte conhecida
+    // (1,02 km) e reparada para a distancia reconstruida sinalizada.
+    function sanitizeSplitSessionKm() {
+      let changed = 0;
+      (state.workouts || []).forEach(w => {
+        if (!w || !(Array.isArray(w.sessionParts) && w.sessionParts.length > 1)) return;
+        const info = wvSessionKmInfo(w);
+        if (info.km != null && Number(w.distKm) !== info.km) {
+          w.distKm = info.km; w.distKmEstimated = !!info.estimated;
+          w.updatedAt = Date.now(); changed++; pushWorkoutToFirebase(w);
+        } else if (!!w.distKmEstimated !== !!info.estimated) {
+          w.distKmEstimated = !!info.estimated; changed++;
+        }
+      });
+      if (changed) saveState();
+      return changed;
     }
     function fmtKmBR(v) { return v == null ? null : String(Number(v).toFixed(2)).replace(/0+$/,'').replace(/\.$/,'').replace('.', ',') + ' km'; }
     function brickDistLabel(w) {
@@ -6629,12 +6729,16 @@
       if (run) p.push('Corrida ' + fmtKmBR(run));
       return p.join(' · ');
     }
-    function workoutDistLabel(w) { return w?.sport === 'brick' ? brickDistLabel(w) : (w?.distKm ? fmtKmBR(w.distKm) : ''); }
+    function workoutDistLabel(w) {
+      if (w?.sport === 'brick') return brickDistLabel(w);
+      const info = (typeof wvSessionKmInfo === 'function') ? wvSessionKmInfo(w) : { km: w?.distKm };
+      return info.km ? fmtKmBR(info.km) + (info.estimated ? ' (estimado)' : '') : '';
+    }
     function normalizeBrickLegs(brick) {
       if (!brick || brick.sport !== 'brick') return false;
       const { bike, run } = brickLegKm(brick); let ch = false;
-      if (bike && brick.brickBkm !== bike) { brick.brickBkm = bike; ch = true; }
-      if (run && brick.brickRkm !== run) { brick.brickRkm = run; ch = true; }
+      if ((brick.brickBkm ?? null) !== bike) { brick.brickBkm = bike; ch = true; }
+      if ((brick.brickRkm ?? null) !== run) { brick.brickRkm = run; ch = true; }
       return ch;
     }
     // Repara o estado errado: brick planejado no dia + bike e corrida
@@ -7234,8 +7338,8 @@
       const parts = base.sessionParts || [];
       const secs = parts.reduce((a, x) => a + (Number(x.actualSec) || (Number(x.actualMin) || 0) * 60), 0);
       if (secs) { base.actualSec = Math.round(secs); base.actualMin = Math.max(1, Math.round(secs / 60)); }
-      const dists = parts.map(x => x.distKm).filter(v => v != null);
-      if (dists.length) base.distKm = Number(dists.reduce((a, b) => a + Number(b), 0).toFixed(2));
+      const kmInfo = wvSessionKmInfo(base);
+      if (kmInfo.km != null) { base.distKm = kmInfo.km; base.distKmEstimated = !!kmInfo.estimated; }
       const hrW = parts.filter(x => x.hrAvg && (Number(x.actualSec) || Number(x.actualMin)));
       if (hrW.length) base.hrAvg = Math.round(hrW.reduce((a, x) => a + x.hrAvg * (Number(x.actualSec) || x.actualMin * 60), 0)
         / hrW.reduce((a, x) => a + (Number(x.actualSec) || x.actualMin * 60), 0));
@@ -7302,9 +7406,7 @@
       const parts = Array.isArray(done?.sessionParts) ? done.sessionParts : [];
       const partSec = x => Number(x?.actualSec) || (Number(x?.actualMin) || 0) * 60;
       const durSec = parts.length > 1 ? parts.reduce((a, x) => a + partSec(x), 0) : workoutDurSec(done);
-      const distKm = parts.length > 1
-        ? (parts.some(x => x.distKm != null) ? parts.reduce((a, x) => a + (Number(x.distKm) || 0), 0) : (done.distKm ?? null))
-        : (done.distKm ?? null);
+      const distKm = wvSessionKm(done);
       const main = parts.length > 1
         ? (parts.find(x => x.role === 'Principal') || [...parts].sort((a, b) => partSec(b) - partSec(a))[0])
         : null;
@@ -8052,6 +8154,8 @@
     // v51: uma passada de invariantes antes de qualquer agregado/
     // lista (Hoje, volume, historico, PDF, copiar semana).
     function runInvariants() {
+      sanitizeBrickLegs();
+      sanitizeSplitSessionKm();
       purgeTombstonedWorkouts();
       absorbDuplicateSessions();
       repairBrickMisassignment();
@@ -8061,6 +8165,8 @@
       repairSplitSessionAvulso();
       absorbDuplicateSessions();
       repairBrickMisassignment();
+      sanitizeBrickLegs();
+      sanitizeSplitSessionKm();
       normalizeWorkoutWeeks();
     }
     function renderAll() {
@@ -8078,6 +8184,8 @@
       repairSplitSessionAvulso(); // v50: limiar em partes gravado como avulso volta a treino do dia
       absorbDuplicateSessions(); // v50: duplicado avulso ja gravado e absorvido na abertura
       repairBrickMisassignment(); // v47: idem na abertura
+      sanitizeBrickLegs(); // v52: perna gravada como total e reconstruida
+      sanitizeSplitSessionKm(); // v52: limiar em partes nao conta so 1,02 km
       beginSyncGate(configuredSyncSources()); // v44: portao desde a abertura
       document.getElementById('theme-text').textContent = state.config.dark ? 'Modo claro' : 'Modo escuro';
       setViewMode(state.config.focusMode !== false);
