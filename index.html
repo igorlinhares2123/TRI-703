@@ -11,6 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
+  <!-- v58: joelho reduzido a registro de recuperacao pos-corrida (Igor 2026-12-22: nao doi durante, so recuperacao dias seguintes, apenas corrida) — sem rebaixar prontidao/cor/decisao/alerta fora da corrida; peso no subjetivo cai de 25% p/ 10% do pilar (2% do total) com redistribuicao; volume da semana logo abaixo do treino de hoje em relance; decisao da prontidao em linha curta; cadeia de sincronizacao com estado conhecido/desconhecido sem inventar. -->
   <!-- v57: painel preto da primeira aba removido a pedido do Igor (2026-12-22) — hero volta ao fundo claro branco/preto; prontidao com preenchimento colorido por nivel nos limiares existentes (>=75 verde ALTA, 50-74 amarelo MODERADA, <50 vermelho BAIXA; joelho pode rebaixar status/cor como antes): arco, selo e barra BioCharge na cor do status, numero preto legivel. -->
   <!-- v44: portao de sincronizacao — BioCharge/ATL/CTL/prontidao/previsao do dia so sao deduzidos apos Firebase+Intervals (configurados) concluirem; antes disso tela mostra aguardando sincronizacao, resto abre normal, correcao manual nunca bloqueada; falha/timeout/sem configuracao calcula rotulado sem sincronizacao completa; previsao parcial fora do erro medio. Volume da semana planejado/feito em h/min (195 min = 3h15min). -->
   <!-- v53: perna do brick fail-safe pela prescricao — v52 falhou no aparelho (34,93 km) porque o veto dependia de total/outra perna/duracao, todos contaminaveis ou ausentes; perna corrida >2x o trote prescrito (ou >8 km em trote curto) e descartada e reconstruida pela prescricao (2,5 km), idem bike; sem fonte = sem dado fora da soma. v52: perna do brick nunca e o total (brickRkm/brickParts com 14,94 = bike+corrida e reconstruido total-bike=2,5; velocidade impossivel veta a perna; sem fonte = sem dado fora da soma com aviso) e sessao dividida com parte sem km nao conta so a parte conhecida (1,02 km do limiar): distancia reconstruida por duracao x ritmo da parte conhecida, sinalizada como estimada na conta por dia/historico/Copiar semana; reparo do estado gravado em abertura/sync/render/copiar. v51: agregados com fonte unica e prova na tela — computeWeeklyVolume exclui duplicado da mesma sessao da conta mesmo se ele ainda estiver no estado (avulso generico Morning Run/Ride gemeo do casado, perna solta do brick, planejado duplicado), brick so pelas pernas, feito so com distancia real, sessao dividida pela soma das partes sem somar total+partes; retorna breakdown por dia + auditoria (soma dos dias = total) e o painel mostra a conta ao tocar no volume; barras/estatisticas da aba Hoje, PDF e historico usam a mesma lista reparada. v50: duplicado avulso absorvido pelo treino casado — mesma sessao por duas fontes (Intervals Morning Run/Ride x Firebase/Health Sync, ids/titulos diferentes) e UM treino so: invariante em toda renderizacao, abertura, apos cada sync e antes do Copiar semana absorve o avulso generico quando horario sobreposto/proximo ou duracao/distancia muito proximas (soma das partes incluida), mesmo com intervalsId diferente ou sessionParts; lapide+DELETE Firebase, volume sem duplicar; sessao dividida com titulo de prescricao e treino do dia, nao avulso; 2o treino legitimo bem separado e com duracao/distancia distintas fica. v49: TODOS os modais dentro da viewport em celular/tablet/PC: backdrop 100dvh, cartao max-height calc(100dvh - margem), cabecalho fixo com Fechar sempre visivel, rodape fixo com Salvar/Cancelar sempre visiveis, so o miolo rola (min-height:0 no corpo flex — sem isso o conteudo longo estourava o cartao e cortava topo/rodape no tablet). v48: Copiar semana/fechamento roda TODAS as invariantes/reparos (lapides, dedupe, brick por definicao, sessao dividida, conferencia planejado x feito) ANTES de montar o texto e exporta do estado reparado; duplicado exato restante e excluido da lista e das somas com aviso no texto, possivel perna nao absorvida e sinalizada em vez de somada em silencio; volume do resumo calculado da mesma lista exportada (brick uma vez, distancia por perna, corrida da semana sem duplicar). v47: brick com trote absorve a corrida da manha por definicao (mesmo avulso, sem horario, sem brickParts, distKm divergente ou parte com outro id); corrida a tarde distante da transicao e 2a corrida ficam; reparo roda tambem depois de agrupar/conferir e apos cada sync; atividade lapidada de perna nao ressuscita pelo Intervals. v46: brick nunca exibe soma como corrida (distancia por perna em historico/cartao/modal/PDF/Copiar semana/volume), invariante absorve perna solta mesmo brick parcial/sem brickParts e corrida pausada (decorrido != movimento), sem apagar 2o treino legitimo; check-in pos-treino com listener delegado e atualizacao visual imediata no modal/cartao/Depois do treino. v45: Ajustar o dia (proposta antes de aplicar, original preservado, desfazer, sem divida), check-in pos-treino (esforco 1-10, sensacao, dor/joelho; historico/modal/Copiar semana) e Metas do dia derivadas do plano real. v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
@@ -29,7 +30,7 @@
   <!-- v13: prescrição = desc (todos os passos, título neutro "Prescrição"); PDF com prescrição completa; modal redesenhado. -->
   <!-- v14: Health Sync é autoridade dos valores medidos (generaliza a proteção GPX); força não foca em distância; painel concentrado (anéis Sono/Recuperação/Carga + BioCharge bateria + sparkline VFC). -->
   <!-- v15: hero "Hoje de relance" no topo do painel (visível no modo Foco, onde o bloco completo — e o painel da v14 — fica escondido); barra de intensidade REAL no modal e no card de Hoje (substitui o genérico 15/70/15); o cartão de prontidão vira detalhe (pilares + alertas + sparkline), sem duplicar o hero. -->
-  <!-- v16: nova fórmula de prontidão (4 pilares independentes, sem duplicar VFC/FCR/sono — só no BioCharge): BioCharge 45% · Subjetivo & Joelho 20% · ATL 15% · Respiração 20%; Respiração vira pilar (vs base); Notas do treino (dicas do treinador); diagramas SVG dos exercícios de força/circuito. -->
+  <!-- v16: nova fórmula de prontidão (4 pilares independentes, sem duplicar VFC/FCR/sono — só no BioCharge): BioCharge 45% · Subjetivo 20% · ATL 15% · Respiração 20%; Respiração vira pilar (vs base); Notas do treino (dicas do treinador); diagramas SVG dos exercícios de força/circuito. -->
   <!-- v25: brick poliesportivo (bike+corrida no mesmo dia) casa com o brick planejado do dia e funde as duas partes; atividade nunca casa com planejado futuro (fallback +-1d so para passado); reparo automatico do estado errado ja gravado (bike solta + corrida de amanha marcada hoje) restaurando o planejado futuro. -->
   <!-- v24: titulo/descricao do evento do Intervals atualizam o treino casado mesmo se ja estiver parcial/concluido (prescricao muda, executado nao); fallback de casamento aceita o planejado de descanso/mobilidade do dia entre varios. -->
   <!-- v23 (REMOVIDO na v42): sistema de divida de treino. Parte nao cumprida vira divida nomeada com prazo de 7 dias, visivel no painel, encaixada no proximo treino compativel (teto +20% da sessao, sem impacto extra no joelho, sem dobrar treino duro); vencida ocupa o proximo dia leve; falta por saude/adaptacao nao gera divida; divida com mais de 14 dias expira como perda de adesao. Adesao semanal separada da prontidao fisiologica. -->
@@ -698,6 +699,11 @@
       .pdf-check { display: inline-block; width: 14px; height: 14px; border: 2px solid #000000; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
     }
 
+    /* v58 — volume em relance + cadeia de sincronizacao */
+    .wv-glance { display:grid; gap:6px; }
+    .wv-glance-row { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:13px; padding:7px 10px; border:1px solid var(--border); border-radius:10px; }
+    .wv-glance-row strong { font-weight:800; }
+    @media (min-width:700px){ .wv-glance{grid-template-columns:1fr 1fr;} }
     /* v40 — camada visual: frase-leitura, fontes, animacoes leves.
        Preserva layout/cores/botoes 3D; sem foto de fundo nem vidro. */
     .dash-headline { font-size: clamp(20px, 5.4vw, 30px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.18; color: var(--text-primary); }
@@ -958,9 +964,8 @@
             <div class="card-hero stack" id="focus-mission-card"></div>
 
             <div id="today-workout-card"></div>
-            <div id="day-goals-box"></div>
-
             <div id="weekly-volume-box"></div>
+            <div id="day-goals-box"></div>
 
             <div class="card full-telemetry-block" style="padding:14px 16px;">
               <div class="grid-3" style="gap:10px;">
@@ -1129,7 +1134,7 @@
                     <div><div class="flex-between"><label class="label">Humor</label><span class="mono" style="font-size:10px;" id="lbl-mood">4/5</span></div><div class="seg-group" id="seg-mood"></div></div>
                   </div>
                   <div>
-                    <div class="flex-between"><label class="label" style="margin:0;">Joelho (0–10)</label><strong class="mono" id="rd-knee-val">0</strong></div>
+                    <div class="flex-between"><label class="label" style="margin:0;">Recuperação do joelho pós-corrida (0–10, opcional)</label><strong class="mono" id="rd-knee-val">0</strong></div>
                     <input type="range" id="rd-knee" min="0" max="10" value="0" oninput="document.getElementById('rd-knee-val').textContent=this.value; updateLiveReadinessPreview();" />
                   </div>
                   <input class="input" type="text" id="rd-note" placeholder="Alguma nota?" />
@@ -1555,7 +1560,7 @@
           </div>
           <div class="grid-4" style="gap:8px;">
             <div><label class="label">PSE (1-10)</label><input class="input mono" type="number" min="1" max="10" id="wf-rpe" /></div>
-            <div><label class="label">Joelho (0-10)</label><input class="input mono" type="number" min="0" max="10" id="wf-pain" /></div>
+            <div><label class="label">Recuperação do joelho (0-10, opcional)</label><input class="input mono" type="number" min="0" max="10" id="wf-pain" /></div>
             <div><label class="label">Pw:Hr (%)</label><input class="input mono" type="number" step="0.1" id="wf-decouple" /></div>
             <div><label class="label">Gear</label><select class="select" id="wf-gear"></select></div>
           </div>
@@ -1680,7 +1685,7 @@
         title: 'ATL (Acute Training Load / Fadiga)',
         what: 'Fadiga na escala do Zepp: média ponderada da carga dos últimos 7 dias, calculada do TRIMP dos treinos (duração fiel e FC) mais a atividade fora de treino.',
         why: 'Ajuda a enxergar se você está acumulando fadiga rápido demais em relação ao seu condicionamento real.',
-        interp: 'Até 45: carga controlada. 45 a 65: moderada. Acima de 65: alta — risco de lesão no joelho e queda de imunidade sobem.'
+        interp: 'Até 45: carga controlada. 45 a 65: moderada. Acima de 65: alta — risco de lesão e queda de imunidade sobem.'
       },
       tsb: {
         title: 'TSB (Training Stress Balance / Forma)',
@@ -2788,12 +2793,14 @@
       }
 
       const atlScore = atl > 65 ? 55 : atl > 45 ? 75 : 92;
+      // v58: joelho = só recuperação pós-corrida nos dias seguintes.
+      // Peso pequeno dentro do subjetivo (10% do pilar = 2% do total;
+      // antes 25% do pilar) e curva suave; nunca gera alerta sozinho.
       const subjScore = Math.round(
-        ((6 - e.soreness) * 20) * 0.2 + (e.energy * 20) * 0.25 +
-        ((6 - e.stress) * 20) * 0.15 + (e.mood * 20) * 0.15 +
-        Math.max(0, 100 - e.knee * 12) * 0.25
+        ((6 - e.soreness) * 20) * 0.22 + (e.energy * 20) * 0.28 +
+        ((6 - e.stress) * 20) * 0.17 + (e.mood * 20) * 0.23 +
+        Math.max(0, 100 - e.knee * 6) * 0.10
       );
-      if (e.knee >= 4) alerts.push({ level: 'red', text: `Joelho em ${e.knee}/10. Evita impacto hoje.` });
 
       // v16 — BioCharge (45%): o valor 0–100 do Zepp vira o pilar. É o
       // ÚNICO pilar que carrega VFC, FCR e sono — eles não entram mais no
@@ -2820,7 +2827,7 @@
       }
 
       // v16 — pesos (4 pilares independentes, sem duplicar): BioCharge 45% ·
-      // Subjetivo & Joelho 20% · Fadiga ATL 15% · Respiração 20%. VFC, FCR e
+      // Subjetivo 20% · Fadiga ATL 15% · Respiração 20%. VFC, FCR e
       // sono NÃO entram no score — vivem só dentro do BioCharge (e seguem
       // sendo exibidos nos cartões do hero e nas métricas). v9 —
       // renormalização: só entram os pilares com dado real; o score é
@@ -2830,8 +2837,8 @@
       const wSum = present.reduce((a, p) => a + p[1], 0);
       const total = present.length ? Math.round(present.reduce((a, p) => a + p[0] * p[1], 0) / wSum) : 0;
       let status = 'MODERADA', badgeCls = 'badge-amber', color = '#D97706', rec = 'Dia moderado. Z2 e técnica, sem forçar.';
-      if (total >= 75 && e.knee < 4) { status = 'ALTA'; badgeCls = 'badge-green'; color = '#059669'; rec = 'Pode treinar.'; }
-      else if (total < 50 || e.knee >= 5) { status = 'BAIXA'; badgeCls = 'badge-red'; color = '#DC2626'; rec = 'Dia de cautela. Recuperação primeiro.'; }
+      if (total >= 75) { status = 'ALTA'; badgeCls = 'badge-green'; color = '#059669'; rec = 'Pode treinar.'; }
+      else if (total < 50) { status = 'BAIXA'; badgeCls = 'badge-red'; color = '#DC2626'; rec = 'Dia de cautela. Recuperação primeiro.'; }
 
       return {
         total, status, badgeCls, color, rec, alerts, hrvBase, rhrBase, respBase, bioScore, bioEstimated,
@@ -2841,7 +2848,7 @@
         hrvScore, sleepScore, atlScore, respScore,
         pillars: [
           { name: 'BioCharge (45%)', score: bioScore, col: '#0891B2' },
-          { name: 'Subjetivo & Joelho (20%)', score: subjScore, col: '#059669' },
+          { name: 'Subjetivo (20%)', score: subjScore, col: '#059669' },
           { name: 'Fadiga ATL (15%)', score: atlScore, col: '#7C3AED' },
           { name: 'Respiração (20%)', score: respScore, col: '#0284C7' }
         ]
@@ -2932,12 +2939,21 @@
         ${sub ? `<div class="hero19-card-sub">${esc(sub)}</div>` : ''}
       </div>`;
     }
+    // v58 — prontidão vira decisão em uma linha, só pelo nível
+    // (joelho não comanda decisão; é registro de recuperação pós-corrida).
+    function readinessDecision(ev, waiting) {
+      if (waiting) return 'Decisão após a sincronização completa.';
+      if (!ev) return 'Sem prontidão de hoje ainda.';
+      if (ev.total >= 75) return 'Decisão: manter o plano.';
+      if (ev.total >= 50) return 'Decisão: reduzir 25% e deixar leve.';
+      return 'Decisão: trocar por mobilidade / recuperação.';
+    }
     function renderHeroToday(ev, gated) {
       const today = localISO();
       const entry = todayReadinessEntry();
       // v19 — prontidão dominante; Sono/Recuperação/Carga são EXIBIÇÃO das
       // métricas brutas (não pilares do score, que segue BioCharge 45% ·
-      // Subjetivo & Joelho 20% · ATL 15% · Respiração 20%).
+      // Subjetivo 20% · ATL 15% · Respiração 20%).
       const waiting = derivedWaiting();
       const atlNow = waiting ? (entry && entry.atlZepp != null ? Number(entry.atlZepp) : null) : computePMC().current.atl;
       const bc = entry ? entry.biocharge : null;
@@ -2949,8 +2965,6 @@
       // v57: preenchimento vivo por nivel (amarelo de verdade na moderada);
       // texto do selo segue a cor escura legivel do status.
       const heroFillColor = (!gated && ev) ? (ev.status === 'ALTA' ? '#16A34A' : ev.status === 'BAIXA' ? '#DC2626' : '#EAB308') : '#595959';
-      const knee = entry && entry.knee != null && !isNaN(Number(entry.knee)) ? Number(entry.knee) : null;
-
       // Sono: valor em h/min; estado pela duração total (noite + cochilo).
       const sleepHrs = entry ? totalSleepHrs(entry) : null;
       const sleepState = sleepHrs == null ? ['sem dado', 'var(--text-muted)']
@@ -2983,9 +2997,6 @@
         const t = workoutTimeLabel(w);
         return `<button type="button" class="hero15-session" onclick="openWorkoutModal('${w.id}')">${t ? `<span class="mono" style="font-size:12px;font-weight:800;">${t}</span>` : ''}<span class="badge" style="color:${m.color};border-color:${m.color};">${m.label}</span><span style="flex:1;min-width:0;text-align:left;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(w.title)}</span><span class="mono" style="font-size:11px;color:var(--text-muted);">${fmtDur(w)}</span><span class="badge">${st}</span></button>`;
       }).join('') + `</div>` : '';
-      const kneeHtml = (knee != null && knee >= 4)
-        ? `<div class="hero19-knee" style="color:${knee >= 5 ? '#DC2626' : '#D97706'};border-color:${knee >= 5 ? '#DC2626' : '#D97706'};background:${knee >= 5 ? 'rgba(220,38,38,0.08)' : 'rgba(217,119,6,0.08)'};">Joelho ${knee}/10 · ${knee >= 5 ? 'sem impacto' : 'cuidado'}</div>`
-        : '';
       return `<div class="hero19">
         <div class="hero19-main">
           <div class="hero19-score">
@@ -3000,7 +3011,6 @@
                   : `<div class="hero19-awaiting">${waiting ? 'Aguardando sincronização' : 'Sem dados de hoje'}</div>`}
               </div>
             </div>
-            ${kneeHtml}
           </div>
           <div class="hero19-side">
             <div class="hero19-cards">
@@ -3013,6 +3023,7 @@
               <div class="hero19-bio-track"><div class="hero19-bio-fill" style="width:${bcNum != null ? bcNum : 0}%;background:${heroFillColor};"></div></div>
             </div>
             <div class="hero19-sentence">${waiting ? 'Aguardando sincronização completa para deduzir BioCharge, ATL e CTL.' : esc(heroSummarySentence(entry, ev))}</div>
+            <div style="font-size:14px;font-weight:800;margin-top:6px;">${esc(readinessDecision(ev, waiting))}</div>
             <div class="mono" style="font-size:10px;color:var(--text-muted);margin-top:4px;">${esc(derivedStampLabel())}</div>
           </div>
         </div>
@@ -3532,7 +3543,7 @@
         if (diff > 10) sc -= Math.min(30, Math.round((diff - 10) * 0.8));
       }
       if (targetMaxHr && w.hrAvg && w.hrAvg > targetMaxHr + 5) sc -= Math.min(25, Math.round((w.hrAvg - (targetMaxHr + 5)) * 1.2));
-      if (w.pain != null && w.pain >= 4) sc -= 15;
+      if ((w.sport === 'run' || w.sport === 'brick') && w.pain != null && w.pain >= 4) sc -= 15;
       return Math.max(15, Math.min(100, sc));
     }
 
@@ -3556,7 +3567,7 @@
         if (diff > 10) issues.push(`Ritmo +${diff}s/km vs alvo`);
       }
       if (targetMaxHr && w.hrAvg && w.hrAvg > targetMaxHr + 5) issues.push(`FC +${Math.round(w.hrAvg - targetMaxHr)} bpm acima Z2`);
-      if (w.pain != null && w.pain >= 4) issues.push(`Joelho ${w.pain}/10`);
+      if ((w.sport === 'run' || w.sport === 'brick') && w.pain != null && w.pain >= 4) issues.push(`Recuperação do joelho ${w.pain}/10`);
 
       if (issues.length > 0 || w.status === 'partial') {
         const obj = { level: 'warn', code: 'deviation', label: w.status === 'partial' ? 'Parcial' : 'Feito c/ desvio', score: 75, issues, cardCls: 'audit-warn', badgeCls: 'badge-amber' }; // v38
@@ -3590,7 +3601,7 @@
     const ADJUST_REASONS = [
       { key: 'pouco_tempo', label: 'Pouco tempo' },
       { key: 'cansado', label: 'Cansado' },
-      { key: 'dor', label: 'Dor / joelho' },
+      { key: 'dor', label: 'Dor' },
       { key: 'viagem', label: 'Viagem / sem equipamento' }
     ];
     function adjustProposalFor(w, reason) {
@@ -3612,13 +3623,13 @@
       }
       if (reason === 'dor') {
         if (w.sport === 'run' || w.sport === 'brick')
-          return { ...base, label: 'Dor / joelho', sport: 'bike', title: 'Bike leve (sem impacto)',
+          return { ...base, label: 'Dor', sport: 'bike', title: 'Bike leve (sem impacto)',
             planMin: 30, zone: 'Z1-Z2', targetMaxHr: 132,
-            desc: `[Ajuste: dor/joelho — sem impacto] Bike leve 30 min Z1-Z2 ou mobilidade. Original: ${w.title}.`,
+            desc: `[Ajuste: dor — sem impacto] Bike leve 30 min Z1-Z2 ou mobilidade. Original: ${w.title}.`,
             changeText: 'corrida → bike leve 30 min, sem impacto' };
-        return { ...base, label: 'Dor / joelho', sport: 'strength', title: 'Mobilidade e isometria (sem impacto)',
+        return { ...base, label: 'Dor', sport: 'strength', title: 'Mobilidade e isometria (sem impacto)',
           planMin: 25, zone: 'Z1', targetMaxHr: 120,
-          desc: `[Ajuste: dor/joelho — sem impacto] Mobilidade 25 min. Original: ${w.title}.`,
+          desc: `[Ajuste: dor — sem impacto] Mobilidade 25 min. Original: ${w.title}.`,
           changeText: 'treino → mobilidade 25 min, sem impacto' };
       }
       if (reason === 'viagem') {
@@ -3666,7 +3677,7 @@
       const p = [];
       if (w.rpe != null) p.push('esforço ' + w.rpe + '/10');
       if (w.feeling) p.push('sensação: ' + String(w.feeling).toLowerCase());
-      if (w.pain != null) p.push('dor/joelho ' + w.pain + '/10');
+      if (w.pain != null && (w.sport === 'run' || w.sport === 'brick')) p.push('recuperação do joelho ' + w.pain + '/10');
       return p.join(' · ');
     }
     function dayGoalsFor(workouts, dateISO, entry, evTotal) {
@@ -3679,8 +3690,7 @@
       const txt = list.map(w => (w.title || '') + ' ' + (w.desc || '')).join(' ').toLowerCase();
       if (/barra|remador/.test(txt) && goals.length < 4)
         goals.push({ id: 'barra-remador', label: 'Barra / remador do plano', autoDone: false });
-      const knee = entry && entry.knee != null ? Number(entry.knee) : null;
-      if (((evTotal != null && evTotal < 60) || (knee != null && knee >= 4)) && goals.length < 4)
+      if ((evTotal != null && evTotal < 60) && goals.length < 4)
         goals.push({ id: 'recuperacao', label: 'Mobilidade leve 15 min', autoDone: false });
       return goals.slice(0, 4);
     }
@@ -3734,7 +3744,7 @@
         <strong style="font-size:14px;">Check-in pós-treino</strong>
         <div><div class="label">Esforço percebido (1–10)</div><div class="v45-chips">${[1,2,3,4,5,6,7,8,9,10].map(v=>chip('rpe',v,v)).join('')}</div></div>
         <div><div class="label">Como se sentiu</div><div class="v45-chips">${['Bem','Normal','Quebrado'].map(v=>chip('feeling',v,v)).join('')}</div></div>
-        <div><div class="label">Dor / joelho (0–10, opcional)</div><div class="v45-chips">${[0,1,2,3,4,5,6,7,8,9,10].map(v=>chip('pain',v,v)).join('')}</div></div>
+        ${(w.sport === 'run' || w.sport === 'brick') ? `<div><div class="label">Recuperação do joelho (0–10, opcional)</div><div class="v45-chips">${[0,1,2,3,4,5,6,7,8,9,10].map(v=>chip('pain',v,v)).join('')}</div></div>` : ''}
         ${postCheckinLine(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);">${esc(postCheckinLine(w))} · salvo</div>` : ''}
       </div>`;
     }
@@ -3776,8 +3786,7 @@
       const m = next ? (SPORT_META[next.sport] || SPORT_META.run) : SPORT_META.run;
 
       let rule = 'Cadência alta (>170 spm na corrida, >85 rpm na bike).';
-      if (latestRd && latestRd.knee >= 4) rule = 'Proteger joelho: evite impacto hoje; prefira bike leve ou natação.';
-      else if (ev && ev.total < 60) rule = 'Dia moderado: sem tiros, FC baixa.';
+      if (ev && ev.total < 60) rule = 'Dia moderado: sem tiros, FC baixa.';
       else if (next && /Z2/i.test(next.zone || '') && !/Z3|Z4/i.test(next.zone || '')) rule = 'Trava Z2: não passe de 135 bpm.';
 
       const missionHtml = next
@@ -3799,7 +3808,6 @@
       // (prontidão dominante + cartões + BioCharge + frase + sessões).
       // O banner da missão (próximo treino) e os chips de imprevisto ficam
       // abaixo, como antes.
-      const kneeNow = latestRd && latestRd.knee != null && !isNaN(Number(latestRd.knee)) ? Number(latestRd.knee) : null;
       box.style.setProperty('--hero-accent', '#FFFFFF'); // v42: sem verde dominante
       const heroHtml = `
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;">
@@ -3856,8 +3864,7 @@
         if (!target) return false;
         if (target.autoAdaptedDate === today) return false;
         if (String(target.desc || '').includes('[Auto:')) return false;
-        const knee = Number(entry.knee || 0);
-        const isLow = ev.total < 50 || knee >= 5;
+        const isLow = ev.total < 50;
         const totSleep = totalSleepHrs(entry);
         const isModerate = ev.total >= 50 && ev.total < 75
           && ((totSleep !== null ? totSleep : 0) < 6.5 || (ev.hrvPct || 0) <= -10 || (ev.rhrDelta || 0) >= 3);
@@ -4058,10 +4065,9 @@
       const today = localISO();
       const doneToday = state.workouts.some(w => (w.date || '').split('T')[0] === today && (w.status === 'completed' || w.status === 'partial'));
       if (gated || !todayEntry || !ev || !doneToday) { box.innerHTML = ''; return; }
-      const knee = Number(todayEntry.knee || 0);
-      const rec2 = (ev.total >= 75 && knee < 4)
+      const rec2 = (ev.total >= 75)
         ? 'A 2ª sessão segue como planejado.'
-        : (ev.total >= 50 && knee < 5)
+        : (ev.total >= 50)
           ? 'Alivia a 2ª sessão: Z2 leve.'
           : 'Corta ou pula a 2ª sessão. Recuperação hoje.';
       box.innerHTML = `
@@ -4630,6 +4636,14 @@
         </div>`;
       const mobilityHtml = v.mods.mobility.planSess
         ? `<div class="wv-sub">Mobilidade/descanso: ${wvFmtMinSec(v.mods.mobility.doneSec)} de ${fmtPlanMin(v.mods.mobility.planMin)} · ${v.mods.mobility.doneSess}/${v.mods.mobility.planSess} sessões</div>` : '';
+      // v58: relance sempre visivel logo abaixo do treino de hoje;
+      // detalhe (tiles/zonas/conta) so ao tocar em Mostrar.
+      const glanceRow = (label, mod, color, showKm) => {
+        const faltaMin = Math.max(0, Math.round((mod.planMin || 0) - (mod.doneSec || 0) / 60));
+        const faltaKm = (showKm && mod.planKm != null && mod.doneKm != null) ? Math.max(0, mod.planKm - mod.doneKm) : null;
+        return `<div class="wv-glance-row"><span><span class="dot" style="background:${color};margin-right:6px;"></span><strong>${label}</strong></span><span class="mono">${wvFmtMinSec(mod.doneSec)} de ${fmtPlanMin(mod.planMin)}${showKm && mod.doneKm != null ? ' · ' + wvFmtKm(mod.doneKm) : ''} · falta ${faltaMin ? fmtPlanMin(faltaMin) : '0min'}${faltaKm != null && faltaKm > 0 ? ' / ' + wvFmtKm(faltaKm) : ''}</span></div>`;
+      };
+      const glanceHtml = `<div class="wv-glance">${glanceRow('Bike', v.mods.bike, SPORT_META.bike.color, true)}${glanceRow('Corrida', v.mods.run, SPORT_META.run.color, true)}${glanceRow('Natação', v.mods.swim, SPORT_META.swim.color, true)}${glanceRow('Força/circuito', v.mods.strength, SPORT_META.strength.color, false)}</div>`;
       box.innerHTML = `
       <div class="card stack" style="gap:12px;border:2px solid var(--border-strong);">
         <div class="flex-between" style="flex-wrap:wrap;gap:8px;">
@@ -4645,6 +4659,7 @@
             <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="toggleWeeklyVolume()">${weeklyVolumeOpen ? 'Recolher' : 'Mostrar'}</button>
           </div>
         </div>
+        ${glanceHtml}
         ${weeklyVolumeOpen ? `
         <div class="wv-grid">
           ${tile('Bike', v.mods.bike, SPORT_META.bike.color, true)}
@@ -4668,16 +4683,13 @@
     // v40 — frase-leitura do topo: so dados reais de hoje; sem dado, honesta.
     function dashHeadlineText(entry, ev, gated) {
       if (gated || !entry || !ev) return { main: 'Sem dados de hoje ainda.', sub: 'Sincroniza Firebase e Intervals para fechar a prontidão.' };
-      const knee = entry.knee != null && !isNaN(Number(entry.knee)) ? Number(entry.knee) : null;
       const sleep = totalSleepHrs(entry);
       let main;
-      if (knee != null && knee >= 5) main = 'Joelho pede cuidado hoje.';
-      else if (ev.total >= 75) main = 'Recuperação em dia.';
+      if (ev.total >= 75) main = 'Recuperação em dia.';
       else if (ev.total >= 50) main = 'Recuperação parcial.';
       else main = 'Recuperação baixa hoje.';
       const bits = [`Prontidão ${ev.total}`];
       if (sleep != null) bits.push(`sono ${fmtHM(sleep)}`);
-      if (knee != null) bits.push(`joelho ${knee}/10`);
       return { main, sub: bits.join(' · ') };
     }
     function fmtStamp(ts) {
@@ -4686,6 +4698,28 @@
       return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     }
     // v40 — fontes: de onde veio o dado e quando. Nunca mostra chave/URL.
+    // v58 — cadeia de sincronizacao: so estado que o programa conhece.
+    // Zepp/exportacao/script acontecem fora do programa (Drive): sem
+    // prova no dado recebido, rotula desconhecido, nunca inventa.
+    function buildSyncChainRows(o) {
+      const rows = [];
+      const sleepToday = !!(o.entry && o.sleepHrs != null && o.sleepHrs > 0);
+      const fromWatch = sleepToday && o.entry.sleepSource && o.entry.sleepSource !== 'manual';
+      rows.push(['Zepp (relógio)', fromWatch ? 'sono de hoje recebido' + (o.sleepLabel ? ' · ' + o.sleepLabel : '') : (sleepToday ? 'sono de hoje manual · Zepp desconhecido' : 'desconhecido — sem sono de hoje no programa')]);
+      rows.push(['Exportação Health Sync', fromWatch ? 'completou (dado chegou ao programa)' : 'desconhecido — o programa não vê o Drive']);
+      rows.push(['Script do Drive', fromWatch ? 'completou (dado chegou ao programa)' : 'desconhecido — o programa não vê o Drive']);
+      rows.push(['Firebase', !o.firebaseConfigured ? 'não configurado'
+        : o.gatePending.includes('Firebase') ? 'sincronizando…'
+        : o.gateFailed.includes('Firebase') ? 'falhou na última tentativa'
+        : o.gateDone.includes('Firebase') ? 'sincronizado' + (o.finishedLabel ? ' às ' + o.finishedLabel : '')
+        : 'configurado · aguardando sincronização']);
+      rows.push(['Intervals.icu', !o.intervalsConfigured ? 'não configurado'
+        : o.gatePending.includes('Intervals') ? 'sincronizando…'
+        : o.gateFailed.includes('Intervals') ? 'falhou na última tentativa'
+        : o.gateDone.includes('Intervals') ? 'sincronizado' + (o.finishedLabel ? ' às ' + o.finishedLabel : '')
+        : 'configurado · aguardando sincronização']);
+      return rows;
+    }
     function renderSourcesCard() {
       const box = document.getElementById('sources-box'); if (!box) return;
       const today = localISO();
@@ -4709,11 +4743,15 @@
         : manual ? `último registro ${fmtDate(manual.date)}` : 'sem dado';
       const fb = !!cleanUrl(state.config.firebaseUrl);
       box.innerHTML = `<details class="sources-card">
-        <summary><span>Fontes</span><span class="mono" style="font-size:11px;color:var(--text-muted);font-weight:700;">${fb ? 'Firebase conectado' : 'Firebase sem dado'} · toque para detalhe</span></summary>
+        <summary><span>Sincronização · onde parou</span><span class="mono" style="font-size:11px;color:var(--text-muted);font-weight:700;">${fb ? 'Firebase conectado' : 'Firebase sem dado'} · toque para detalhe</span></summary>
         <div class="sources-rows">
-          <div class="source-row"><span class="source-name">Zepp / Health Sync</span><span class="source-detail">${esc(zeppDetail)}</span></div>
-          <div class="source-row"><span class="source-name">Intervals.icu</span><span class="source-detail">${esc(icuDetail)}</span></div>
+          ${buildSyncChainRows({ entry, sleepHrs: entry ? totalSleepHrs(entry) : null, sleepLabel: sleepLbl,
+            firebaseConfigured: fb, intervalsConfigured: icuConfigured,
+            gatePending: syncGate.pending, gateDone: syncGate.done, gateFailed: syncGate.failed,
+            finishedLabel: syncGate.finishedAt ? new Date(syncGate.finishedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '' })
+            .map(r => `<div class="source-row"><span class="source-name">${esc(r[0])}</span><span class="source-detail">${esc(r[1])}</span></div>`).join('')}
           <div class="source-row"><span class="source-name">Manual</span><span class="source-detail">${esc(manualDetail)}</span></div>
+          <div class="source-row"><span class="source-name">Último dado</span><span class="source-detail">${esc(zeppDetail)} · Intervals: ${esc(icuDetail)}</span></div>
         </div>
       </details>`;
     }
@@ -5227,7 +5265,7 @@
       }
       if (kind !== 'prontidao') rows.push(['Prontidão do dia', gated ? 'Aguardando BioCharge' : (ev ? ev.total + '/100 · ' + ev.status : 'sem dado')]);
       rows.push(['Sono da noite', sleep != null ? fmtHM(sleep) : 'sem dado']);
-      if (entry && Number(entry.knee) > 0) rows.push(['Joelho', Number(entry.knee) + '/10']);
+      if (entry && Number(entry.knee) > 0) rows.push(['Recup. joelho pós-corrida', Number(entry.knee) + '/10']);
       const treinoTxt = done.length ? done.map(w => (w.title || sportLabel(w)) + ' (' + sportLabel(w) + ')').join(' · ')
         : planned.length ? 'Planejado: ' + planned.map(w => w.title || sportLabel(w)).join(' · ') : 'Nenhum treino registrado';
       rows.push(['Treino', treinoTxt]);
@@ -5274,8 +5312,7 @@
       return c;
     }
     function leituraAcao(ctx, nivel) {
-      if ((ctx.knee != null && ctx.knee >= 5) || nivel === 'baixo') return 'Hoje: manter leve, sem impacto. Recuperação primeiro.';
-      if (ctx.knee != null && ctx.knee >= 4) return 'Hoje: sem impacto por causa do joelho. Bike leve ou mobilidade.';
+      if (nivel === 'baixo') return 'Hoje: manter leve. Recuperação primeiro.';
       if (nivel === 'medio') return 'Hoje: Z2 e técnica, sem forçar.';
       return 'Hoje: pode treinar conforme o plano.';
     }
@@ -5308,7 +5345,7 @@
           lines.push(leituraAcao(ctx, d >= 5 ? 'baixo' : d >= 3 ? 'medio' : 'ok'));
         }
       } else if (kind === 'sono') {
-        lines.push('Sono é onde a recuperação acontece. Abaixo de 6h30, o corpo cobra no treino e no joelho.');
+        lines.push('Sono é onde a recuperação acontece. Abaixo de 6h30, o corpo cobra no treino.');
         if (ctx.sleep == null) { lines.push('Sem sono registrado no dia.'); lines.push('Sem dado suficiente para explicar.'); }
         else {
           let s = 'Última noite: ' + fmtHM(ctx.sleep);
@@ -5328,11 +5365,10 @@
         else lines.push('Carga controlada. Espaço para construir.');
         lines.push(leituraAcao(ctx, cur.atl > 65 ? 'medio' : 'ok'));
       } else {
-        lines.push('Prontidão junta BioCharge, como você está e o joelho, carga e respiração. VFC, FCR e sono já estão dentro do BioCharge.');
+        lines.push('Prontidão junta BioCharge, como você está, carga e respiração. O joelho entra só como registro de recuperação pós-corrida, com peso pequeno. VFC, FCR e sono já estão dentro do BioCharge.');
         if (!e) {
           lines.push('Sem registro de hoje ainda.');
           if (ctx.sleep != null) lines.push('Sono da noite: ' + fmtHM(ctx.sleep) + '.');
-          if (ctx.knee != null && ctx.knee >= 4) lines.push('Joelho em ' + ctx.knee + '/10. Evita impacto hoje.');
         } else {
           const ev = evaluateReadiness(e);
           lines.push('Hoje: ' + ev.total + '/100 · ' + ev.status + '.');
@@ -5444,7 +5480,7 @@
           <td class="mono text-right">${hasArch ? `${fmtHM(deepTot)} / ${fmtHM(remTot)}<span class="sub-cell">${lightH != null ? 'Leve ' + fmtHM(lightH) + ' · ' : ''}${restPct != null ? restPct + '%' : '—'}</span>` : '—'}</td>
           <td class="mono text-right">${r.respRate != null ? r.respRate + ' rpm' : '--'}</td>
           <td class="mono text-right">${r.steps != null ? Number(r.steps).toLocaleString('pt-BR') : '--'}</td>
-          <td class="mono text-right"><span class="pill-metric ${r.knee>=4?'pill-bad':r.knee>=2?'pill-warn':'pill-good'}">${r.knee}/10</span></td>
+          <td class="mono text-right"><span class="pill-metric pill-good">${r.knee}/10</span></td>
           <td><span class="badge">${r.isDemo?'Exemplo':'Real'}</span></td>
           <td class="text-right"><button class="btn-3d btn-3d-light btn-3d-sm" onclick="editReadinessRow('${r.date}')">Editar</button> <button class="btn-3d btn-3d-danger btn-3d-sm" onclick="deleteReadinessRow('${r.date}')">X</button></td>
         </tr>`;
@@ -5663,7 +5699,7 @@
       if (!w || (w.status !== 'completed' && w.status !== 'partial')) { box.style.display = 'none'; zw.style.display = 'none'; return; }
       const a = auditWorkout(w), sc = getExecutionScore(w, a);
       const m = calcWorkoutMetrics(w), tss = Number(w.tss) || m.tss;
-      const why = (a.issues && a.issues.length) ? a.issues.join(' · ') : 'Dentro do alvo — tempo, FC e joelho ok.';
+      const why = (a.issues && a.issues.length) ? a.issues.join(' · ') : 'Dentro do alvo — tempo e FC ok.';
       const ifTxt = w.ifactor != null ? w.ifactor : (m.ifactor != null ? m.ifactor : '--');
       // v14 — força (sem distância) mostra duração, FC e calorias, não distância.
       const sumLine = hasDistance(w)
@@ -6194,7 +6230,7 @@
         let ev = null; try { ev = evaluateReadiness(r, pmc ? pmc.atl : null); } catch (e) { ev = null; }
         const bio = (iso === today && derivedWaiting() && !(r.biocharge != null && r.biocharge !== '')) ? 'aguardando sincronização' : ev && ev.bioScore != null ? ev.bioScore + (ev.bioEstimated ? ' (calculado)' : '') : 'sem dado';
         const sleep = totalSleepHrs(r);
-        return `Como acordei: prontidão ${(iso === today && derivedWaiting()) ? 'aguardando sincronização' : ev ? ev.total + '/100' : 'sem dado'} · BioCharge ${bio} · sono ${sleep != null ? fmtHM(sleep) : 'sem dado'}${sleepSourceLabel(r) ? ' (' + sleepSourceLabel(r) + ')' : ''} · VFC ${sd(r.hrv != null ? r.hrv + 'ms' : null)} · FCR ${sd(r.rhr != null ? r.rhr + 'bpm' : null)} · respiração ${sd(r.respRate != null ? String(r.respRate).replace('.', ',') + ' rpm' : null)} · joelho ${r.knee != null ? r.knee + '/10' : 'sem dado'} · ${atlCtl}`;
+        return `Como acordei: prontidão ${(iso === today && derivedWaiting()) ? 'aguardando sincronização' : ev ? ev.total + '/100' : 'sem dado'} · BioCharge ${bio} · sono ${sleep != null ? fmtHM(sleep) : 'sem dado'}${sleepSourceLabel(r) ? ' (' + sleepSourceLabel(r) + ')' : ''} · VFC ${sd(r.hrv != null ? r.hrv + 'ms' : null)} · FCR ${sd(r.rhr != null ? r.rhr + 'bpm' : null)} · respiração ${sd(r.respRate != null ? String(r.respRate).replace('.', ',') + ' rpm' : null)}${r.knee ? ' · recup. joelho pós-corrida ' + r.knee + '/10' : ''} · ${atlCtl}`;
       };
       const plannedLine = w => {
         const sp = (SPORT_META[w.sport] || {}).label || w.sport || 'Treino';
@@ -6228,7 +6264,7 @@
         else if (db.remador.reps != null) parts.push('remador ' + db.remador.reps + ' reps');
         if (w.rpe != null) parts.push('esforço ' + w.rpe + '/10');
         if (w.feeling) parts.push('sensação: ' + String(w.feeling).toLowerCase());
-        if (w.pain != null) parts.push('dor/joelho ' + w.pain + '/10');
+        if (w.pain != null && (w.sport === 'run' || w.sport === 'brick')) parts.push('recuperação do joelho ' + w.pain + '/10');
         const reason = w.deviationReason || w.note || '';
         const conf = matchCheckLine(w);
         return `Feito: ${parts.join(' · ')}${reason ? ' · ' + reason : ''}${conf ? '\nConferência: ' + conf : ''}`;
@@ -6253,7 +6289,7 @@
           if (next > today || !nr) out.push('Reação no dia seguinte: sem dado');
           else {
             let ev = null; try { ev = evaluateReadiness(nr, pmcByDay[next] ? pmcByDay[next].atl : null); } catch (e) { ev = null; }
-            out.push(`Reação no dia seguinte: joelho ${nr.knee != null ? nr.knee + '/10' : 'sem dado'} · prontidão ${ev ? ev.total + '/100' : 'sem dado'}`);
+            out.push(`Reação no dia seguinte: recuperação do joelho ${nr.knee != null ? nr.knee + '/10' : 'sem dado'} · prontidão ${ev ? ev.total + '/100' : 'sem dado'}`);
           }
         }
         out.push('');
