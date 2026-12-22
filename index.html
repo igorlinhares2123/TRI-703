@@ -483,6 +483,32 @@
     .hero15-sessions { display: flex; flex-direction: column; gap: 8px; }
     .hero15-session { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-subtle); cursor: pointer; text-align: left; width: 100%; min-width: 0; }
     .hero15-session:hover { background: var(--bg-hover); }
+    /* v60 — treino de hoje compacto na primeira aba; detalhe só na vista focada */
+    .today-compact-list { display:flex; flex-direction:column; gap:10px; }
+    .today-compact { display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:14px 16px; border:1px solid var(--border); border-left:5px solid var(--today-accent,#111); border-radius:16px; background:var(--bg-card); color:var(--text-primary); cursor:pointer; min-width:0; }
+    .today-compact:hover { background:var(--bg-hover); border-color:var(--border-strong); }
+    .today-compact .tc-icon { flex:0 0 auto; width:44px; height:44px; display:grid; place-items:center; border:1px solid var(--border); border-radius:13px; background:var(--bg-subtle); }
+    .today-compact .tc-icon .sport-ico svg { width:26px; height:26px; }
+    .today-compact .tc-main { flex:1; min-width:0; display:block; }
+    .today-compact .tc-main > span { display:block; }
+    .today-compact .tc-title { font-size:16px; font-weight:850; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .today-compact .tc-obj { font-size:13px; color:var(--text-secondary); line-height:1.4; margin-top:2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .today-compact .tc-meta { display:flex; flex-wrap:wrap; gap:5px 10px; margin-top:7px; font-size:11px; color:var(--text-muted); }
+    .today-compact .tc-open { flex:0 0 auto; }
+    @media (max-width:560px){ .today-compact{padding:12px;gap:10px}.today-compact .tc-icon{width:38px;height:38px}.today-compact .tc-title{font-size:15px;white-space:normal}.today-compact .tc-open{padding-left:10px;padding-right:10px} }
+    .modal-today-focus { max-width:860px; height:min(92dvh,980px); }
+    .today-focus-head { background:var(--bg-card); color:var(--text-primary); }
+    .today-focus-body { gap:18px; }
+    .tf-objective { font-size:clamp(18px,3vw,24px); font-weight:850; line-height:1.35; letter-spacing:-.015em; }
+    .tf-kicker { font-size:11px; font-weight:850; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px; }
+    .tf-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+    .tf-metric { border:1px solid var(--border); border-radius:13px; padding:10px 11px; background:var(--bg-subtle); min-width:0; }
+    .tf-metric small { display:block; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); }
+    .tf-metric strong { display:block; margin-top:3px; font-size:15px; line-height:1.3; overflow-wrap:anywhere; }
+    .tf-section { border-top:1px solid var(--border); padding-top:14px; }
+    .tf-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    .tf-actions .btn-3d { min-height:42px; }
+    @media (max-width:680px){ .modal-today-focus{height:calc(100dvh - 16px)} .tf-metrics{grid-template-columns:repeat(2,minmax(0,1fr))} .today-focus-body{padding:14px} }
     @media (max-width: 679px) { #focus-mission-card { padding: 18px; } }
     @media (min-width: 680px) {
       .hero19-main { grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: 24px; }
@@ -1521,6 +1547,20 @@
     <div class="modal-card modal-card-sm">
       <div class="modal-head"><div><strong id="gloss-modal-title" style="font-size:14px;">Glossário</strong><div id="gloss-modal-sub" style="font-size:11px; color:var(--text-muted);">Guia rápido</div></div><button class="btn-3d btn-3d-light btn-3d-sm" onclick="closeGlossaryModal()">Fechar</button></div>
       <div class="modal-body" id="gloss-modal-body"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="today-focus-modal" onclick="if(event.target===this) closeTodayFocus()">
+    <div class="modal-card modal-today-focus" role="dialog" aria-modal="true" aria-labelledby="tf-title">
+      <div class="modal-head today-focus-head">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;"><span id="tf-icon"></span><div style="min-width:0;"><strong id="tf-title" style="font-size:17px;display:block;line-height:1.25;">Treino</strong><div class="m-sub" id="tf-sub"></div></div></div>
+        <button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="closeTodayFocus()">Fechar</button>
+      </div>
+      <div class="modal-body today-focus-body" id="tf-body"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn-3d btn-3d-light" onclick="closeTodayFocus()">Voltar</button>
+        <div class="flex-wrap"><button type="button" class="btn-3d btn-3d-light" id="tf-edit-btn">Registrar / editar</button></div>
+      </div>
     </div>
   </div>
 
@@ -3124,7 +3164,7 @@
         const m = SPORT_META[w.sport] || SPORT_META.run;
         const st = w.status === 'completed' ? 'Feito' : w.status === 'partial' ? 'Parcial' : 'Planejado';
         const t = workoutTimeLabel(w);
-        return `<button type="button" class="hero15-session" onclick="openWorkoutModal('${w.id}')">${t ? `<span class="mono" style="font-size:12px;font-weight:800;">${t}</span>` : ''}${sportBadge(w)}<span style="flex:1;min-width:0;text-align:left;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(w.title)}</span><span class="mono" style="font-size:11px;color:var(--text-muted);">${fmtDur(w)}</span><span class="badge">${st}</span></button>`;
+        return `<button type="button" class="hero15-session" onclick="openTodayFocus('${w.id}')">${t ? `<span class="mono" style="font-size:12px;font-weight:800;">${t}</span>` : ''}${sportBadge(w)}<span style="flex:1;min-width:0;text-align:left;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(w.title)}</span><span class="mono" style="font-size:11px;color:var(--text-muted);">${fmtDur(w)}</span><span class="badge">${st}</span></button>`;
       }).join('') + `</div>` : '';
       return `<div class="hero19">
         <div class="hero19-main">
@@ -3827,23 +3867,24 @@
 
     let adjustPanel = { workoutId: null, reason: null };
     function openAdjustDay(id) {
-      adjustPanel = { workoutId: id, reason: null }; renderTodayWorkoutCard();
-      document.getElementById('today-workout-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      adjustPanel = { workoutId: id, reason: null }; renderTodayWorkoutCard(); renderTodayFocusIfOpen();
+      if (!document.getElementById('today-focus-modal')?.classList.contains('open'))
+        document.getElementById('today-workout-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-    function chooseAdjustReason(id, reason) { adjustPanel = { workoutId: id, reason }; renderTodayWorkoutCard(); }
-    function cancelAdjustDay() { adjustPanel = { workoutId: null, reason: null }; renderTodayWorkoutCard(); }
+    function chooseAdjustReason(id, reason) { adjustPanel = { workoutId: id, reason }; renderTodayWorkoutCard(); renderTodayFocusIfOpen(); }
+    function cancelAdjustDay() { adjustPanel = { workoutId: null, reason: null }; renderTodayWorkoutCard(); renderTodayFocusIfOpen(); }
     function confirmAdjustDay(id) {
       const w = state.workouts.find(x => x.id === id);
       const p = w && adjustProposalFor(w, adjustPanel.reason);
       if (!p || !applyDayAdjustment(w, p)) { toast('Não deu para ajustar.', 'err'); return; }
       adjustPanel = { workoutId: null, reason: null };
-      saveState(); pushWorkoutToFirebase(w); renderAll();
+      saveState(); pushWorkoutToFirebase(w); renderAll(); renderTodayFocusIfOpen();
       toast('Dia ajustado. Sem dívida, sem compensação.', 'ok');
     }
     function undoAdjustDay(id) {
       const w = state.workouts.find(x => x.id === id);
       if (!w || !undoDayAdjustment(w)) return;
-      saveState(); pushWorkoutToFirebase(w); renderAll(); toast('Original restaurado.', 'ok');
+      saveState(); pushWorkoutToFirebase(w); renderAll(); renderTodayFocusIfOpen(); toast('Original restaurado.', 'ok');
     }
     function renderAdjustDayHTML(w) {
       if (!w || w.status !== 'planned' || (w.date || '').split('T')[0] !== localISO()) return '';
@@ -3918,20 +3959,12 @@
       if (ev && ev.total < 60) rule = 'Dia moderado: sem tiros, FC baixa.';
       else if (next && /Z2/i.test(next.zone || '') && !/Z3|Z4/i.test(next.zone || '')) rule = 'Trava Z2: não passe de 135 bpm.';
 
-      const missionHtml = next
-        ? `<div class="mission-banner" style="border-left:5px solid ${m.color};">
-            <div class="flex-between">
-              <div class="flex-wrap">
-                ${sportBadge(next)}
-                <span class="mono" style="font-size:12px; font-weight:700;">${fmtDate(next.date)} · ${next.planMin} min</span>
-              </div>
-              <button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openWorkoutModal('${next.id}')">Registrar</button>
-            </div>
-            <div style="font-size:18px; font-weight:800; letter-spacing:-0.015em;">${esc(next.title)}</div>
-            <div style="font-size:13px; color:var(--text-secondary);">${renderWorkoutStepsHTML(next)}</div>
-            <div style="font-size:12px; font-weight:700; color:var(--text-primary);">Foco do dia: ${esc(rule)}</div>
-          </div>`
-        : `<div class="banner banner-green">Nada pendente hoje.</div>`;
+      // v60: primeira aba nao abre a prescricao. Hoje aparece em cartoes
+      // compactos; o proximo treino futuro, quando nao ha treino hoje,
+      // tambem e so um cartao clicavel para a vista focada.
+      const missionHtml = (!state.workouts.some(w => (w.date || '').split('T')[0] === today) && next)
+        ? renderTodayCompactCard(next, 'Próximo treino')
+        : (!next ? `<div class="banner banner-green">Nada pendente hoje.</div>` : '');
 
       // v15/v19 — o hero "Hoje de relance" é a primeira coisa do painel
       // (prontidão dominante + cartões + BioCharge + frase + sessões).
@@ -3945,7 +3978,7 @@
         </div>
         ${renderHeroToday(ev, gated)}
         ${missionHtml}
-        ${todayList[0] ? `<div><button type="button" class="imprevisto-chip" onclick="openAdjustDay('${todayList[0].id}')">Ajustar o dia</button></div>` : ''}`;
+        `;
       // v42: render/sync com mesmo conteudo nao recria o hero (nao reinicia
       // arco/barras/contagem); conteudo novo substitui uma vez.
       if (box._v42HeroHtml !== heroHtml) { box.innerHTML = heroHtml; box._v42HeroHtml = heroHtml; }
@@ -3999,7 +4032,7 @@
       saveState();
       const base = cleanUrl(state.config.firebaseUrl);
       if (base) fetch(`${base}/treinos/${encodeURIComponent(w.id)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(w) }).catch(() => {});
-      try { renderAll(); } catch (e) { /* check-in ja salvo; modal atualiza abaixo */ }
+      try { renderAll(); renderTodayFocusIfOpen(); } catch (e) { /* check-in ja salvo; modal atualiza abaixo */ }
       // v46: o modal nao e refeito pelo renderAll — sem isto o toque
       // salvava mas nada mudava na tela e parecia botao morto.
       const modal = document.getElementById('workout-modal');
@@ -4075,45 +4108,143 @@
       ).join('') + `</div>`;
     }
 
-    // v13 — cartão "Treino de Hoje": prescrição completa do desc em linhas
-    // (splitWorkoutSections), montado SÓ com o que o plano já diz.
-    // Um botão primário abre o modal.
+    // v60 — primeira aba: treino de hoje só em cartão compacto.
+    // A prescrição completa abre na vista focada ao clicar, priorizando
+    // objetivo, estrutura e ações, sem ocupar a aba inicial.
+    function workoutStatusLabel(w) {
+      return w.status === 'completed' ? 'Feito' : w.status === 'partial' ? 'Parcial' : w.status === 'skipped' ? 'Pulado' : 'Planejado';
+    }
+    function workoutObjective(w) {
+      const txt = `${w.title || ''} ${w.desc || ''} ${w.zone || ''}`.toLowerCase();
+      if (/limiar|threshold/.test(txt)) return 'Sustentar esforço forte e controlado, sem picos.';
+      if (/brick/.test(txt) || w.sport === 'brick') return 'Pedalar e sair para correr, treinando a transição e a sustentação.';
+      if (/z2|base|longo|longa|aer[oó]bic/.test(txt)) return 'Construir base aeróbica em ritmo controlado.';
+      if (/z1|recupera|leve|solto|mobilidade|alongamento/.test(txt)) return 'Recuperar e manter o corpo solto, sem forçar.';
+      if (/circuito|crossfit|força|barra|remador/.test(txt)) return 'Força e controle corporal, com técnica antes de velocidade.';
+      if (/t[eé]cnica|educativo/.test(txt)) return 'Refinar a técnica com atenção à execução.';
+      if (/interval|tiro|z4|z5/.test(txt)) return 'Trabalhar intensidade nos blocos, respeitando as pausas.';
+      const first = splitWorkoutSections(w).flatMap(x => x.steps)[0];
+      return first ? first.replace(/\s+/g, ' ').slice(0, 110) : 'Executar o treino planejado com atenção à prescrição.';
+    }
+    function workoutPerceivedEffort(w) {
+      const txt = `${w.zone || ''} ${w.title || ''} ${w.desc || ''}`.toLowerCase();
+      if (/z5|máximo|maximo/.test(txt)) return '9–10/10';
+      if (/z4|limiar|threshold/.test(txt)) return '7–8/10';
+      if (/z3|moderado/.test(txt)) return '5–6/10';
+      if (/z2|base|longo|longa/.test(txt)) return '3–4/10';
+      if (/z1|leve|recupera|mobilidade/.test(txt)) return '1–3/10';
+      return w.rpe != null ? `${w.rpe}/10` : 'Conforme prescrição';
+    }
+    function renderTodayCompactCard(w, kicker) {
+      const m = SPORT_META[w.sport] || SPORT_META.run;
+      const time = workoutTimeLabel(w);
+      const dur = (w.status === 'completed' || w.status === 'partial') ? fmtDur(w) : (w.planMin ? `${w.planMin} min` : '—');
+      const dist = hasDistance(w) ? workoutDistLabel(w) : '';
+      return `<button type="button" class="today-compact" style="--today-accent:${m.color};" onclick="openTodayFocus('${w.id}')" aria-label="Abrir treino ${esc(w.title || 'Treino')}">
+        <span class="tc-icon">${sportIcon(w)}</span>
+        <span class="tc-main">
+          <span class="kicker mono">${esc(kicker || 'Treino de hoje')} · ${fmtDate(w.date)}${time ? ' · ' + time : ''}</span>
+          <span class="tc-title">${esc(w.title || 'Treino')}</span>
+          <span class="tc-obj">${esc(workoutObjective(w))}</span>
+          <span class="tc-meta mono"><span>${dur}</span>${dist ? `<span>${esc(dist)}</span>` : ''}${w.zone ? `<span>${esc(w.zone)}</span>` : ''}<span>${workoutStatusLabel(w)}</span></span>
+        </span>
+        <span class="btn-3d btn-3d-dark btn-3d-sm tc-open">Abrir treino</span>
+      </button>`;
+    }
+    function todayWorkoutsList() {
+      const today = localISO();
+      return state.workouts.filter(w => (w.date || '').split('T')[0] === today)
+        .sort((a,b) => String(a.startLocal || a.date || '').localeCompare(String(b.startLocal || b.date || '')));
+    }
     function renderTodayWorkoutCard() {
       const box = document.getElementById('today-workout-card');
       if (!box) return;
+      const list = todayWorkoutsList();
+      if (!list.length) { box.innerHTML = ''; return; }
+      box.innerHTML = `<div class="today-compact-list">${list.map((w,i) => renderTodayCompactCard(w, list.length > 1 ? (i === 0 ? 'Treino de hoje' : `${i+1}º treino de hoje`) : 'Treino de hoje')).join('')}</div>`;
+    }
+    let todayFocusId = null, todayFocusScrollY = 0;
+    function renderTodayFocusGoals(w) {
       const today = localISO();
-      const w = state.workouts.find(x => (x.date || '').split('T')[0] === today && x.status !== 'skipped')
-        || state.workouts.filter(x => x.status === 'planned').sort((a, b) => (a.date || '').localeCompare(b.date || ''))[0];
-      if (!w) { box.innerHTML = ''; return; }
-      const m = SPORT_META[w.sport] || SPORT_META.run;
-      const { targetMaxHr } = inferWorkoutTargets(w);
+      if ((w.date || '').split('T')[0] !== today) return '';
+      const entry = (state.readiness || []).find(r => r.date === today) || null;
+      const goals = dayGoalsFor(state.workouts, today, entry, null);
+      if (!goals.length) return '';
+      const checked = (state.dayGoals && state.dayGoals.date === today) ? (state.dayGoals.checked || {}) : {};
+      return `<div class="tf-section"><div class="tf-kicker">Metas do dia</div><div class="v45-goals">${goals.map(g => {
+        const done = g.autoDone || !!checked[g.id];
+        return `<button type="button" class="v45-goal ${done?'done':''}" onclick="toggleDayGoal('${g.id}');renderTodayFocusIfOpen();" aria-pressed="${done}"><span class="box">${done?'✓':''}</span><span>${esc(g.label)}</span></button>`;
+      }).join('')}</div></div>`;
+    }
+    function renderTodayFocusBody(w) {
       const done = w.status === 'completed' || w.status === 'partial';
-      const gatedToday = (w.date || '').split('T')[0] === today && isTodayGated();
-      // v14 — força (sem distância) não mostra distância/pace: o destaque é
-      // duração, FC e calorias.
-      const distW = hasDistance(w);
-      const meta = done
-        ? [`Feito: ${fmtDur(w)}`, distW && workoutDistLabel(w) ? `Distância: ${workoutDistLabel(w)}` : '', w.hrAvg ? `FC ${w.hrAvg}` : '', w.hrMax ? `máx ${w.hrMax}` : '', w.cal ? `${w.cal} kcal` : ''].filter(Boolean).join(' · ')
-        : [`Tempo alvo: ${w.planMin || '--'} min`, distW && w.targetPace ? `Pace alvo: ${esc(w.targetPace)}` : '', targetMaxHr ? `Teto FC: ${targetMaxHr} bpm` : '', distW && w.distKm ? `Distância: ${w.distKm} km` : ''].filter(Boolean).join(' · ');
-      box.innerHTML = `<div class="card stack" style="gap:12px; border-top:4px solid ${m.color};">
-        <div class="flex-between" style="flex-wrap:wrap;">
-          <div><div class="kicker mono">Hoje · ${fmtDate(w.date)}</div><div class="card-title" style="font-size:17px;">${esc(w.title)}</div></div>
-          ${sportBadge(w)}
-        </div>
-        ${renderWorkoutStepsHTML(w, true)}
-        ${sessionPartsLabel(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);">${esc(sessionPartsLabel(w))}</div>` : ''}
-        ${matchLineHTML(w)}${matchPendingHTML(w)}
+      const { targetMaxHr } = inferWorkoutTargets(w);
+      const dist = hasDistance(w) ? workoutDistLabel(w) : '';
+      const metrics = [
+        ['Duração', done ? fmtDur(w) : (w.planMin ? `${w.planMin} min` : '—')],
+        ['Distância', dist || (hasDistance(w) ? 'Sem dado' : 'Não se aplica')],
+        ['Intensidade', [w.zone, targetMaxHr ? `teto FC ${targetMaxHr} bpm` : ''].filter(Boolean).join(' · ') || 'Conforme prescrição'],
+        ['Esforço percebido', workoutPerceivedEffort(w)]
+      ];
+      const notes = renderCoachNotesHTML(w, 3);
+      return `
+        <div><div class="tf-kicker">Objetivo</div><div class="tf-objective">${esc(workoutObjective(w))}</div></div>
+        <div class="tf-metrics">${metrics.map(([k,v]) => `<div class="tf-metric"><small>${k}</small><strong>${esc(v)}</strong></div>`).join('')}</div>
         ${renderIntensityBar(w)}
-        <div class="mono" style="font-size:11px; color:var(--text-muted);">${meta}</div>
-        ${(() => { const n = renderCoachNotesHTML(w, 2); return n ? `<div><div class="m-sec-lbl" style="margin-bottom:6px;">Notas do treino</div>${n}</div>` : ''; })()}
-        ${gatedToday ? `<div class="banner banner-amber" style="font-size:12px;">Falta o BioCharge da manhã.</div>` : ''}
-        ${renderAdjustDayHTML(w)}
-        ${done ? renderPostCheckinHTML(w) : ''}
-        <div class="flex-between" style="flex-wrap:wrap;">
-          <span class="mono" style="font-size:11px;">${done ? 'Registrado' : (w.status === 'planned' ? 'Pendente' : esc(w.status))}</span>
-          <button class="btn-3d btn-3d-dark" onclick="openWorkoutModal('${w.id}')">${done ? 'Ver treino' : 'Registrar treino'}</button>
+        <div class="tf-section"><div class="tf-kicker">Estrutura do treino</div>${renderWorkoutStepsHTML(w, true)}
+          ${sessionPartsLabel(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:8px;">${esc(sessionPartsLabel(w))}</div>` : ''}
+          ${matchLineHTML(w)}${matchPendingHTML(w)}
         </div>
-      </div>`;
+        ${notes ? `<div class="tf-section"><div class="tf-kicker">Notas do treino</div>${notes}</div>` : ''}
+        ${renderTodayFocusGoals(w)}
+        ${done ? `<div class="tf-section">${renderPostCheckinHTML(w)}</div>` : ''}
+        <div class="tf-section"><div class="tf-kicker">Ações</div>
+          <div class="tf-actions">
+            <button type="button" class="btn-3d btn-3d-dark" onclick="setTodayFocusStatus('${w.id}','completed')">Concluir</button>
+            <button type="button" class="btn-3d btn-3d-light" onclick="setTodayFocusStatus('${w.id}','partial')">Parcial</button>
+            <button type="button" class="btn-3d btn-3d-light" onclick="setTodayFocusStatus('${w.id}','skipped')">Pular</button>
+            ${w.status !== 'planned' ? `<button type="button" class="btn-3d btn-3d-light" onclick="setTodayFocusStatus('${w.id}','planned')">Voltar a planejado</button>` : ''}
+          </div>
+          <div style="margin-top:12px;">${renderAdjustDayHTML(w)}</div>
+        </div>`;
+    }
+    function openTodayFocus(id) {
+      const w = state.workouts.find(x => x.id === id); if (!w) return;
+      const modal = document.getElementById('today-focus-modal'); if (!modal) return;
+      if (!modal.classList.contains('open')) todayFocusScrollY = window.scrollY || 0;
+      todayFocusId = id;
+      document.getElementById('tf-icon').innerHTML = sportIcon(w);
+      document.getElementById('tf-title').textContent = w.title || 'Treino';
+      const time = workoutTimeLabel(w);
+      document.getElementById('tf-sub').textContent = `${(SPORT_META[w.sport] || SPORT_META.run).label} · ${fmtDate(w.date)}${time ? ' · ' + time : ''} · ${workoutStatusLabel(w)}`;
+      document.getElementById('tf-body').innerHTML = renderTodayFocusBody(w);
+      document.getElementById('tf-body').scrollTop = 0;
+      const edit = document.getElementById('tf-edit-btn');
+      if (edit) edit.onclick = () => { closeTodayFocus(false); openWorkoutModal(id); };
+      modal.classList.add('open');
+    }
+    function renderTodayFocusIfOpen() {
+      const modal = document.getElementById('today-focus-modal');
+      if (!modal || !modal.classList.contains('open') || !todayFocusId) return;
+      const w = state.workouts.find(x => x.id === todayFocusId); if (!w) return;
+      const body = document.getElementById('tf-body');
+      const top = body ? body.scrollTop : 0;
+      document.getElementById('tf-sub').textContent = `${(SPORT_META[w.sport] || SPORT_META.run).label} · ${fmtDate(w.date)} · ${workoutStatusLabel(w)}`;
+      if (body) { body.innerHTML = renderTodayFocusBody(w); body.scrollTop = top; }
+    }
+    function closeTodayFocus(restore = true) {
+      const modal = document.getElementById('today-focus-modal');
+      if (modal) modal.classList.remove('open');
+      todayFocusId = null;
+      if (restore) window.scrollTo({ top: todayFocusScrollY, behavior: 'instant' });
+    }
+    function setTodayFocusStatus(id, status) {
+      const w = state.workouts.find(x => x.id === id); if (!w) return;
+      w.status = status;
+      if ((status === 'completed' || status === 'partial') && !w.actualMin && w.planMin) w.actualMin = w.planMin;
+      w.updatedAt = Date.now();
+      saveState(); pushWorkoutToFirebase(w); renderAll(); renderTodayFocusIfOpen();
+      toast(status === 'completed' ? 'Treino concluído.' : status === 'partial' ? 'Treino marcado como parcial.' : status === 'skipped' ? 'Treino pulado, sem dívida.' : 'Treino voltou a planejado.', 'ok');
     }
 
     // v5 — bloco "Prontidão reavaliada pós-treino": só aparece depois que
@@ -4942,7 +5073,7 @@
       const nBox = document.getElementById('next-workout-box');
       if (nBox && next) {
         const m = SPORT_META[next.sport] || SPORT_META.run;
-        nBox.innerHTML = `<div style="height:5px;background:${m.color};"></div><div style="padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;flex:1;"><div><span class="sport-badge" style="color:${m.color};font-weight:800;">${sportIcon(next)}${m.label} · ${fmtDate(next.date)}</span><div style="font-size:16px;font-weight:800;margin-top:6px;">${esc(next.title)}</div><div style="font-size:12px;color:var(--text-secondary);">${renderWorkoutStepsHTML(next)}</div><div style="margin-top:8px;">${renderIntensityBar(next, false)}</div></div><div class="flex-between" style="padding-top:8px;border-top:1px solid var(--border);"><span class="mono" style="font-size:11px;">${next.planMin} min</span><button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openWorkoutModal('${next.id}')">Abrir</button></div></div>`;
+        nBox.innerHTML = `<div style="height:5px;background:${m.color};"></div><div style="padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;flex:1;"><div><span class="sport-badge" style="color:${m.color};font-weight:800;">${sportIcon(next)}${m.label} · ${fmtDate(next.date)}</span><div style="font-size:16px;font-weight:800;margin-top:6px;">${esc(next.title)}</div><div style="font-size:13px;color:var(--text-secondary);line-height:1.45;margin-top:4px;">${esc(workoutObjective(next))}</div></div><div class="flex-between" style="padding-top:8px;border-top:1px solid var(--border);"><span class="mono" style="font-size:11px;">${next.planMin} min${next.zone ? ' · ' + esc(next.zone) : ''}</span><button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openTodayFocus('${next.id}')">Abrir treino</button></div></div>`;
       }
 
       const wk = parseInt(populateWeekSelect('dash-week-select'), 10) || currentWeekNum();
