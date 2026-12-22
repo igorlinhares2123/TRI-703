@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TRI 70.3</title>
+  <script>try{if(localStorage.getItem('tri703_sidebar_collapsed')==='1')document.documentElement.dataset.sidebar='collapsed';}catch(e){}</script>
   <meta name="theme-color" content="#000000" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -14,6 +15,7 @@
   <!-- v58: joelho reduzido a registro de recuperacao pos-corrida (Igor 2026-12-22: nao doi durante, so recuperacao dias seguintes, apenas corrida) — sem rebaixar prontidao/cor/decisao/alerta fora da corrida; peso no subjetivo cai de 25% p/ 10% do pilar (2% do total) com redistribuicao; volume da semana logo abaixo do treino de hoje em relance; decisao da prontidao em linha curta; cadeia de sincronizacao com estado conhecido/desconhecido sem inventar. -->
   <!-- v57: painel preto da primeira aba removido a pedido do Igor (2026-12-22) — hero volta ao fundo claro branco/preto; prontidao com preenchimento colorido por nivel nos limiares existentes (>=75 verde ALTA, 50-74 amarelo MODERADA, <50 vermelho BAIXA; joelho pode rebaixar status/cor como antes): arco, selo e barra BioCharge na cor do status, numero preto legivel. -->
   <!-- v44: portao de sincronizacao — BioCharge/ATL/CTL/prontidao/previsao do dia so sao deduzidos apos Firebase+Intervals (configurados) concluirem; antes disso tela mostra aguardando sincronizacao, resto abre normal, correcao manual nunca bloqueada; falha/timeout/sem configuracao calcula rotulado sem sincronizacao completa; previsao parcial fora do erro medio. Volume da semana planejado/feito em h/min (195 min = 3h15min). -->
+  <!-- v59: decisao do plano e do Igor (prontidao sugere, reducao so com aceite e desfazer); renderizacao preguicosa por aba; menu lateral minimizavel tablet/PC; icones por modalidade; ilustracoes de exercicio recolhidas ate maximizar. -->
   <!-- v53: perna do brick fail-safe pela prescricao — v52 falhou no aparelho (34,93 km) porque o veto dependia de total/outra perna/duracao, todos contaminaveis ou ausentes; perna corrida >2x o trote prescrito (ou >8 km em trote curto) e descartada e reconstruida pela prescricao (2,5 km), idem bike; sem fonte = sem dado fora da soma. v52: perna do brick nunca e o total (brickRkm/brickParts com 14,94 = bike+corrida e reconstruido total-bike=2,5; velocidade impossivel veta a perna; sem fonte = sem dado fora da soma com aviso) e sessao dividida com parte sem km nao conta so a parte conhecida (1,02 km do limiar): distancia reconstruida por duracao x ritmo da parte conhecida, sinalizada como estimada na conta por dia/historico/Copiar semana; reparo do estado gravado em abertura/sync/render/copiar. v51: agregados com fonte unica e prova na tela — computeWeeklyVolume exclui duplicado da mesma sessao da conta mesmo se ele ainda estiver no estado (avulso generico Morning Run/Ride gemeo do casado, perna solta do brick, planejado duplicado), brick so pelas pernas, feito so com distancia real, sessao dividida pela soma das partes sem somar total+partes; retorna breakdown por dia + auditoria (soma dos dias = total) e o painel mostra a conta ao tocar no volume; barras/estatisticas da aba Hoje, PDF e historico usam a mesma lista reparada. v50: duplicado avulso absorvido pelo treino casado — mesma sessao por duas fontes (Intervals Morning Run/Ride x Firebase/Health Sync, ids/titulos diferentes) e UM treino so: invariante em toda renderizacao, abertura, apos cada sync e antes do Copiar semana absorve o avulso generico quando horario sobreposto/proximo ou duracao/distancia muito proximas (soma das partes incluida), mesmo com intervalsId diferente ou sessionParts; lapide+DELETE Firebase, volume sem duplicar; sessao dividida com titulo de prescricao e treino do dia, nao avulso; 2o treino legitimo bem separado e com duracao/distancia distintas fica. v49: TODOS os modais dentro da viewport em celular/tablet/PC: backdrop 100dvh, cartao max-height calc(100dvh - margem), cabecalho fixo com Fechar sempre visivel, rodape fixo com Salvar/Cancelar sempre visiveis, so o miolo rola (min-height:0 no corpo flex — sem isso o conteudo longo estourava o cartao e cortava topo/rodape no tablet). v48: Copiar semana/fechamento roda TODAS as invariantes/reparos (lapides, dedupe, brick por definicao, sessao dividida, conferencia planejado x feito) ANTES de montar o texto e exporta do estado reparado; duplicado exato restante e excluido da lista e das somas com aviso no texto, possivel perna nao absorvida e sinalizada em vez de somada em silencio; volume do resumo calculado da mesma lista exportada (brick uma vez, distancia por perna, corrida da semana sem duplicar). v47: brick com trote absorve a corrida da manha por definicao (mesmo avulso, sem horario, sem brickParts, distKm divergente ou parte com outro id); corrida a tarde distante da transicao e 2a corrida ficam; reparo roda tambem depois de agrupar/conferir e apos cada sync; atividade lapidada de perna nao ressuscita pelo Intervals. v46: brick nunca exibe soma como corrida (distancia por perna em historico/cartao/modal/PDF/Copiar semana/volume), invariante absorve perna solta mesmo brick parcial/sem brickParts e corrida pausada (decorrido != movimento), sem apagar 2o treino legitimo; check-in pos-treino com listener delegado e atualizacao visual imediata no modal/cartao/Depois do treino. v45: Ajustar o dia (proposta antes de aplicar, original preservado, desfazer, sem divida), check-in pos-treino (esforco 1-10, sensacao, dor/joelho; historico/modal/Copiar semana) e Metas do dia derivadas do plano real. v43: aprendizado transparente BioCharge/ATL/CTL — previsao do programa (sem ancora do dia) mostrada antes da correcao, erro previsto x Zepp registrado por dia, cartao Aprendizado do modelo (amostras, erro medio 7/14d, tendencia, criterio para parar de corrigir todo dia), calibracao sincronizada no Firebase /calibracao (amostras unidas por data), autosave tambem ensina (antes so o botao Salvar), refit de carga avaliado sem ancoras intermediarias. v42: animacao uma vez por abertura/troca de aba (renders/sync nao reiniciam contagem/arco/barras; valor novo transiciona do anterior), hero mais calmo/menor sem verde dominante (anel e BioCharge brancos, status so ponto/texto), sistema de divida de treino REMOVIDO (sem cartao, criacao, compensacao ou linha no Copiar semana; dividas antigas purgadas). v41: hero preto de alto impacto (frase grande dentro, anel/mini-barras animados, stagger, contagem em numeros principais, microinteracoes) preservando layout/cores e logica. v40: camada visual (frase-leitura, fontes, animacoes leves, reduced-motion) sem mudar logica de dados. v39: sono nunca regride no merge (Intervals/Firebase/import/formulario): total exibido = noite + cochilo/segmentos, precisao de minutos (sem arredondar p/ 0,1h), fonte+horario do dado na tela, acordado fora do total mas visivel. -->
   <!-- v36: sessao dividida no relogio (aquecimento/principal/desaquecimento como atividades separadas da mesma modalidade, proximas no tempo) vira UMA sessao com sessionParts somadas (duracao min:seg, distancia, FC ponderada, zonas, cal/TSS), casada com o planejado do dia; parte principal nunca some nem e sobrescrita no sync do Intervals; invariante em abertura/render/Firebase/Intervals/manual/import reabsorve partes que voltam sem duplicar soma (lapides); 2 treinos legitimos bem separados (manha/tarde) e brick intactos. -->
   <!-- v35: Colar plano substitui a SEMANA (seg-dom) coberta pelo JSON: planejados antigos da semana saem com lapide (id + intervalsId + intervalsEventId + impressao data/modalidade/titulo), executados/parciais/pulados preservados, sem fantasma ao lado de feito do mesmo slot; lapides persistidas local+Firebase (/lapides) e verificadas em abertura/render, Firebase, Intervals (eventos e atividades), import JSON e importacao local; id deterministico sem id no JSON = reimport idempotente limpa duplicacao. -->
@@ -864,6 +866,36 @@
     .v45-chip{min-width:38px;min-height:38px;padding:6px 10px;border-radius:99px;border:1.5px solid #000;background:#fff;color:#000;font-weight:800;box-shadow:0 2px 0 #000;cursor:pointer}
     .v45-chip.active{background:#000;color:#fff}
     @media(max-width:420px){.v45-reasons{grid-template-columns:1fr 1fr}.v45-chip{min-width:34px;padding:6px 8px}}
+
+    /* v59 — clean, fluidez, sidebar minimizável, ícones e exercícios recolhidos */
+    .stack{gap:16px}.card,.kpi-card{box-shadow:0 1px 2px rgba(0,0,0,.04)}
+    .sidebar{transition:width .18s ease}.main{transition:margin-left .18s ease,width .18s ease}
+    .sidebar-toggle{width:34px;height:34px;flex:0 0 34px;border:1px solid var(--border-strong);border-radius:10px;background:var(--bg-card);color:var(--text-primary);display:grid;place-items:center;cursor:pointer;font-weight:900}
+    .sidebar-toggle:hover{background:var(--bg-subtle)}
+    @media (min-width:768px){
+      .sidebar{display:flex}.mobile-header,.mobile-nav{display:none}
+      .main{margin-left:256px;padding:24px 28px 48px;width:calc(100% - 256px)}
+      html[data-sidebar="collapsed"] .sidebar{width:72px}
+      html[data-sidebar="collapsed"] .main{margin-left:72px;width:calc(100% - 72px)}
+      html[data-sidebar="collapsed"] .brand{padding:0 10px;justify-content:center}
+      html[data-sidebar="collapsed"] .brand-left>div:last-child,html[data-sidebar="collapsed"] .status-pill,html[data-sidebar="collapsed"] .nav-btn span,html[data-sidebar="collapsed"] .sidebar-footer{display:none}
+      html[data-sidebar="collapsed"] .brand-left{display:none}
+      html[data-sidebar="collapsed"] .nav-list{padding:12px 10px;align-items:center}
+      html[data-sidebar="collapsed"] .nav-btn{width:48px;height:48px;padding:0;justify-content:center}
+      html[data-sidebar="collapsed"] .sidebar-toggle{transform:rotate(180deg)}
+    }
+    .sport-ico{display:inline-grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border:1.5px solid currentColor;border-radius:9px;background:var(--bg-card);vertical-align:middle}
+    .sport-ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    .sport-badge{display:inline-flex;align-items:center;gap:6px}
+    .readiness-choice{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+    .readiness-choice .choice-note{font-size:12px;color:var(--text-secondary);font-weight:700}
+    .step-line{display:flex;align-items:flex-start;gap:8px;padding:5px 0}
+    .step-text{flex:1;min-width:0}
+    .ex-toggle{flex:0 0 auto;border:1.5px solid #111;border-radius:99px;background:#fff;color:#111;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 2px 0 #111}
+    .ex-toggle:active{transform:translateY(1px);box-shadow:0 1px 0 #111}
+    .step-diagram{display:none;width:min(220px,72vw);aspect-ratio:1/1;margin:8px 0 10px 18px}
+    .step-diagram.open{display:flex}
+    @media (prefers-reduced-motion:reduce){.sidebar,.main{transition:none}}
   </style>
 </head>
 <body>
@@ -887,30 +919,31 @@
           <span class="status-dot" id="desk-sync-dot"></span>
           <span id="desk-sync-txt">Local</span>
         </div>
+        <button type="button" class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" aria-label="Minimizar menu lateral" title="Minimizar / expandir menu">‹</button>
       </div>
 
       <nav class="nav-list">
-        <button class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">
+        <button class="nav-btn active" data-tab="dashboard" title="Hoje" aria-label="Hoje" onclick="switchTab('dashboard')">
           <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
           <span>Hoje</span>
         </button>
-        <button class="nav-btn" data-tab="readiness" onclick="switchTab('readiness')">
+        <button class="nav-btn" data-tab="readiness" title="Prontidão" aria-label="Prontidão" onclick="switchTab('readiness')">
           <svg class="ico" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           <span>Prontidão</span>
         </button>
-        <button class="nav-btn" data-tab="calendar" onclick="switchTab('calendar')">
+        <button class="nav-btn" data-tab="calendar" title="Calendário" aria-label="Calendário" onclick="switchTab('calendar')">
           <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <span>Calendário</span>
         </button>
-        <button class="nav-btn" data-tab="performance" onclick="switchTab('performance')">
+        <button class="nav-btn" data-tab="performance" title="Histórico" aria-label="Histórico" onclick="switchTab('performance')">
           <svg class="ico" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
           <span>Histórico</span>
         </button>
-        <button class="nav-btn" data-tab="race" onclick="switchTab('race')">
+        <button class="nav-btn" data-tab="race" title="Prova" aria-label="Prova" onclick="switchTab('race')">
           <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           <span>Prova</span>
         </button>
-        <button class="nav-btn" data-tab="connections" onclick="switchTab('connections')">
+        <button class="nav-btn" data-tab="connections" title="Conexões" aria-label="Conexões" onclick="switchTab('connections')">
           <svg class="ico" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
           <span>Conexões</span>
         </button>
@@ -1635,8 +1668,42 @@
       bike: { label: 'Bike', color: '#D97706' },
       run: { label: 'Corrida', color: '#059669' },
       brick: { label: 'Brick', color: '#DB2777' },
-      strength: { label: 'Força', color: '#7C3AED' }
+      strength: { label: 'Força', color: '#7C3AED' },
+      mobility: { label: 'Mobilidade', color: '#111111' },
+      rest: { label: 'Descanso', color: '#595959' }
     };
+    // v59 — ícone simples, preto e consistente por modalidade. Crossfit/
+    // circuito, mobilidade e descanso são reconhecidos pelo título quando
+    // o esporte gravado é força/genérico.
+    function sportKind(w) {
+      const txt = String((w && (w.title || '')) + ' ' + (w && (w.desc || ''))).toLowerCase();
+      if (/descanso|folga|off\b/.test(txt)) return 'rest';
+      if (/mobilidade|alongamento|isometria/.test(txt)) return 'mobility';
+      if (/crossfit|circuito|metab[oó]lico/.test(txt)) return 'crossfit';
+      return (w && w.sport) || 'run';
+    }
+    function sportIcon(w, label) {
+      const kind = typeof w === 'string' ? w : sportKind(w);
+      const paths = {
+        swim:'<circle cx="15" cy="6" r="2.4"/><path d="M4 15c2-4 6-5 9-2l4 3M3 20c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0"/>',
+        bike:'<circle cx="6" cy="17" r="3.4"/><circle cx="18" cy="17" r="3.4"/><path d="M6 17 10 9h5l3 8M10 9 8.5 6H6M15 9l-1.5-3H11"/>',
+        run:'<circle cx="15" cy="4.5" r="2.2"/><path d="m12 8-3 4 3 3 1 5M9 12l-4 2M12 15l-4 3M13 9l4 2 3-1"/>',
+        brick:'<circle cx="5.5" cy="17" r="3"/><circle cx="14" cy="17" r="3"/><path d="M5.5 17 9 10h4l1 7M17 5l2 3-2 4M19 8h2"/>',
+        strength:'<path d="M4 10v4M7 8v8M17 8v8M20 10v4M7 12h10"/>',
+        crossfit:'<path d="M7 5h10l-2 5h3l-6 9 2-6H8z"/>',
+        mobility:'<circle cx="12" cy="5" r="2.2"/><path d="M12 8v5M5 11c3 2 11 2 14 0M12 13l-4 7M12 13l4 7"/>',
+        rest:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z"/>'
+      };
+      const names={swim:'Natação',bike:'Bike',run:'Corrida',brick:'Brick',strength:'Força',crossfit:'Crossfit',mobility:'Mobilidade',rest:'Descanso'};
+      return `<span class="sport-ico" role="img" aria-label="${esc(label || names[kind] || 'Treino')}" title="${esc(label || names[kind] || 'Treino')}"><svg viewBox="0 0 24 24" aria-hidden="true">${paths[kind] || paths.run}</svg></span>`;
+    }
+    function sportBadge(w) { const m=SPORT_META[w.sport]||SPORT_META.run; const k=sportKind(w); const label=k==='crossfit'?'Crossfit':k==='mobility'?'Mobilidade':k==='rest'?'Descanso':m.label; return `<span class="badge sport-badge" style="color:${m.color};border-color:${m.color};">${sportIcon(w,label)}${label}</span>`; }
+    function toggleSidebar() {
+      const collapsed=document.documentElement.dataset.sidebar!=='collapsed';
+      if(collapsed)document.documentElement.dataset.sidebar='collapsed';else delete document.documentElement.dataset.sidebar;
+      try{localStorage.setItem('tri703_sidebar_collapsed',collapsed?'1':'0');}catch(e){}
+      const b=document.getElementById('sidebar-toggle'); if(b)b.setAttribute('aria-label',collapsed?'Expandir menu lateral':'Minimizar menu lateral');
+    }
 
     const GLOSSARY = {
       vfc: {
@@ -2046,16 +2113,25 @@
         marked.forEach(el => el.classList.remove('v42-enter-item','v42-anim-bar','v42-anim-arc','v42-anim-line'));
       }, 1400);
     }
+    // v59 — renderização preguiçosa: só a aba ativa é montada. Gráficos,
+    // histórico, calendário e prova só custam quando o Igor abre a aba.
+    let activeTab = 'dashboard';
+    function renderActiveTab() {
+      if (activeTab === 'dashboard') renderDashboard();
+      else if (activeTab === 'readiness') renderReadinessTab();
+      else if (activeTab === 'calendar') renderCalendar();
+      else if (activeTab === 'performance') renderPerformanceTab();
+      else if (activeTab === 'race') { calcRaceSim(); calcNutrition(); renderGearList(); }
+      else if (activeTab === 'connections') { updateConnectionsUI(); renderChat(); }
+    }
     function switchTab(tab) {
+      activeTab = tab;
       document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
       const view = document.getElementById('tab-' + tab);
       view.classList.remove('hidden');
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.mob === tab));
-      if (tab === 'dashboard') renderDashboard();
-      if (tab === 'readiness') renderReadinessTab();
-      if (tab === 'performance') renderPerformanceTab();
-      if (tab === 'race') { calcRaceSim(); calcNutrition(); renderGearList(); }
+      renderActiveTab();
       enterTabView(view);
       animateCounts(view, true);
     }
@@ -2376,7 +2452,7 @@
           // v16 — diagrama do exercício ao lado do passo (só quando há
           // correspondência exata; sem correspondência, nenhum diagrama).
           const dg = withDiagrams ? exerciseDiagramForStep(st) : '';
-          html += `<div class="step-line"><span class="step-dash"></span>${dg ? `<span class="step-diagram" title="Toque para ver o movimento" role="button" aria-label="Ver execução do exercício" onclick="playExercise(this)">${dg}</span>` : ''}<span class="step-text">${esc(st)}</span></div>`;
+          html += `<div class="step-line"><span class="step-dash"></span><span class="step-text">${esc(st)}</span>${dg ? `<button type="button" class="ex-toggle" aria-expanded="false" onclick="toggleExerciseDiagram(this)">Ver movimento</button>` : ''}</div>${dg ? `<span class="step-diagram" aria-hidden="true">${dg}</span>` : ''}`;
         }
       }
       return html || '<div style="color:var(--text-muted);">—</div>';
@@ -2495,6 +2571,14 @@
     function showExerciseFrame(el, i) {
       el.querySelectorAll('.ex-frame').forEach((f, j) => f.classList.toggle('on', i === j));
       el.dataset.frame = i;
+    }
+    // v59 — ilustração recolhida por padrão; só maximiza ao tocar, uma por vez.
+    function toggleExerciseDiagram(btn) {
+      const diagram = btn.closest('.step-line')?.nextElementSibling;
+      if (!diagram || !diagram.classList.contains('step-diagram')) return;
+      const willOpen = !diagram.classList.contains('open');
+      document.querySelectorAll('.step-diagram.open').forEach(d => { d.classList.remove('open'); d.setAttribute('aria-hidden','true'); stopExercise(d,true); const b=d.previousElementSibling?.querySelector('.ex-toggle'); if(b){b.textContent='Ver movimento';b.setAttribute('aria-expanded','false');} });
+      if (willOpen) { diagram.classList.add('open'); diagram.setAttribute('aria-hidden','false'); btn.textContent='Fechar'; btn.setAttribute('aria-expanded','true'); playExercise(diagram); }
     }
     function playExercise(el) {
       if (exPlayingEl === el) { stopExercise(el, false); return; } // toque de novo pausa onde esta
@@ -2939,14 +3023,59 @@
         ${sub ? `<div class="hero19-card-sub">${esc(sub)}</div>` : ''}
       </div>`;
     }
-    // v58 — prontidão vira decisão em uma linha, só pelo nível
-    // (joelho não comanda decisão; é registro de recuperação pós-corrida).
+    // v59 — prontidão SUGERE; a decisão de manter o plano é do Igor.
+    // Nenhuma redução acontece sem aceite explícito. Aceitar guarda o
+    // original inteiro para desfazer; manter registra a escolha do dia.
     function readinessDecision(ev, waiting) {
-      if (waiting) return 'Decisão após a sincronização completa.';
+      if (waiting) return 'Sugestão após a sincronização completa.';
       if (!ev) return 'Sem prontidão de hoje ainda.';
-      if (ev.total >= 75) return 'Decisão: manter o plano.';
-      if (ev.total >= 50) return 'Decisão: reduzir 25% e deixar leve.';
-      return 'Decisão: trocar por mobilidade / recuperação.';
+      if (ev.total >= 75) return 'Sugestão: manter o plano.';
+      if (ev.total >= 50) return 'Sugestão: reduzir 25% e deixar leve.';
+      return 'Sugestão: reduzir 25%, deixar leve ou trocar por mobilidade.';
+    }
+    function readinessTarget() {
+      const today=localISO();
+      return state.workouts.find(w=>(w.date||'').split('T')[0]===today && w.status==='planned') || null;
+    }
+    function readinessChoiceState() {
+      const c=state.config && state.config.readinessDecision;
+      return c && c.date===localISO() ? c : null;
+    }
+    function renderReadinessChoice(ev, waiting) {
+      const line=`<div style="font-size:14px;font-weight:800;margin-top:6px;">${esc(readinessDecision(ev,waiting))}</div>`;
+      if(waiting || !ev || ev.total>=75) return line;
+      const target=readinessTarget(); if(!target) return line;
+      const choice=readinessChoiceState();
+      if(target.readinessReduction && target.readinessReduction.date===localISO()) {
+        return line+`<div class="readiness-choice"><span class="choice-note">Redução aceita por você: ${target.readinessReduction.origPlanMin} → ${target.planMin} min.</span><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="undoReadinessReduction('${target.id}')">Desfazer</button></div>`;
+      }
+      if(choice && choice.choice==='keep' && choice.workoutId===target.id) {
+        return line+`<div class="readiness-choice"><span class="choice-note">Plano mantido por você.</span><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="reconsiderReadinessChoice()">Rever</button></div>`;
+      }
+      const orig=Number(target.planMin)||45, reduced=Math.max(25,Math.round(orig*.75));
+      return line+`<div class="readiness-choice"><span class="choice-note">Sem aceite, o plano fica intacto (${orig} min).</span><button type="button" class="btn-3d btn-3d-dark btn-3d-sm" onclick="acceptReadinessReduction('${target.id}')">Aceitar redução (${reduced} min)</button><button type="button" class="btn-3d btn-3d-light btn-3d-sm" onclick="keepReadinessPlan('${target.id}')">Manter plano</button></div>`;
+    }
+    function acceptReadinessReduction(id) {
+      const w=state.workouts.find(x=>x.id===id); if(!w || w.status!=='planned') return;
+      if(w.readinessReduction && w.readinessReduction.date===localISO()) return;
+      const origPlanMin=Number(w.planMin)||45;
+      w.readinessReduction={date:localISO(),origPlanMin,origEstTss:w.estTss??null,origTargetMaxHr:w.targetMaxHr??null,origDesc:w.desc||'',origDeviationReason:w.deviationReason||''};
+      if(!w.origPlanMin)w.origPlanMin=origPlanMin;
+      w.planMin=Math.max(25,Math.round(origPlanMin*.75)); w.targetMaxHr=132; w.deviationReason='Redução aceita';
+      if(Number(w.estTss))w.estTss=Math.max(5,Math.round(Number(w.estTss)*.75));
+      w.desc=`[Redução aceita por você: -25% leve, teto FC 132] `+(w.desc||'');
+      state.config.readinessDecision={date:localISO(),choice:'reduce',workoutId:id}; w.updatedAt=Date.now();
+      saveState(); pushWorkoutToFirebase(w); renderAll(); toast(`Redução aceita: ${w.planMin} min. Dá para desfazer.`,'ok');
+    }
+    function keepReadinessPlan(id) {
+      state.config.readinessDecision={date:localISO(),choice:'keep',workoutId:id}; saveState(); renderAll(); toast('Plano mantido por você.','ok');
+    }
+    function reconsiderReadinessChoice(){ if(state.config)delete state.config.readinessDecision; saveState(); renderAll(); }
+    function undoReadinessReduction(id) {
+      const w=state.workouts.find(x=>x.id===id); const r=w&&w.readinessReduction; if(!w||!r)return;
+      w.planMin=r.origPlanMin; w.estTss=r.origEstTss; w.targetMaxHr=r.origTargetMaxHr; w.desc=r.origDesc; w.deviationReason=r.origDeviationReason;
+      delete w.readinessReduction; if(state.config)delete state.config.readinessDecision; w.updatedAt=Date.now();
+      saveState(); pushWorkoutToFirebase(w); renderAll(); toast('Redução desfeita. Plano original de volta.','ok');
     }
     function renderHeroToday(ev, gated) {
       const today = localISO();
@@ -2995,7 +3124,7 @@
         const m = SPORT_META[w.sport] || SPORT_META.run;
         const st = w.status === 'completed' ? 'Feito' : w.status === 'partial' ? 'Parcial' : 'Planejado';
         const t = workoutTimeLabel(w);
-        return `<button type="button" class="hero15-session" onclick="openWorkoutModal('${w.id}')">${t ? `<span class="mono" style="font-size:12px;font-weight:800;">${t}</span>` : ''}<span class="badge" style="color:${m.color};border-color:${m.color};">${m.label}</span><span style="flex:1;min-width:0;text-align:left;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(w.title)}</span><span class="mono" style="font-size:11px;color:var(--text-muted);">${fmtDur(w)}</span><span class="badge">${st}</span></button>`;
+        return `<button type="button" class="hero15-session" onclick="openWorkoutModal('${w.id}')">${t ? `<span class="mono" style="font-size:12px;font-weight:800;">${t}</span>` : ''}${sportBadge(w)}<span style="flex:1;min-width:0;text-align:left;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(w.title)}</span><span class="mono" style="font-size:11px;color:var(--text-muted);">${fmtDur(w)}</span><span class="badge">${st}</span></button>`;
       }).join('') + `</div>` : '';
       return `<div class="hero19">
         <div class="hero19-main">
@@ -3023,7 +3152,7 @@
               <div class="hero19-bio-track"><div class="hero19-bio-fill" style="width:${bcNum != null ? bcNum : 0}%;background:${heroFillColor};"></div></div>
             </div>
             <div class="hero19-sentence">${waiting ? 'Aguardando sincronização completa para deduzir BioCharge, ATL e CTL.' : esc(heroSummarySentence(entry, ev))}</div>
-            <div style="font-size:14px;font-weight:800;margin-top:6px;">${esc(readinessDecision(ev, waiting))}</div>
+            ${renderReadinessChoice(ev, waiting)}
             <div class="mono" style="font-size:10px;color:var(--text-muted);margin-top:4px;">${esc(derivedStampLabel())}</div>
           </div>
         </div>
@@ -3793,7 +3922,7 @@
         ? `<div class="mission-banner" style="border-left:5px solid ${m.color};">
             <div class="flex-between">
               <div class="flex-wrap">
-                <span class="badge" style="color:${m.color}; border-color:${m.color};">${m.label}</span>
+                ${sportBadge(next)}
                 <span class="mono" style="font-size:12px; font-weight:700;">${fmtDate(next.date)} · ${next.planMin} min</span>
               </div>
               <button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openWorkoutModal('${next.id}')">Registrar</button>
@@ -3843,81 +3972,12 @@
       saveState(); pushWorkoutToFirebase(target); renderAll();
     }
 
-    // Adaptação automática do treino de hoje a partir da prontidão.
-    // Usa evaluateReadiness() (lógica já existente) e os mesmos limites de
-    // applyImprevisto('bad_sleep'): -25% de duração, teto FC 132.
-    // Nunca pula o treino sozinha: apenas reduz para recuperação leve Z1-Z2.
-    // Idempotente: adapta no máximo uma vez por dia por treino
-    // (flag w.autoAdaptedDate + marcador "[Auto:" na descrição).
-    function applyAutoAdaptationFromReadiness() {
-      if (derivedWaiting()) return false; // v44: adapta so apos o portao
-      try {
-        if (!state.readiness || !state.readiness.length) return false;
-        const today = localISO();
-        const sorted = [...state.readiness].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-        // v5 — porta da manhã: sem o BioCharge de hoje, não adapta nada.
-        const entry = sorted.find(r => r.date === today);
-        if (!entry || !entry.date) return false;
-        const ev = evaluateReadiness(entry);
-        const target = state.workouts.find(w => (w.date || '').split('T')[0] === today && w.status === 'planned')
-          || state.workouts.find(w => w.status === 'planned' && w.date >= today);
-        if (!target) return false;
-        if (target.autoAdaptedDate === today) return false;
-        if (String(target.desc || '').includes('[Auto:')) return false;
-        const isLow = ev.total < 50;
-        const totSleep = totalSleepHrs(entry);
-        const isModerate = ev.total >= 50 && ev.total < 75
-          && ((totSleep !== null ? totSleep : 0) < 6.5 || (ev.hrvPct || 0) <= -10 || (ev.rhrDelta || 0) >= 3);
-        if (!isLow && !isModerate) return false; // prontidão >= 75: mantém o plano
-        const origMin = Number(target.planMin) || 45;
-        const newMin = Math.max(25, Math.round(origMin * 0.75));
-        const reason = isLow ? `prontidão BAIXA (${ev.total})` : `prontidão MODERADA (${ev.total})`;
-        if (!target.origPlanMin) target.origPlanMin = origMin;
-        target.planMin = newMin;
-        target.targetMaxHr = 132;
-        target.deviationReason = 'Auto: Prontidão';
-        if (Number(target.estTss)) target.estTss = Math.max(5, Math.round(Number(target.estTss) * 0.75));
-        target.desc = `[Auto: ${reason} — treino reduzido -25% para recuperação leve Z1-Z2, teto FC 132] ` + (target.desc || '');
-        target.autoAdaptedDate = today;
-        saveState(); renderAll();
-        toast(`Treino de hoje reduzido para ${newMin} min — ${reason}.`, 'ok');
-        return true;
-      } catch (e) { return false; }
-    }
-
-    // v5 — reavaliação pós-treino: depois que o 1º treino do dia é
-    // entregue (manual ou sync do Intervals), o ATL já inclui esse treino
-    // e o score é recalculado com o BioCharge da manhã. Se a prontidão
-    // reavaliada ficar < 75, a PRÓXIMA sessão planejada de hoje é reduzida
-    // em 25% (teto FC 132), exatamente uma vez (flag autoAdaptedDate +
-    // marcador "[Auto:" na descrição — a mesma idempotência da v1/v4).
-    function applyPostWorkoutAdaptation() {
-      try {
-        const today = localISO();
-        const entry = state.readiness.find(r => r.date === today);
-        if (!entry) return false;
-        const doneToday = state.workouts.some(w => (w.date || '').split('T')[0] === today && (w.status === 'completed' || w.status === 'partial'));
-        if (!doneToday) return false;
-        const ev = evaluateReadiness(entry); // ATL ao vivo, já com o treino de hoje
-        if (ev.total >= 75) return false;
-        const target = state.workouts.find(w => (w.date || '').split('T')[0] === today && w.status === 'planned');
-        if (!target) return false;
-        if (target.autoAdaptedDate === today) return false;
-        if (String(target.desc || '').includes('[Auto:')) return false;
-        const origMin = Number(target.planMin) || 45;
-        const newMin = Math.max(25, Math.round(origMin * 0.75));
-        if (!target.origPlanMin) target.origPlanMin = origMin;
-        target.planMin = newMin;
-        target.targetMaxHr = 132;
-        target.deviationReason = 'Auto: Pós-treino';
-        if (Number(target.estTss)) target.estTss = Math.max(5, Math.round(Number(target.estTss) * 0.75));
-        target.desc = `[Auto: pós-treino (${ev.total}) — 2ª sessão reduzida -25% para recuperação leve Z1-Z2, teto FC 132] ` + (target.desc || '');
-        target.autoAdaptedDate = today;
-        saveState(); renderAll();
-        toast(`Prontidão atualizada: ${ev.total}. 2ª sessão reduzida para ${newMin} min.`, 'ok');
-        return true;
-      } catch (e) { return false; }
-    }
+    // v59 — adaptação automática REMOVIDA por decisão do Igor: prontidão
+    // apenas sugere no hero; reduzir só com "Aceitar redução". Estas
+    // funções ficam como trava explícita nos caminhos antigos de sync/
+    // abertura/pós-treino: nunca alteram treino, descrição ou carga.
+    function applyAutoAdaptationFromReadiness() { return false; }
+    function applyPostWorkoutAdaptation() { return false; }
 
     function renderExpressCheckin() {
       const box = document.getElementById('express-checkin-box');
@@ -4038,7 +4098,7 @@
       box.innerHTML = `<div class="card stack" style="gap:12px; border-top:4px solid ${m.color};">
         <div class="flex-between" style="flex-wrap:wrap;">
           <div><div class="kicker mono">Hoje · ${fmtDate(w.date)}</div><div class="card-title" style="font-size:17px;">${esc(w.title)}</div></div>
-          <span class="badge" style="color:${m.color};">${m.label}</span>
+          ${sportBadge(w)}
         </div>
         ${renderWorkoutStepsHTML(w, true)}
         ${sessionPartsLabel(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);">${esc(sessionPartsLabel(w))}</div>` : ''}
@@ -4068,8 +4128,8 @@
       const rec2 = (ev.total >= 75)
         ? 'A 2ª sessão segue como planejado.'
         : (ev.total >= 50)
-          ? 'Alivia a 2ª sessão: Z2 leve.'
-          : 'Corta ou pula a 2ª sessão. Recuperação hoje.';
+          ? 'Sugestão para a 2ª sessão: Z2 leve — você decide.'
+          : 'Sugestão: aliviar a 2ª sessão ou trocar por mobilidade — você decide.';
       box.innerHTML = `
         <div class="card stack" style="gap:12px; border-top:4px solid ${ev.color};">
           <div class="flex-between"><div><div class="kicker mono">Depois do 1º treino</div><div class="card-title">Prontidão atualizada</div></div><span class="badge ${ev.badgeCls}">${ev.status}</span></div>
@@ -4882,7 +4942,7 @@
       const nBox = document.getElementById('next-workout-box');
       if (nBox && next) {
         const m = SPORT_META[next.sport] || SPORT_META.run;
-        nBox.innerHTML = `<div style="height:5px;background:${m.color};"></div><div style="padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;flex:1;"><div><span class="badge" style="color:${m.color};">${m.label} · ${fmtDate(next.date)}</span><div style="font-size:16px;font-weight:800;margin-top:6px;">${esc(next.title)}</div><div style="font-size:12px;color:var(--text-secondary);">${renderWorkoutStepsHTML(next)}</div><div style="margin-top:8px;">${renderIntensityBar(next, false)}</div></div><div class="flex-between" style="padding-top:8px;border-top:1px solid var(--border);"><span class="mono" style="font-size:11px;">${next.planMin} min</span><button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openWorkoutModal('${next.id}')">Abrir</button></div></div>`;
+        nBox.innerHTML = `<div style="height:5px;background:${m.color};"></div><div style="padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;flex:1;"><div><span class="sport-badge" style="color:${m.color};font-weight:800;">${sportIcon(next)}${m.label} · ${fmtDate(next.date)}</span><div style="font-size:16px;font-weight:800;margin-top:6px;">${esc(next.title)}</div><div style="font-size:12px;color:var(--text-secondary);">${renderWorkoutStepsHTML(next)}</div><div style="margin-top:8px;">${renderIntensityBar(next, false)}</div></div><div class="flex-between" style="padding-top:8px;border-top:1px solid var(--border);"><span class="mono" style="font-size:11px;">${next.planMin} min</span><button class="btn-3d btn-3d-dark btn-3d-sm" onclick="openWorkoutModal('${next.id}')">Abrir</button></div></div>`;
       }
 
       const wk = parseInt(populateWeekSelect('dash-week-select'), 10) || currentWeekNum();
@@ -4894,7 +4954,7 @@
         const m = SPORT_META[sp], mod = vol51.mods[mk];
         const plan = mod.planMin, done = Math.round(mod.doneSec / 60);
         const pct = plan > 0 ? Math.min(100, Math.round((done / plan) * 100)) : 0;
-        return `<div class="prog-row"><div class="prog-head"><span><span class="dot" style="background:${m.color};margin-right:6px;"></span>${m.label}</span><span class="mono"><strong data-count="${mod.doneSec}" data-count-key="week-done-${sp}" data-count-format="duration">${fmtPlanMin(done)}</strong>/${fmtPlanMin(plan)} (<span data-count="${pct}" data-count-key="week-pct-${sp}" data-count-suffix="%">${pct}%</span>)</span></div><div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${m.color};"></div></div></div>`;
+        return `<div class="prog-row"><div class="prog-head"><span class="sport-badge" style="color:${m.color};">${sportIcon(sp)}${m.label}</span><span class="mono"><strong data-count="${mod.doneSec}" data-count-key="week-done-${sp}" data-count-format="duration">${fmtPlanMin(done)}</strong>/${fmtPlanMin(plan)} (<span data-count="${pct}" data-count-key="week-pct-${sp}" data-count-suffix="%">${pct}%</span>)</span></div><div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${m.color};"></div></div></div>`;
       }).join('');
       const mins = Math.round(vol51.totalDoneSec / 60);
       const wkTss = Math.round(vol51.totalTss || 0);
@@ -5545,7 +5605,7 @@
               <div style="display:flex;gap:10px;flex:1;min-width:0;">
                 <div class="workout-stripe" style="background:${a.level==='bad'?'var(--alert)':a.level==='warn'?'var(--bike)':m.color};"></div>
                 <div>
-                  <div class="flex-wrap"><strong class="mono">${fmtDate(w.date)}</strong><span style="font-weight:700;color:${m.color};font-size:12px;">${m.label}</span><span class="badge ${a.badgeCls}">${a.label}</span>${a.score!=null&&a.code!=='planned'?`<span class="score-pill ${a.score>=85?'pill-good':a.score>=60?'pill-warn':'pill-bad'}">${a.score}/100</span>`:''}${w.deviationReason?`<span class="badge badge-amber">${esc(w.deviationReason)}</span>`:''}</div>
+                  <div class="flex-wrap"><strong class="mono">${fmtDate(w.date)}</strong><span class="sport-badge" style="font-weight:700;color:${m.color};font-size:12px;">${sportIcon(w)}${m.label}</span><span class="badge ${a.badgeCls}">${a.label}</span>${a.score!=null&&a.code!=='planned'?`<span class="score-pill ${a.score>=85?'pill-good':a.score>=60?'pill-warn':'pill-bad'}">${a.score}/100</span>`:''}${w.deviationReason?`<span class="badge badge-amber">${esc(w.deviationReason)}</span>`:''}</div>
                   <div style="font-size:14px;font-weight:800;margin-top:2px;">${esc(w.title)}</div>
                   ${sessionPartsLabel(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);">${esc(sessionPartsLabel(w))}</div>` : ''}
                   ${matchLineHTML(w)}
@@ -5832,7 +5892,7 @@
         // no calendário por semana divergente da data).
         intervalsId: old?.intervalsId, intervalsEventId: old?.intervalsEventId,
         estTss: old?.estTss, zone: old?.zone, origPlanMin: old?.origPlanMin,
-        autoAdaptedDate: old?.autoAdaptedDate, expressDismissed: old?.expressDismissed,
+        autoAdaptedDate: old?.autoAdaptedDate, expressDismissed: old?.expressDismissed, readinessReduction: old?.readinessReduction,
         updatedAt: Date.now(),
         date: wfDate, sport: document.getElementById('wf-sport').value, week: getWeekFromDate(wfDate),
         title: document.getElementById('wf-title').value.trim(), desc: document.getElementById('wf-desc').value.trim(),
@@ -5940,7 +6000,7 @@
         }
         return `<tr onclick="openWorkoutModal('${w.id}')" style="cursor:pointer;">
           <td class="mono"><strong>${fmtDate(w.date)}</strong></td>
-          <td style="font-weight:700;color:${m.color};">${m.label}</td>
+          <td style="font-weight:700;color:${m.color};"><span class="sport-badge">${sportIcon(w)}${m.label}</span></td>
           <td><div style="font-weight:700;">${esc(w.title)}</div>${sessionPartsLabel(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(sessionPartsLabel(w))}</div>` : ''}${matchLineHTML(w)}${matchPendingHTML(w)}${postCheckinLine(w) ? `<div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(postCheckinLine(w))}</div>` : ''}<div class="flex-wrap" style="margin-top:2px;"><span class="badge ${aud.badgeCls}">${aud.label}</span>${aud.score!=null&&aud.code!=='planned'?`<span class="score-pill ${aud.score>=85?'pill-good':aud.score>=60?'pill-warn':'pill-bad'}">${aud.score}/100</span>`:''}</div></td>
           <td class="mono text-right">${hasDistance(w)?(w.sport==='brick'?brickDistLabel(w):dist.toFixed(1)+' km'):'—'}</td>
           <td class="mono text-right">${fmtDur(w)}</td>
@@ -8327,8 +8387,8 @@
     }
     function renderAll() {
       runInvariants();
-      updateConnectionsUI(); renderDashboard(); renderReadinessTab(); renderCalendar();
-      renderPerformanceTab(); calcRaceSim(); renderGearList(); renderChat();
+      updateConnectionsUI();
+      renderActiveTab(); // v59: sync não remonta abas ocultas nem gráficos pesados
     }
 
     document.addEventListener('DOMContentLoaded', () => {
