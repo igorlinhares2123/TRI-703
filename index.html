@@ -2843,6 +2843,17 @@
       return 'sem sincronização completa · calculado às ' + t + ' com ' + fontes;
     }
 
+    function syncAttemptLabel() {
+      const fmt = ts => ts ? new Date(ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : '—';
+      if (_syncInFlight) return 'verificando agora…';
+      let next = 'manual';
+      if (configuredSyncSources().length) {
+        if (inMorningSyncWindow() && morningSyncDoneToday()) next = 'treinos a cada 5 min';
+        else if (_nextAutoSyncAt) next = 'próxima ' + fmt(_nextAutoSyncAt);
+        else next = inMorningSyncWindow() ? 'a cada 1 min até completar' : 'treinos a cada 5 min';
+      }
+      return 'última tentativa ' + fmt(_lastSyncAttemptAt) + ' · ' + next;
+    }
     function evaluateReadiness(entry, atlValue = null) {
       // v9 — honestidade de dados: pilar sem dado real é PULADO e os pesos
       // dos restantes são renormalizados. Nunca inventa 60 (VFC), 51 (FCR),
@@ -3193,7 +3204,8 @@
             </div>
             <div class="hero19-sentence">${waiting ? 'Aguardando sincronização completa para deduzir BioCharge, ATL e CTL.' : esc(heroSummarySentence(entry, ev))}</div>
             ${renderReadinessChoice(ev, waiting)}
-            <div class="mono" style="font-size:10px;color:var(--text-muted);margin-top:4px;">${esc(derivedStampLabel())}</div>
+            <div class="mono" style="font-size:10px;color:var(--text-muted);margin-top:4px;">${esc(derivedStampLabel())} · ${esc(syncAttemptLabel())}</div>
+            <button type="button" class="btn-3d btn-3d-light btn-3d-sm" style="margin-top:8px;min-height:40px;" onclick="runAutoSync(true)">Sincronizar agora</button>
           </div>
         </div>
         ${sessHtml}
@@ -8251,11 +8263,13 @@
       if (!base) { if (!silent) toast('Falta a URL do Firebase.', 'err'); return false; }
       if (!syncGate.pending.includes('Firebase') && syncGate.phase !== 'waiting') { beginSyncGate(['Firebase']); renderAll(); }
       try {
-        const [r1, r2, r3, r4, r5, r6] = await Promise.all([fetch(`${base}/prontidao.json`), fetch(`${base}/treinos.json`), fetch(`${base}/gear.json`).catch(() => null), fetch(`${base}/lapides.json`).catch(() => null), fetch(`${base}/calibracao.json`).catch(() => null), fetch(`${base}/metasDia/${localISO()}.json`).catch(() => null)]); // v43+v45
+        const r1 = await fetch(`${base}/prontidao.json`); // v61: sono primeiro, sem esperar o resto
         // v4 — newest-wins por updatedAt: um remoto MAIS VELHO nunca apaga
         // uma edição local mais nova; empate/sem carimbo prefere o local.
         const newerWins = (local, remote) => { const lTs = Number(local?.updatedAt) || 0, rTs = Number(remote?.updatedAt) || 0; return rTs > lTs || (rTs > 0 && !lTs); };
-        if (r1.ok) { const d = await r1.json(); if (d) Object.values(d).forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); if (i>=0) { const local = state.readiness[i]; const baseRec = newerWins(local, r) ? { ...local, ...r } : { ...r, ...local }; state.readiness[i] = mergeSleepGuard(totalSleepHrs(local) >= (totalSleepHrs(r) ?? -1) ? local : r, baseRec, { source: baseRec.sleepSource || undefined }); } else state.readiness.push(r); }); state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); } // v39: remoto mais novo com sono menor/parcial nao apaga o maior local, e vice-versa
+        if (r1.ok) { const d = await r1.json(); if (d) Object.values(d).forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); if (i>=0) { const local = state.readiness[i]; const baseRec = newerWins(local, r) ? { ...local, ...r } : { ...r, ...local }; state.readiness[i] = mergeSleepGuard(totalSleepHrs(local) >= (totalSleepHrs(r) ?? -1) ? local : r, baseRec, { source: baseRec.sleepSource || undefined }); } else state.readiness.push(r); }); state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); } // v39
+        saveState(); renderAll(); // v61: sono que chegou aparece ja; deducao espera o portao completo
+        const [r2, r3, r4, r5, r6] = await Promise.all([fetch(`${base}/treinos.json`), fetch(`${base}/gear.json`).catch(() => null), fetch(`${base}/lapides.json`).catch(() => null), fetch(`${base}/calibracao.json`).catch(() => null), fetch(`${base}/metasDia/${localISO()}.json`).catch(() => null)]);
         // v35: lapides remotas unem com as locais ANTES dos treinos, para
         // outro aparelho nao ressuscitar planejado substituido/apagado.
         if (r4 && r4.ok) { const lap = await r4.json(); if (Array.isArray(lap)) { if (!Array.isArray(state.deletedWorkoutIds)) state.deletedWorkoutIds = []; lap.forEach(k => { if (!state.deletedWorkoutIds.includes(String(k))) state.deletedWorkoutIds.push(String(k)); }); } }
@@ -8305,12 +8319,12 @@
       } catch { gateSourceDone('Firebase', false); renderAll(); if (!silent) toast('Erro no Firebase.', 'err'); return false; }
     }
 
-    let _syncInFlight = false, _lastSyncAt = 0;
+    let _syncInFlight = false, _lastSyncAt = 0, _lastSyncAttemptAt = 0, _nextAutoSyncAt = 0; // v61 carimbos
     async function runAutoSync(manual = false, opts = {}) {
       if (_syncInFlight) return false; // v54: nunca duas sincronizacoes ao mesmo tempo
-      _syncInFlight = true;
+      _syncInFlight = true; _lastSyncAttemptAt = Date.now(); _nextAutoSyncAt = 0;
       try { return await runAutoSyncInner(manual, opts); }
-      finally { _syncInFlight = false; _lastSyncAt = Date.now(); }
+      finally { _syncInFlight = false; _lastSyncAt = Date.now(); _nextAutoSyncAt = _lastSyncAt + autoSyncIntervalMs(); try { renderAll(); } catch(e){} }
     }
     async function runAutoSyncInner(manual = false, opts = {}) {
       const sources = configuredSyncSources();
@@ -8342,7 +8356,7 @@
     // (sincroniza ao abrir e no botao). Aba oculta pausa; ao voltar,
     // verifica se ja passou do intervalo. Sem animacao reiniciada:
     // renderAll nao chama animateCounts.
-    const MORNING_SYNC = { startMin: 5 * 60, endMin: 10 * 60 + 30, everyMs: 2 * 60 * 1000 };
+    const MORNING_SYNC = { startMin: 5 * 60, endMin: 10 * 60 + 30, everyMs: 60 * 1000 }; // v61: 1 em 1 min ate completar
     // v55 — parada inteligente (pedido do Igor): assim que os dados de
     // hoje estao completos, a verificacao de 2 em 2 min para no dia,
     // mesmo sendo 07:00. Criterio de completude: sono de hoje presente
@@ -8393,7 +8407,7 @@
       runAutoSync(false, { background: true });
     }
     function startMorningSync() {
-      setInterval(morningSyncTick, 30000);
+      setInterval(morningSyncTick, 15000); // v61
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') morningSyncTick();
       });
