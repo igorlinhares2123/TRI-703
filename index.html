@@ -2443,7 +2443,7 @@
       parts.push('Firebase ' + fmt(st.firebaseAt) + (st.firebaseAt ? (st.firebaseDetail ? ' ' + st.firebaseDetail : '') : ' não consultado'));
       if (state.config.syncScriptUrl) parts.push('script ' + fmt(st.scriptAt) + (st.scriptAt ? (st.scriptOk ? ' disparado' : ' falhou') : ' não disparado'));
       const missing = !state.config.intervalsAthleteId || !state.config.intervalsApiKey
-        ? 'falta configurar Intervals'
+        ? 'elo faltante: chave do Intervals não salva neste aparelho (Conexões)'
         : c.state === 'missing' ? 'elo faltante: Zepp ainda não entregou a noite ao Intervals/Health Sync'
         : 'elo faltante: resto da noite ainda não chegou';
       return parts.join(' · ') + ' · ' + missing;
