@@ -1423,6 +1423,7 @@
               <div class="card stack" style="gap:12px;">
                 <div class="card-title">Firebase</div>
                 <div><label class="label">URL do Banco (.firebaseio.com)</label><input class="input mono" id="cfg-fb-url" type="url" placeholder="https://seu-projeto-default-rtdb.firebaseio.com" /></div>
+                <div><label class="label">URL do script de sincronização (opcional)</label><input class="input mono" id="cfg-sync-script-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" /><div class="card-sub">Ao abrir/atualizar, o programa pede ao script processar arquivos recentes. Sem URL, segue normal.</div></div>
                 <div class="flex-wrap">
                   <button class="btn-3d btn-3d-dark btn-3d-sm" onclick="saveConnections()">Salvar</button>
                   <button class="btn-3d btn-3d-light btn-3d-sm" onclick="syncAllWithFirebase()">Sincronizar agora</button>
@@ -2073,7 +2074,7 @@
       deletedWorkoutIds: [],
       peaks: { bike: { p5: 245, p20: 210, p60: 185 }, run: { r1k: 215, r5k: 251, r10k: 295 } },
       config: {
-        hrMax: 192, ftp: 200, firebaseUrl: '', intervalsAthleteId: '', intervalsApiKey: '',
+        hrMax: 192, ftp: 200, firebaseUrl: '', intervalsAthleteId: '', intervalsApiKey: '', syncScriptUrl: '',
         geminiKey: '', geminiModel: 'gemini-3.8-flash', dark: false, focusMode: true,
         athleteNotes: 'Prefiro limiar contínuo; proteger tendão patelar; cadência alvo >85 rpm na bike e >=170 spm na corrida.'
       },
@@ -2395,6 +2396,57 @@
         delete out.sleepKeptGuard;
       }
       return out;
+    }
+
+    // v67 — merge de prontidao entre fontes: campo vazio/null nunca apaga
+    // dado bom; sono maior/completo nunca encolhe por fonte truncada;
+    // detalhe (inicio/fim/fases/cochilo) de fonte compativel e incorporado.
+    function mergeReadinessSources(existing, incoming, source) {
+      if (!existing) return mergeSleepGuard(null, { ...(incoming || {}) }, { source });
+      const out = { ...existing };
+      Object.entries(incoming || {}).forEach(([k, v]) => {
+        if (v !== null && v !== undefined && v !== '') out[k] = v;
+      });
+      const curTotal = totalSleepHrs(existing), incTotal = totalSleepHrs(incoming);
+      const guarded = mergeSleepGuard(existing, out, { source: incTotal !== null && (curTotal === null || incTotal >= curTotal - 1/60) ? source : undefined });
+      // total compativel: aceita detalhe novo sem trocar o total maior
+      if (curTotal !== null && incTotal !== null && Math.abs(curTotal - incTotal) <= 0.25) {
+        ['sleepStart','sleepEnd','sleepSegments','sleepDeep','sleepRem','sleepAwakeHrs','napHrs','napDeep','napRem','napKey','napStart','napEnd'].forEach(k => {
+          if ((incoming || {})[k] !== null && (incoming || {})[k] !== undefined) guarded[k] = incoming[k];
+        });
+        if (incoming.sleepPartial === false && sleepCompleteness(guarded).state === 'complete') guarded.sleepPartial = false;
+      }
+      if (existing.sleepConfirmed === true) { guarded.sleepConfirmed = true; guarded.sleepPartial = false; }
+      if (existing.biocharge != null && incoming && incoming.biocharge == null) guarded.biocharge = existing.biocharge;
+      return guarded;
+    }
+    function todaySleepMissingOrPartial() {
+      const c = sleepCompleteness(todayReadinessEntry());
+      if (c.state === 'missing') return { ...c, missing: true, label: 'noite ainda não chegou' };
+      return c.partial && !c.bounded ? c : null;
+    }
+    // v67 estado por elo (persistido p/ tela dizer fonte/horario/faltante)
+    function syncStatus() {
+      if (!state.syncStatus || state.syncStatus.date !== localISO()) state.syncStatus = { date: localISO() };
+      return state.syncStatus;
+    }
+    function markSyncStatus(key, ok, detail) {
+      const st = syncStatus(); st[key + 'At'] = Date.now(); st[key + 'Ok'] = !!ok;
+      if (detail) st[key + 'Detail'] = detail; saveState();
+    }
+    function morningLinkLabel() {
+      const entry = todayReadinessEntry(), c = sleepCompleteness(entry), st = state.syncStatus || {};
+      const fmt = ts => ts ? new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '—';
+      if (c.state === 'complete') return 'noite completa · fonte ' + (entry.sleepSource || 'registrada') + (entry.sleepUpdatedAt ? ' ' + fmt(entry.sleepUpdatedAt) : '');
+      const parts = [];
+      parts.push('Intervals wellness ' + fmt(st.intervalsWellnessAt) + (st.intervalsWellnessAt ? (st.intervalsWellnessDetail ? ' ' + st.intervalsWellnessDetail : '') : ' não consultado'));
+      parts.push('Firebase ' + fmt(st.firebaseAt) + (st.firebaseAt ? (st.firebaseDetail ? ' ' + st.firebaseDetail : '') : ' não consultado'));
+      if (state.config.syncScriptUrl) parts.push('script ' + fmt(st.scriptAt) + (st.scriptAt ? (st.scriptOk ? ' disparado' : ' falhou') : ' não disparado'));
+      const missing = !state.config.intervalsAthleteId || !state.config.intervalsApiKey
+        ? 'falta configurar Intervals'
+        : c.state === 'missing' ? 'elo faltante: Zepp ainda não entregou a noite ao Intervals/Health Sync'
+        : 'elo faltante: resto da noite ainda não chegou';
+      return parts.join(' · ') + ' · ' + missing;
     }
     function sleepSourceLabel(entry) {
       if (!entry || totalSleepHrs(entry) === null) return '';
@@ -2826,10 +2878,12 @@
       const icuId = (document.getElementById('cfg-icu-id')?.value || '').trim();
       const icuKey = (document.getElementById('cfg-icu-key')?.value || '').trim();
       const gemKey = (document.getElementById('cfg-gem-key')?.value || '').trim();
+      const scriptUrl = (document.getElementById('cfg-sync-script-url')?.value || '').trim();
       if (fb) state.config.firebaseUrl = cleanUrl(fb);
       if (icuId) state.config.intervalsAthleteId = icuId;
       if (icuKey) state.config.intervalsApiKey = icuKey;
       if (gemKey) state.config.geminiKey = gemKey;
+      if (scriptUrl) state.config.syncScriptUrl = scriptUrl;
       saveState();
     }
     function saveGeminiModel() {
@@ -2926,7 +2980,7 @@
         return 'calculado às ' + prev + ' com dados de ' + (syncGate.prevDone.join(' + ') || 'dados locais');
       }
       const t = syncGate.finishedAt ? new Date(syncGate.finishedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
-      const sp65 = todaySleepPartial();
+      const sp65 = todaySleepMissingOrPartial();
       if (sp65) return sp65.label + ' · prontidão provisória';
       if (syncGate.phase === 'done' && morningDataCompleteToday())
         return 'dados de hoje completos · sincronizado às ' + t;
@@ -3133,7 +3187,8 @@
       const parts = [];
       const sleep = totalSleepHrs(entry);
       const comp65 = sleepCompleteness(entry);
-      if (comp65.partial) parts.push(comp65.label + ` (${fmtHM(sleep)} até aqui)`);
+      if (comp65.state === 'missing') parts.push('noite ainda não chegou');
+      else if (comp65.partial) parts.push(comp65.label + ` (${fmtHM(sleep)} até aqui)`);
       else if (sleep != null) parts.push(sleep < 6.5 ? `Sono curto (${fmtHM(sleep)})` : `Noite de ${fmtHM(sleep)}`);
       if (ev) {
         if (ev.hrvPct != null) parts.push(ev.hrvPct <= -10 ? 'VFC abaixo da base' : ev.hrvPct <= -5 ? 'VFC um pouco abaixo' : 'VFC estável');
@@ -3144,7 +3199,7 @@
       }
       const bc = Number(entry.biocharge);
       if (!isNaN(bc)) { if (bc < 35) parts.push('BioCharge baixo'); else if (bc >= 70) parts.push('BioCharge alto'); }
-      const rec = comp65.partial ? 'Prontidão provisória — sem decisão final até o resto do sono chegar.' : !ev ? '' : ev.status === 'ALTA' ? 'Dia bom para treinar forte.' : ev.status === 'BAIXA' ? 'Segure o ritmo hoje.' : 'Dia moderado — sem forçar.';
+      const rec = (comp65.partial || comp65.state === 'missing') ? 'Prontidão provisória — sem decisão final até a noite chegar.' : !ev ? '' : ev.status === 'ALTA' ? 'Dia bom para treinar forte.' : ev.status === 'BAIXA' ? 'Segure o ritmo hoje.' : 'Dia moderado — sem forçar.';
       return (parts.length ? parts.join(' · ') + ' — ' : '') + rec;
     }
     // v19 — arco grande da prontidão: trilha neutra + arco proporcional
@@ -3173,8 +3228,8 @@
     // Nenhuma redução acontece sem aceite explícito. Aceitar guarda o
     // original inteiro para desfazer; manter registra a escolha do dia.
     function readinessDecision(ev, waiting) {
-      const sp65 = todaySleepPartial();
-      if (sp65) return 'Sono parcial' + (sp65.endLabel ? ' até ' + sp65.endLabel : '') + ' — aguardando resto. Sem decisão final por enquanto.';
+      const sp65 = todaySleepMissingOrPartial();
+      if (sp65) return (sp65.missing ? 'Noite ainda não chegou' : 'Sono parcial' + (sp65.endLabel ? ' até ' + sp65.endLabel : '') + ' — aguardando resto') + '. Sem decisão final por enquanto.';
       if (waiting) return 'Sugestão após a sincronização completa.';
       if (!ev) return 'Sem prontidão de hoje ainda.';
       if (ev.total >= 75) return 'Sugestão: manter o plano.';
@@ -3191,7 +3246,7 @@
     }
     function renderReadinessChoice(ev, waiting) {
       const line=`<div style="font-size:14px;font-weight:800;margin-top:6px;">${esc(readinessDecision(ev,waiting))}</div>`;
-      if(waiting || !ev || ev.total>=75 || todaySleepPartial()) return line; // v65
+      if(waiting || !ev || ev.total>=75 || todaySleepMissingOrPartial()) return line; // v65/v67
       const target=readinessTarget(); if(!target) return line;
       const choice=readinessChoiceState();
       if(target.readinessReduction && target.readinessReduction.date===localISO()) {
@@ -3245,7 +3300,8 @@
       // Sono: valor em h/min; estado pela duração total (noite + cochilo).
       const sleepHrs = entry ? totalSleepHrs(entry) : null;
       const sleepComp65 = sleepCompleteness(entry);
-      const sleepState = sleepComp65.partial ? ['parcial' + (sleepComp65.endLabel ? ' até ' + sleepComp65.endLabel : ''), '#D97706']
+      const sleepState = sleepComp65.state === 'missing' ? ['ainda não chegou', '#D97706']
+        : sleepComp65.partial ? ['parcial' + (sleepComp65.endLabel ? ' até ' + sleepComp65.endLabel : ''), '#D97706']
         : sleepHrs == null ? ['sem dado', 'var(--text-muted)']
         : sleepHrs < 6 ? ['curto', '#DC2626']
         : sleepHrs < 6.5 ? ['curto', '#D97706']
@@ -3305,7 +3361,8 @@
             ${sleepComp65.partial && !sleepComp65.bounded ? `<button type="button" class="btn-3d btn-3d-light btn-3d-sm" style="margin-top:8px;min-height:40px;" onclick="confirmSleepWake()">Acordei nesse horário mesmo</button>` : ''}
             ${renderReadinessChoice(ev, waiting)}
             <div class="mono" style="font-size:10px;color:var(--text-muted);margin-top:4px;">${esc(derivedStampLabel())} · ${esc(syncAttemptLabel())}</div>
-            <button type="button" class="btn-3d btn-3d-light btn-3d-sm" style="margin-top:8px;min-height:40px;" onclick="runAutoSync(true)">Sincronizar agora</button>
+            <div class="mono" style="font-size:10px;color:var(--text-muted);margin-top:2px;">${esc(morningLinkLabel())}</div>
+            <button type="button" class="btn-3d btn-3d-light btn-3d-sm" style="margin-top:8px;min-height:40px;" onclick="runAutoSync(true,{force:true})">Atualizar agora</button>
           </div>
         </div>
         ${sessHtml}
@@ -6513,6 +6570,7 @@
       setCfgValue('cfg-icu-id', state.config.intervalsAthleteId || '');
       setCfgValue('cfg-icu-key', state.config.intervalsApiKey || '');
       setCfgValue('cfg-gem-key', state.config.geminiKey || '');
+      setCfgValue('cfg-sync-script-url', state.config.syncScriptUrl || '');
       setCfgValue('cfg-athlete-notes', state.config.athleteNotes || '');
       setCfgValue('cfg-gem-model', state.config.geminiModel || 'gemini-3.8-flash');
       document.getElementById('chat-model-title').textContent = 'Conversa';
@@ -6528,6 +6586,7 @@
       state.config.intervalsAthleteId = document.getElementById('cfg-icu-id').value.trim();
       state.config.intervalsApiKey = document.getElementById('cfg-icu-key').value.trim();
       state.config.geminiKey = document.getElementById('cfg-gem-key').value.trim();
+      state.config.syncScriptUrl = document.getElementById('cfg-sync-script-url').value.trim();
       state.config.geminiModel = document.getElementById('cfg-gem-model').value;
       saveState(); updateConnectionsUI(); toast('Salvo!', 'ok');
     }
@@ -6932,7 +6991,7 @@
           ]);
         }
       }
-      if (incR) incR.forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); const mergedR = mergeSleepGuard(i>=0 ? state.readiness[i] : null, {...(i>=0 ? state.readiness[i] : {}),...r,isDemo:false,updatedAt:Date.now()}, { source: r.sleepSource || 'importacao' }); if (i>=0) state.readiness[i]=mergedR; else state.readiness.push(mergedR); if (fbBase) fetch(`${fbBase}/prontidao/${encodeURIComponent(r.date)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(mergedR) }).catch(()=>{}); });
+      if (incR) incR.forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); const mergedR = mergeReadinessSources(i>=0 ? state.readiness[i] : null, {...r,isDemo:false,updatedAt:Date.now()}, r.sleepSource || 'importacao'); if (i>=0) state.readiness[i]=mergedR; else state.readiness.push(mergedR); if (fbBase) fetch(`${fbBase}/prontidao/${encodeURIComponent(r.date)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(mergedR) }).catch(()=>{}); });
       if (parsed.peaks) state.peaks = { bike: {...state.peaks.bike,...(parsed.peaks.bike||{})}, run: {...state.peaks.run,...(parsed.peaks.run||{})} };
       if (parsed.config) { if (parsed.config.hrMax) state.config.hrMax = Number(parsed.config.hrMax); if (parsed.config.ftp) state.config.ftp = Number(parsed.config.ftp); }
       if (parsed.gear) { state.gear = parsed.gear.map(g => ({ ...g, updatedAt: Date.now() })); if (fbBase) fetch(`${fbBase}/gear.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(state.gear) }).catch(()=>{}); }
@@ -8347,19 +8406,26 @@
       return changed;
     }
 
-    async function syncIntervalsIcu(silent = false, internal = false) {
+    async function syncIntervalsIcu(silent = false, internal = false, opts = {}) {
       if (!internal && typeof _syncInFlight !== 'undefined' && _syncInFlight) return false; // v54: sem sync concorrente
       persistConnectionInputs(); // v4: ID/chave digitados mas não salvos também valem
       const id = (state.config.intervalsAthleteId || '').trim();
       const key = (state.config.intervalsApiKey || '').trim();
       if (!id || !key) { if (!silent) toast('Falta o ID e a chave do Intervals.', 'err'); return false; }
-      if (!syncGate.pending.includes('Intervals') && syncGate.phase !== 'waiting') { beginSyncGate(['Intervals']); renderAll(); }
+      if (!opts.wellnessOnly && !syncGate.pending.includes('Intervals') && syncGate.phase !== 'waiting') { beginSyncGate(['Intervals']); renderAll(); }
       const headers = { 'Authorization': 'Basic ' + btoa('API_KEY:' + key) };
       const oldest = localISO(new Date(Date.now() - 42*86400000)), newest = localISO(new Date()), newestEvents = localISO(new Date(Date.now() + 21*86400000)), base = `https://intervals.icu/api/v1/athlete/${encodeURIComponent(id)}`, fb = cleanUrl(state.config.firebaseUrl); // v7: eventos vão até hoje+21d (planejados futuros); activities/wellness ficam até hoje
       try {
-        const [aRes, wRes, eRes] = await Promise.all([fetch(`${base}/activities?oldest=${oldest}&newest=${newest}`, {headers}), fetch(`${base}/wellness?oldest=${oldest}&newest=${newest}`, {headers}), fetch(`${base}/events?oldest=${oldest}&newest=${newestEvents}`, {headers}).catch(() => null)]);
-        if (!aRes.ok) throw new Error('Falha Intervals.icu');
-        const acts = await aRes.json();
+        // v67: wellness primeiro e sozinho na manha (fonte primaria, Zepp
+        // nativo no Intervals); treinos depois do Firebase p/ duracao fiel.
+        const wOldest = opts.wellnessOnly ? localISO(new Date(Date.now() - 7*86400000)) : oldest;
+        const wResP = fetch(`${base}/wellness?oldest=${wOldest}&newest=${newest}`, {headers});
+        const [aRes, wRes, eRes] = opts.wellnessOnly
+          ? [null, await wResP, null]
+          : await Promise.all([fetch(`${base}/activities?oldest=${oldest}&newest=${newest}`, {headers}), wResP, fetch(`${base}/events?oldest=${oldest}&newest=${newestEvents}`, {headers}).catch(() => null)]);
+        if (!opts.wellnessOnly && !aRes.ok) throw new Error('Falha Intervals.icu');
+        if (opts.wellnessOnly && !wRes.ok) throw new Error('Falha Intervals wellness');
+        const acts = opts.wellnessOnly ? [] : await aRes.json();
         if (Array.isArray(acts)) acts.sort((x, y) => String(x.start_date_local || x.start_date || '').localeCompare(String(y.start_date_local || y.start_date || ''))); // v36: partes em ordem (aquecimento antes do principal)
         let cnt = 0, matched = 0;
         if (Array.isArray(acts)) {
@@ -8507,11 +8573,13 @@
             if (!w?.id || (w.hrv==null && w.restingHR==null && w.sleepSecs==null)) return;
             const idx = state.readiness.findIndex(r=>r.date===w.id), old = idx>=0?state.readiness[idx]:null, hrs = w.sleepSecs?Math.round((w.sleepSecs/3600)*1000)/1000:(old?.sleepHrs??null); // v39: precisao de minutos, sem arredondar p/ 0,1h
             // v9 — sem dado real, fica null (nunca 60/51/90 nem profundo/REM estimados); valor real anterior é preservado.
-            const m0 = { date:w.id, updatedAt: Date.now(), hrv:w.hrv!=null?Math.round(w.hrv):(old?.hrv??null), rhr:w.restingHR!=null?Math.round(w.restingHR):(old?.rhr??null), biocharge:old?.biocharge??null, sleepHrs:hrs, sleepEff:w.sleepScore!=null?Math.round(w.sleepScore):(old?.sleepEff??null), sleepDeep:old?.sleepDeep??null, sleepRem:old?.sleepRem??null, napHrs:old?.napHrs??null, napDeep:old?.napDeep??null, napRem:old?.napRem??null, napKey:old?.napKey??null, napStart:old?.napStart??null, napEnd:old?.napEnd??null, atlZepp:old?.atlZepp??null, ctlZepp:old?.ctlZepp??null, respRate:old?.respRate??null, steps:old?.steps??null, soreness:old?.soreness??2, energy:old?.energy??4, stress:old?.stress??2, mood:old?.mood??4, knee:old?.knee??0, note:old?.note||'Intervals.icu', isDemo:false, sleepSegments:old?.sleepSegments??null, sleepAwakeHrs:old?.sleepAwakeHrs??null, sleepSource:old?.sleepSource??null, sleepUpdatedAt:old?.sleepUpdatedAt??null, sleepStart:old?.sleepStart??null, sleepEnd:old?.sleepEnd??null, sleepPartial:old?.sleepPartial??null, sleepConfirmed:old?.sleepConfirmed??null }; const m = mergeSleepGuard(old, m0, { source: w.sleepSecs ? 'Intervals.icu' : undefined }); // v39: Intervals parcial nao encolhe sono maior ja registrado
+            const m0 = { date:w.id, updatedAt: Date.now(), hrv:w.hrv!=null?Math.round(w.hrv):(old?.hrv??null), rhr:w.restingHR!=null?Math.round(w.restingHR):(old?.rhr??null), biocharge:old?.biocharge??null, sleepHrs:hrs, sleepEff:w.sleepScore!=null?Math.round(w.sleepScore):(old?.sleepEff??null), sleepDeep:old?.sleepDeep??null, sleepRem:old?.sleepRem??null, napHrs:old?.napHrs??null, napDeep:old?.napDeep??null, napRem:old?.napRem??null, napKey:old?.napKey??null, napStart:old?.napStart??null, napEnd:old?.napEnd??null, atlZepp:old?.atlZepp??null, ctlZepp:old?.ctlZepp??null, respRate:old?.respRate??null, steps:old?.steps??null, soreness:old?.soreness??2, energy:old?.energy??4, stress:old?.stress??2, mood:old?.mood??4, knee:old?.knee??0, note:old?.note||'Intervals.icu', isDemo:false, sleepSegments:old?.sleepSegments??null, sleepAwakeHrs:old?.sleepAwakeHrs??null, sleepSource:old?.sleepSource??null, sleepUpdatedAt:old?.sleepUpdatedAt??null, sleepStart:old?.sleepStart??null, sleepEnd:old?.sleepEnd??null, sleepPartial:old?.sleepPartial??null, sleepConfirmed:old?.sleepConfirmed??null }; const m = mergeReadinessSources(old, m0, w.sleepSecs ? 'Intervals.icu' : undefined); // v67
             if (idx>=0) state.readiness[idx]=m; else state.readiness.push(m);
             if (fb) fetch(`${fb}/prontidao/${encodeURIComponent(m.date)}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(m) }).catch(()=>{});
           });
         }
+        if (wRes.ok) { const tEntry = todayReadinessEntry(); markSyncStatus('intervalsWellness', true, sleepCompleteness(tEntry).state === 'complete' ? 'com noite' : sleepCompleteness(tEntry).state === 'partial' ? 'noite parcial' : 'sem noite'); saveState(); renderAll(); }
+        if (opts.wellnessOnly) return true;
         let evMerged = { created: 0, updated: 0 }, pruned = 0;
         if (eRes && eRes.ok) {
           try {
@@ -8527,7 +8595,7 @@
         state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); saveState(); gateSourceDone('Intervals', true); renderAll();
         if (!silent) toast(`Sincronizado: ${cnt} treinos${pruned ? `, ${pruned} removido(s)` : ''}${deduped ? `, ${deduped} duplicado(s) unido(s)` : ''}.`, 'ok');
         return true;
-      } catch (err) { gateSourceDone('Intervals', false); renderAll(); if (!silent) toast(err.message, 'err'); return false; }
+      } catch (err) { if (opts.wellnessOnly) markSyncStatus('intervalsWellness', false, 'falhou'); else gateSourceDone('Intervals', false); renderAll(); if (!silent) toast(err.message, 'err'); return false; }
     }
 
     async function pushPlannedToIntervalsIcu() {
@@ -8554,8 +8622,8 @@
         // v4 — newest-wins por updatedAt: um remoto MAIS VELHO nunca apaga
         // uma edição local mais nova; empate/sem carimbo prefere o local.
         const newerWins = (local, remote) => { const lTs = Number(local?.updatedAt) || 0, rTs = Number(remote?.updatedAt) || 0; return rTs > lTs || (rTs > 0 && !lTs); };
-        if (r1.ok) { const d = await r1.json(); if (d) Object.values(d).forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); if (i>=0) { const local = state.readiness[i]; const baseRec = newerWins(local, r) ? { ...local, ...r } : { ...r, ...local }; state.readiness[i] = mergeSleepGuard(totalSleepHrs(local) >= (totalSleepHrs(r) ?? -1) ? local : r, baseRec, { source: baseRec.sleepSource || undefined }); } else state.readiness.push(r); }); state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); } // v39
-        saveState(); renderAll(); // v61: sono que chegou aparece ja; deducao espera o portao completo
+        if (r1.ok) { const d = await r1.json(); if (d) Object.values(d).forEach(r => { if (!r?.date) return; const i = state.readiness.findIndex(x=>x.date===r.date); if (i>=0) { const local = state.readiness[i]; const baseRec = newerWins(local, r) ? r : { ...r, ...local }; state.readiness[i] = mergeReadinessSources(local, baseRec, r.sleepSource || 'Firebase/Health Sync'); } else state.readiness.push(r); }); state.readiness.sort((a,b)=>a.date.localeCompare(b.date)); } // v39
+        markSyncStatus('firebase', true, sleepCompleteness(todayReadinessEntry()).state === 'complete' ? 'com noite' : sleepCompleteness(todayReadinessEntry()).state === 'partial' ? 'noite parcial' : 'sem noite'); saveState(); renderAll(); // v61/v67
         const [r2, r3, r4, r5, r6, r7] = await Promise.all([fetch(`${base}/treinos.json`), fetch(`${base}/gear.json`).catch(() => null), fetch(`${base}/lapides.json`).catch(() => null), fetch(`${base}/calibracao.json`).catch(() => null), fetch(`${base}/metasDia/${localISO()}.json`).catch(() => null), fetch(`${base}/forcaMetas.json`).catch(() => null)]);
         // v35: lapides remotas unem com as locais ANTES dos treinos, para
         // outro aparelho nao ressuscitar planejado substituido/apagado.
@@ -8604,9 +8672,19 @@
         gateSourceDone('Firebase', true);
         renderAll(); if (!silent) toast('Firebase sincronizado.', 'ok');
         return true;
-      } catch { gateSourceDone('Firebase', false); renderAll(); if (!silent) toast('Erro no Firebase.', 'err'); return false; }
+      } catch { markSyncStatus('firebase', false, 'falhou'); gateSourceDone('Firebase', false); renderAll(); if (!silent) toast('Erro no Firebase.', 'err'); return false; }
     }
 
+    async function pingSyncScript() {
+      const url = (state.config.syncScriptUrl || '').trim();
+      if (!url) return false;
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const r = await fetch(url + sep + 'action=sync&ts=' + Date.now(), { method: 'GET', cache: 'no-store' });
+        markSyncStatus('script', r.ok, r.ok ? 'disparado' : 'falhou');
+        return r.ok;
+      } catch (e) { markSyncStatus('script', false, 'falhou'); return false; }
+    }
     let _syncInFlight = false, _lastSyncAt = 0, _lastSyncAttemptAt = 0, _nextAutoSyncAt = 0; // v61 carimbos
     async function runAutoSync(manual = false, opts = {}) {
       if (_syncInFlight) return false; // v54: nunca duas sincronizacoes ao mesmo tempo
@@ -8626,6 +8704,11 @@
       if (opts.background) setTimeout(() => { if (syncGate.background && syncGate.phase === 'waiting') renderAll(); }, 4200); // v54: mostra "verificando" so se demorar
       const timer = setTimeout(gateTimeout, 25000);
       try {
+        // v67 ordem da manha: 1) Intervals wellness (rapido, fonte primaria)
+        // 2) script opcional processa recente 3) Firebase (treinos/detalhe,
+        // sem encolher) 4) Intervals treinos (Firebase antes p/ duracao).
+        if (sources.includes('Intervals')) await syncIntervalsIcu(true, true, { wellnessOnly: true });
+        await pingSyncScript();
         if (sources.includes('Firebase')) await syncAllWithFirebase(true, true);
         if (sources.includes('Intervals')) await syncIntervalsIcu(true, true);
       } finally { clearTimeout(timer); }
@@ -8667,7 +8750,7 @@
     function morningSyncDoneToday() {
       const d = state.morningSyncDone;
       if (!(d && d.date === localISO() && d.at)) return false;
-      return !todaySleepPartial(); // v65: sono parcial reabre a verificacao da manha
+      return !todaySleepMissingOrPartial(); // v65/v67: parcial/ausente reabre a manha
     }
     function markMorningSyncDoneIfComplete() {
       if (morningSyncDoneToday()) return false;
